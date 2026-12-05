@@ -5,7 +5,6 @@ extension TypeScale {
     public static var suggestionTitle: Font { .system(size: 13.5, weight: .medium) }
     public static var recentTitle: Font { .system(size: 14, weight: .medium) }
     public static var chevron: Font { .system(size: 10, weight: .semibold) }
-    public static var button: Font { .system(size: 13, weight: .medium) }
     public static var compactButton: Font { .system(size: 12, weight: .medium) }
     public static var note: Font { .system(size: 12) }
     public static var recordingTitle: Font { .system(size: 14, weight: .semibold) }
