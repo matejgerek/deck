@@ -1,0 +1,33 @@
+import Foundation
+
+@MainActor
+public struct Command: Identifiable {
+    public let id: CommandID
+    public var title: String
+    public var shortcut: KeyShortcut?
+    public var layer: FocusLayer
+    public var area: FocusArea?
+    public var showsInHints: Bool
+    public var isAvailable: @MainActor () -> Bool
+    public var perform: @MainActor () -> Void
+
+    public init(
+        id: CommandID,
+        title: String,
+        shortcut: KeyShortcut? = nil,
+        layer: FocusLayer = .board,
+        area: FocusArea? = nil,
+        showsInHints: Bool = false,
+        isAvailable: @escaping @MainActor () -> Bool = { true },
+        perform: @escaping @MainActor () -> Void
+    ) {
+        self.id = id
+        self.title = title
+        self.shortcut = shortcut
+        self.layer = layer
+        self.area = area
+        self.showsInHints = showsInHints
+        self.isAvailable = isAvailable
+        self.perform = perform
+    }
+}
