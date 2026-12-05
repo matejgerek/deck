@@ -1,0 +1,13 @@
+import Foundation
+
+public protocol MeetingPipeline: Sendable {
+    var changes: AsyncStream<Void> { get }
+    var health: Health { get async }
+    func newMeeting(_ draft: MeetingDraft) async throws -> Meeting
+    func process(_ meeting: MeetingID) async
+    func retry(_ step: PipelineStep, of meeting: MeetingID) async
+    func meetings() async throws -> [Meeting]
+    func meeting(_ id: MeetingID) async throws -> MeetingDetail
+    func setSuggestionState(_ state: SuggestionState, of suggestion: SuggestionID, in meeting: MeetingID) async throws
+    func search(_ text: String) async throws -> [MeetingSearchHit]
+}

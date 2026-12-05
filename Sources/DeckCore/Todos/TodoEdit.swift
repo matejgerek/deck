@@ -1,0 +1,15 @@
+import Foundation
+
+public struct TodoEdit: Hashable, Sendable, Codable {
+    public var title: String?
+    public var notes: String?
+    public var tags: [String]?
+    public var deadline: DeadlineChange?
+
+    public init(title: String? = nil, notes: String? = nil, tags: [String]? = nil, deadline: DeadlineChange? = nil) {
+        self.title = title
+        self.notes = notes
+        self.tags = tags
+        self.deadline = deadline
+    }
+}
