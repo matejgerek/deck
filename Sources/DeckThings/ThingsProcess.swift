@@ -1,0 +1,34 @@
+import Foundation
+
+enum ThingsProcess {
+    static func run(_ executable: String, _ arguments: [String], timeout: TimeInterval) async throws -> ThingsProcessResult {
+        try await withCheckedThrowingContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                continuation.resume(with: Result { try runBlocking(executable, arguments, timeout: timeout) })
+            }
+        }
+    }
+
+    private static func runBlocking(_ executable: String, _ arguments: [String], timeout: TimeInterval) throws -> ThingsProcessResult {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = arguments
+        let output = Pipe(), errors = Pipe()
+        process.standardOutput = output
+        process.standardError = errors
+        process.standardInput = FileHandle.nullDevice
+        try process.run()
+        let watchdog = DispatchWorkItem { if process.isRunning { process.terminate() } }
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: watchdog)
+        let outputData = output.fileHandleForReading.readDataToEndOfFile()
+        let errorData = errors.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        watchdog.cancel()
+        return ThingsProcessResult(
+            status: process.terminationStatus,
+            output: String(decoding: outputData, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines),
+            errorOutput: String(decoding: errorData, as: UTF8.self),
+            timedOut: process.terminationReason == .uncaughtSignal
+        )
+    }
+}

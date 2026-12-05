@@ -21,6 +21,35 @@ enum ThingsSQL {
 
     static let groupTodayByParent = "SELECT groupTodayByParent FROM TMSettings LIMIT 1"
 
+    static let authToken = "SELECT uriSchemeAuthenticationToken FROM TMSettings LIMIT 1"
+
+    static let todoState = """
+        SELECT uuid, type, title, notes, status, trashed, start, startDate, startBucket, deadline, reminderTime
+        FROM TMTask
+        WHERE uuid = ?
+        """
+
+    static let todoTags = """
+        SELECT tg.title
+        FROM TMTaskTag tt
+        JOIN TMTag tg ON tg.uuid = tt.tags
+        WHERE tt.tasks = ?
+        """
+
+    static let tagTitles = "SELECT title FROM TMTag"
+
+    static let todosTitled = """
+        SELECT uuid FROM TMTask
+        WHERE title = ? AND type = 0 AND trashed = 0
+        ORDER BY creationDate DESC
+        """
+
+    static let untrashedTodosWithTitlePrefix = """
+        SELECT COUNT(*) FROM TMTask WHERE trashed = 0 AND substr(title, 1, length(?1)) = ?1
+        """
+
+    static let firstTagTitle = "SELECT title FROM TMTag ORDER BY \"index\" LIMIT 1"
+
     static func tags(forTodoCount count: Int) -> String {
         let marks = Array(repeating: "?", count: count).joined(separator: ", ")
         return """
