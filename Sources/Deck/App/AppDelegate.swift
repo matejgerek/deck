@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             board: board,
             focus: focus,
             registry: registry,
+            present: { [weak self] in self?.overlay?.show() },
             now: composition.now
         )
 

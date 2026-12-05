@@ -8,6 +8,7 @@ struct MeetingsWiring {
     let meetings: MeetingsStore
     let panel: MeetingPanelStore
     let palette: PaletteStore
+    let triggers: RecordingTriggers
     private let commands: MeetingsCommandSet
 
     init(
@@ -17,6 +18,7 @@ struct MeetingsWiring {
         board: Board,
         focus: FocusModel,
         registry: CommandRegistry,
+        present: @escaping @MainActor () -> Void = {},
         now: @escaping @Sendable () -> Date
     ) {
         let addTodo: @Sendable (TodoDraft) async throws -> TodoID = { try await todos.create($0) }
@@ -49,6 +51,7 @@ struct MeetingsWiring {
                 focus.area = .today
             }
         )
+        triggers = RecordingTriggers(schedule: schedule, recording: recording, present: present, now: now)
         commands = MeetingsCommandSet(
             registry: registry,
             meetings: meetings,
@@ -75,6 +78,7 @@ struct MeetingsWiring {
         recording.start()
         meetings.start()
         panel.start()
+        triggers.start()
     }
 
     func review() {

@@ -28,6 +28,8 @@ enum OverlaySnapshot {
         switch ProcessInfo.processInfo.environment["DECK_SNAPSHOT_OPEN"] {
         case "palette": meetings.palette.open()
         case "meeting": meetings.review()
+        case "prompt":
+            if case let .inMeeting(entry, _, _)? = board.schedule.nowStatus { meetings.recording.prompt(for: entry.event) }
         default: break
         }
         let size = NSSize(width: 1440, height: 900)
