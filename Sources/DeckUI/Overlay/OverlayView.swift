@@ -39,6 +39,7 @@ public struct OverlayView<Left: View, Centre: View, Right: View, Floating: View>
                 centre.frame(width: Metrics.centreColumn, alignment: .top).frame(maxHeight: .infinity, alignment: .top)
                 right.frame(width: Metrics.rightColumn, alignment: .top).frame(maxHeight: .infinity, alignment: .top)
             }
+            .frame(maxHeight: Metrics.boardMaxHeight, alignment: .top)
             .padding(.top, top)
             .padding(.bottom, Metrics.overlayBottom)
             HintBar(registry: registry)
