@@ -1,0 +1,141 @@
+import Foundation
+
+struct GeminiTranscriber: TranscriptionProvider {
+    var model = "gemini-3.5-transcribe"
+    var endpoint = URL(string: "https://generativelanguage.googleapis.com/v1beta/models")
+    var apiKey: @Sendable () -> String?
+    var cache: ResponseCache?
+    var ledger: SpendLedger?
+    var languageCodes: [String] = []
+    var wordTimestamps = true
+    var requestTimeout: TimeInterval = 900
+    var maximumRetryDelay: Double = 90
+    var pricing = GeminiPricing()
+    var session: URLSession = .shared
+
+    var name: String { model }
+
+    var isReady: Bool { apiKey() != nil }
+
+    var limits: TranscriptionLimits {
+        TranscriptionLimits(
+            pieceSeconds: 1_500,
+            maximumPieceSeconds: 1_750,
+            overlapSeconds: 15,
+            maximumRequestBytes: 70_000_000,
+            sampleRate: 16_000,
+            bitRate: 32_000
+        )
+    }
+
+    var settingsKey: String {
+        "\(model)|diarization|words=\(wordTimestamps)|languages=\(languageCodes.joined(separator: ","))"
+    }
+
+    func cached(_ piece: TranscriptionPiece) async -> PieceTranscript? {
+        guard let stored = cache?.load(piece.key) else { return nil }
+        let body = Data(stored.body.utf8)
+        guard let turns = try? GeminiResponseParser().turns(body, duration: piece.duration) else { return nil }
+        let usage = GeminiResponseParser().usage(body)
+        return PieceTranscript(turns: turns, usage: TranscriptionUsage(
+            audioSeconds: piece.duration,
+            inputTokens: usage.inputTokens,
+            outputTokens: usage.outputTokens,
+            costUSD: pricing.cost(inputTokens: usage.inputTokens, outputTokens: usage.outputTokens),
+            requestSeconds: stored.requestSeconds,
+            cached: true
+        ))
+    }
+
+    func transcribe(_ piece: TranscriptionPiece, audio: URL) async throws(MeetingsError) -> PieceTranscript {
+        guard let key = apiKey(), !key.isEmpty else { throw .missingAPIKey }
+        guard let data = try? Data(contentsOf: audio) else { throw .audioUnreadable(audio.lastPathComponent) }
+        guard data.count * 4 / 3 < limits.maximumRequestBytes else { throw .audioExportFailed("piece too large") }
+        let estimate = pricing.estimate(audioSeconds: piece.duration, outputTokensPerMinute: await ledger?.outputTokensPerMinute())
+        try await ledger?.check(estimateUSD: estimate)
+        let request = try makeRequest(audio: data, key: key)
+        let started = Date()
+        let body = try await send(request, attempts: 3)
+        let elapsed = Date().timeIntervalSince(started)
+        let parser = GeminiResponseParser()
+        let usage = parser.usage(body)
+        let cost = pricing.cost(inputTokens: usage.inputTokens, outputTokens: usage.outputTokens)
+        cache?.save(CachedResponse(
+            model: model,
+            settings: settingsKey,
+            audioSeconds: piece.duration,
+            requestSeconds: elapsed,
+            created: Date(),
+            body: String(decoding: body, as: UTF8.self)
+        ), for: piece.key)
+        await ledger?.record(SpendEntry(
+            date: Date(),
+            key: piece.key,
+            model: model,
+            audioSeconds: piece.duration,
+            estimateUSD: estimate,
+            costUSD: cost,
+            inputTokens: usage.inputTokens,
+            outputTokens: usage.outputTokens
+        ))
+        let seconds = String(format: "%.0f", piece.duration)
+        MeetingsLog.logger.notice("Transcribed piece \(piece.index) (\(seconds, privacy: .public) s) in \(Int(elapsed)) s")
+        let turns = try parser.turns(body, duration: piece.duration)
+        return PieceTranscript(turns: turns, usage: TranscriptionUsage(
+            audioSeconds: piece.duration,
+            inputTokens: usage.inputTokens,
+            outputTokens: usage.outputTokens,
+            costUSD: cost,
+            requestSeconds: elapsed,
+            cached: false
+        ))
+    }
+
+    private func makeRequest(audio: Data, key: String) throws(MeetingsError) -> URLRequest {
+        guard let url = endpoint?.appending(path: "\(model):generateContent") else { throw .invalidResponse("endpoint") }
+        var config: [String: Any] = ["diarization": true]
+        if wordTimestamps { config["wordTimestamp"] = true }
+        if !languageCodes.isEmpty { config["languageCodes"] = languageCodes }
+        let payload: [String: Any] = [
+            "contents": [["role": "user", "parts": [["inlineData": ["mimeType": "audio/m4a", "data": audio.base64EncodedString()]]]]],
+            "generationConfig": ["audioTranscriptionConfig": config],
+        ]
+        var request = URLRequest(url: url, timeoutInterval: requestTimeout)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(key, forHTTPHeaderField: "x-goog-api-key")
+        do {
+            request.httpBody = try JSONSerialization.data(withJSONObject: payload)
+        } catch {
+            throw .invalidResponse("request body")
+        }
+        return request
+    }
+
+    private func send(_ request: URLRequest, attempts: Int) async throws(MeetingsError) -> Data {
+        var remaining = attempts
+        while true {
+            remaining -= 1
+            let data: Data
+            let response: URLResponse
+            do {
+                (data, response) = try await session.data(for: request)
+            } catch is CancellationError {
+                throw .timedOut(.transcript)
+            } catch {
+                if Task.isCancelled { throw .timedOut(.transcript) }
+                if remaining > 0 { continue }
+                throw .requestFailed(status: 0, message: (error as NSError).localizedDescription)
+            }
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if status == 200 { return data }
+            let failure = GeminiError(data)
+            MeetingsLog.logger.error("Gemini answered \(status): \(failure.summary, privacy: .public)")
+            let delay = failure.retryDelay ?? 5
+            guard remaining > 0, [429, 500, 502, 503, 504].contains(status), delay <= maximumRetryDelay else {
+                throw .requestFailed(status: status, message: failure.summary)
+            }
+            try? await Task.sleep(for: .seconds(delay + 1))
+        }
+    }
+}
