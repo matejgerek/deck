@@ -22,7 +22,7 @@ public actor ThingsTodoProvider: TodoProvider {
         self.now = now
         let broadcaster = broadcaster
         watcher = locator.databaseFolder().flatMap { folder in
-            FolderWatcher(folder: folder, latency: 0.3) { broadcaster.send(()) }
+            FolderWatcher(folder: folder, latency: 0.1, debounce: 0.25) { broadcaster.send(()) }
         }
     }
 
