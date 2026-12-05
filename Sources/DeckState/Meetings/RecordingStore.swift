@@ -143,7 +143,7 @@ public final class RecordingStore {
             do {
                 try await Deadline.run(within: timeout) { try await recorder.start(into: meeting.audioFolder) }
             } catch {
-                MeetingsLog.state.error("Recording didn't resume: \(String(describing: error), privacy: .public)")
+                StateLog.state.error("Recording didn't resume: \(String(describing: error), privacy: .public)")
                 Task { await pipeline.process(meeting.id) }
                 let health = await recorder.health
                 self?.health = health
@@ -225,7 +225,7 @@ public final class RecordingStore {
                 self?.attach(meeting.id)
                 try await Deadline.run(within: timeout) { try await recorder.start(into: meeting.audioFolder) }
             } catch {
-                MeetingsLog.state.error("Recording didn't start: \(String(describing: error), privacy: .public)")
+                StateLog.state.error("Recording didn't start: \(String(describing: error), privacy: .public)")
                 let health = await recorder.health
                 self?.health = health
                 self?.failStart(error, health: health)
@@ -264,7 +264,7 @@ public final class RecordingStore {
         do {
             try await Deadline.run(within: timeout) { try await recorder.stop() }
         } catch {
-            MeetingsLog.state.error("Recording didn't stop: \(String(describing: error), privacy: .public)")
+            StateLog.state.error("Recording didn't stop: \(String(describing: error), privacy: .public)")
             phase = .failed(session, .stop)
             return
         }

@@ -58,7 +58,7 @@ extension MeetingsStore {
                 }
                 self.settle(suggestion.id, as: .skipped)
             } catch {
-                MeetingsLog.state.error("Suggested to-do wasn't skipped: \(String(describing: error), privacy: .public)")
+                StateLog.state.error("Suggested to-do wasn't skipped: \(String(describing: error), privacy: .public)")
                 self.activity[suggestion.id] = nil
                 self.fail("Couldn't skip “\(suggestion.title)”") { [weak self] in
                     self?.skip(suggestion, from: meeting)
@@ -120,7 +120,7 @@ extension MeetingsStore {
             settle(suggestion.id, as: .added)
             return true
         } catch {
-            MeetingsLog.state.error("Suggested to-do wasn't added: \(String(describing: error), privacy: .public)")
+            StateLog.state.error("Suggested to-do wasn't added: \(String(describing: error), privacy: .public)")
             activity[suggestion.id] = nil
             return false
         }

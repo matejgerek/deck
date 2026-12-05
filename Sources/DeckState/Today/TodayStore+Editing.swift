@@ -63,7 +63,7 @@ extension TodayStore {
                 self.confirmCreate(local.id, as: realID)
                 await self.refresh()
             } catch {
-                BoardLog.state.error("Adding a to-do failed: \(String(describing: error), privacy: .public)")
+                StateLog.state.error("Adding a to-do failed: \(String(describing: error), privacy: .public)")
                 self.keepPosition(of: local.id) { self.created.removeAll { $0.todo.id == local.id } }
                 self.actions.failed("Couldn't add it to Things") { [weak self] in self?.create(draft) }
             }
@@ -99,7 +99,7 @@ extension TodayStore {
             do {
                 try await Deadline.run(within: self.timeout) { try await provider.apply(.trash, to: id) }
             } catch {
-                BoardLog.state.error("Removing a to-do failed: \(String(describing: error), privacy: .public)")
+                StateLog.state.error("Removing a to-do failed: \(String(describing: error), privacy: .public)")
                 self.hidden.remove(id)
                 self.actions.failed("Couldn't remove it from Things") { [weak self] in self?.trash(id) }
             }

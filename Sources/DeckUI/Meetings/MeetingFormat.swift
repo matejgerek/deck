@@ -17,10 +17,7 @@ enum MeetingFormat {
     }
 
     static func length(_ duration: Duration) -> String {
-        let minutes = max(1, Int(duration.components.seconds) / 60)
-        guard minutes >= 60 else { return "\(minutes) min" }
-        let rest = minutes % 60
-        return rest == 0 ? "\(minutes / 60)h" : "\(minutes / 60)h \(rest)m"
+        DeckFormat.length(minutes: max(1, Int(duration.components.seconds) / 60))
     }
 
     static func clock(_ duration: Duration) -> String {

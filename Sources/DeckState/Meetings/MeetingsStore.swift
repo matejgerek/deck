@@ -82,7 +82,7 @@ public final class MeetingsStore {
                 return MeetingsDigest(meetings: meetings, details: details, now: moment)
             })
         } catch {
-            MeetingsLog.state.error("Meetings didn't refresh: \(String(describing: error), privacy: .public)")
+            StateLog.state.error("Meetings didn't refresh: \(String(describing: error), privacy: .public)")
             result = .failure(error)
         }
         state = CardResolver.resolve(

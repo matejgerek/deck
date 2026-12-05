@@ -7,7 +7,10 @@ enum DeckFormat {
     }
 
     static func length(from start: Date, to end: Date) -> String {
-        let minutes = Int(end.timeIntervalSince(start) / 60)
+        length(minutes: Int(end.timeIntervalSince(start) / 60))
+    }
+
+    static func length(minutes: Int) -> String {
         guard minutes >= 60 else { return "\(minutes) min" }
         let rest = minutes % 60
         return rest == 0 ? "\(minutes / 60)h" : "\(minutes / 60)h \(rest)m"

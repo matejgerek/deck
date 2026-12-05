@@ -1,5 +1,5 @@
 import os
 
-enum BoardLog {
+enum StateLog {
     static let state = Logger(subsystem: "com.matejgerek.deck", category: "State")
 }

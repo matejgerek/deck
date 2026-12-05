@@ -84,7 +84,7 @@ extension TodayStore {
                 self.overrides[id]?.sentAt = self.now()
                 await self.refresh()
             } catch {
-                BoardLog.state.error("A to-do change failed: \(String(describing: error), privacy: .public)")
+                StateLog.state.error("A to-do change failed: \(String(describing: error), privacy: .public)")
                 self.keepPosition(of: id) { self.overrides[id] = nil }
                 self.actions.failed(change.failureText) { [weak self] in self?.perform(change, on: id) }
             }

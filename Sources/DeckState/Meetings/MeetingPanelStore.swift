@@ -78,7 +78,7 @@ public final class MeetingPanelStore {
                 let detail = try await Deadline.run(within: self.timeout) { try await pipeline.meeting(id) }
                 self.show(detail)
             } catch {
-                MeetingsLog.state.error("Meeting didn't open: \(String(describing: error), privacy: .public)")
+                StateLog.state.error("Meeting didn't open: \(String(describing: error), privacy: .public)")
             }
         }
     }

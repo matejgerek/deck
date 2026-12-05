@@ -3,11 +3,11 @@ import DeckCore
 import Foundation
 
 public enum PipelineProbe {
-    public static func run(_ arguments: [String]) async -> Int32 {
+    public static func run(_ arguments: [String], apiKey: @escaping @Sendable () -> String?) async -> Int32 {
         let options = ProbeArguments(arguments)
         var report = PipelineProbeReport()
         do {
-            report = try await probe(options)
+            report = try await probe(options, apiKey: apiKey)
         } catch {
             report.error = String(describing: error)
         }
@@ -17,7 +17,7 @@ public enum PipelineProbe {
         return report.error == nil && report.steps.allSatisfy { $0.error == nil } ? 0 : 1
     }
 
-    private static func probe(_ options: ProbeArguments) async throws -> PipelineProbeReport {
+    private static func probe(_ options: ProbeArguments, apiKey: @escaping @Sendable () -> String?) async throws -> PipelineProbeReport {
         guard let folder = options.folder else {
             throw MeetingsError.storage("usage: --probe pipeline <meeting folder> [--excerpt s] [--step transcript|summary]")
         }
@@ -96,12 +96,6 @@ public enum PipelineProbe {
             ))
         }
         return (library, id)
-    }
-
-    private static func apiKey() -> String? {
-        if let key = GeminiKey.keychain() { return key }
-        let development = Bundle.main.bundleIdentifier.map { $0.hasSuffix(".dev") } ?? true
-        return development ? GeminiKey.developmentFile() : nil
     }
 
     private static func defaultCache() -> URL {

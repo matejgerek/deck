@@ -13,6 +13,6 @@ public struct LinkOpener: Sendable {
     }
 
     public static let none = LinkOpener { url in
-        BoardLog.state.notice("Nothing opens \(url.scheme ?? "links", privacy: .public) links here")
+        StateLog.state.notice("Nothing opens \(url.scheme ?? "links", privacy: .public) links here")
     }
 }

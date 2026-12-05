@@ -138,7 +138,7 @@ public final class PaletteStore {
             do {
                 _ = try await Deadline.run(within: timeout) { try await addTodo(draft) }
             } catch {
-                MeetingsLog.state.error("To-do wasn't added from the palette: \(String(describing: error), privacy: .public)")
+                StateLog.state.error("To-do wasn't added from the palette: \(String(describing: error), privacy: .public)")
                 self?.restore(text, failure: "Couldn't add “\(draft.title)” to Things. Press ↵ to try again.")
             }
         }
