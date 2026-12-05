@@ -29,6 +29,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         }
     }
 
+    func windowDidBecomeKey(_ notification: Notification) {
+        Task { await model.refreshSetup() }
+    }
+
     func windowWillClose(_ notification: Notification) {
         if !NSApp.windows.contains(where: { $0 !== window && $0.isVisible }) {
             NSApp.hide(nil)

@@ -1,6 +1,8 @@
+import AppKit
 import AVFoundation
 import CoreServices
 import DeckState
+import DeckThings
 import EventKit
 import Foundation
 
@@ -9,11 +11,31 @@ enum PermissionReader {
 
     static func current() async -> [Permission] {
         [
+            thingsData,
+            Permission(kind: .automation, state: await automation(), detail: automationDetail),
             Permission(kind: .calendars, state: calendars),
-            Permission(kind: .automation, state: await automation()),
             Permission(kind: .microphone, state: microphone),
-            Permission(kind: .audioCapture, state: .unknown),
+            Permission(kind: .audioCapture, state: .unknown, detail: "macOS asks the first time you record"),
         ]
+    }
+
+    static var thingsData: Permission {
+        switch ThingsDatabaseLocator().access() {
+        case .readable:
+            Permission(kind: .thingsData, state: .granted)
+        case .blocked:
+            Permission(kind: .thingsData, state: .denied, detail: "Turn on Deck under Full Disk Access")
+        case .notOpened:
+            Permission(kind: .thingsData, state: .unknown, detail: "Open Things once, then come back")
+        case .notInstalled:
+            Permission(kind: .thingsData, state: .unknown, detail: "Things 3 isn't installed")
+        }
+    }
+
+    private static var automationDetail: String? {
+        NSRunningApplication.runningApplications(withBundleIdentifier: thingsBundleID).isEmpty
+            ? "Open Things to check this"
+            : nil
     }
 
     static var calendars: PermissionState {

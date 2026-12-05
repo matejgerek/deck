@@ -10,19 +10,9 @@ public struct SettingsView: View {
 
     public var body: some View {
         Form {
+            SetupSettingsSection(model: model)
             GeneralSettingsSection(model: model)
             CalendarSettingsSection(model: model)
-            Section("Keys") {
-                ForEach(SecretKind.allCases) { kind in
-                    SecretRow(kind: kind, isStored: model.storedSecrets.contains(kind), model: model)
-                }
-                if let problem = model.secretProblem {
-                    Text(problem).foregroundStyle(.secondary)
-                }
-            }
-            Section("Permissions") {
-                ForEach(model.permissions) { PermissionRow(permission: $0) }
-            }
         }
         .formStyle(.grouped)
         .frame(width: Metrics.settingsWidth, height: Metrics.settingsHeight)

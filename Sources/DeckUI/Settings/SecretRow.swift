@@ -7,7 +7,7 @@ struct SecretRow: View {
     var model: SettingsModel
 
     var body: some View {
-        LabeledContent(kind.title) {
+        LabeledContent {
             HStack {
                 SecureField(isStored ? "Saved in Keychain" : "Not set", text: draft)
                     .labelsHidden()
@@ -19,6 +19,9 @@ struct SecretRow: View {
                     Button("Remove") { model.remove(kind) }
                 }
             }
+        } label: {
+            Text(kind.title)
+            Text(kind.hint)
         }
     }
 

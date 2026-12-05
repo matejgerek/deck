@@ -1,4 +1,5 @@
 import AppKit
+import DeckMeetings
 import DeckState
 
 @MainActor
@@ -51,7 +52,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             calendar: composition.calendar,
             secrets: Keychain(),
             loginItem: LoginItem(),
-            permissions: { await PermissionReader.current() }
+            permissions: { await PermissionReader.current() },
+            request: { await PermissionRequester.request($0) },
+            claude: { ClaudeLocator.executable() }
         )
         let hub = hub
         let settingsWindow = SettingsWindowController(model: model) { hub.report() }

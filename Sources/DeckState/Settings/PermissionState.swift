@@ -9,9 +9,9 @@ public enum PermissionState: String, Sendable, Hashable {
     public var title: String {
         switch self {
         case .granted: "Granted"
-        case .denied: "Not granted"
-        case .undetermined: "Not asked yet"
-        case .unknown: "Can't check"
+        case .denied: "Blocked"
+        case .undetermined: "Not yet"
+        case .unknown: "Unknown"
         }
     }
 }

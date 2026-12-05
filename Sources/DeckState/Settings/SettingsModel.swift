@@ -12,6 +12,8 @@ public final class SettingsModel {
     public private(set) var permissions: [Permission] = []
     public private(set) var loginItem: LoginItemState = .disabled
     public private(set) var loginItemProblem: String?
+    public private(set) var claudePath: String?
+    public private(set) var requesting: PermissionKind?
     public var hotKeyProblem: String?
     public var secretDrafts: [SecretKind: String] = [:]
 
@@ -19,6 +21,8 @@ public final class SettingsModel {
     private let secrets: any SecretStore
     private let login: any LoginItemControl
     private let readPermissions: @MainActor () async -> [Permission]
+    private let requestPermission: @MainActor (PermissionKind) async -> Void
+    private let locateClaude: @MainActor () -> URL?
     private let timeout: Duration
 
     public init(
@@ -27,7 +31,9 @@ public final class SettingsModel {
         secrets: any SecretStore,
         loginItem: any LoginItemControl,
         timeout: Duration = .seconds(5),
-        permissions: @escaping @MainActor () async -> [Permission]
+        permissions: @escaping @MainActor () async -> [Permission],
+        request: @escaping @MainActor (PermissionKind) async -> Void = { _ in },
+        claude: @escaping @MainActor () -> URL? = { nil }
     ) {
         self.settings = settings
         self.calendar = calendar
@@ -35,6 +41,8 @@ public final class SettingsModel {
         self.login = loginItem
         self.timeout = timeout
         self.readPermissions = permissions
+        self.requestPermission = request
+        self.locateClaude = claude
     }
 
     public var writableCalendars: [CalendarInfo] {
@@ -45,6 +53,8 @@ public final class SettingsModel {
     public func refresh() async {
         storedSecrets = Set(SecretKind.allCases.filter(secrets.contains))
         loginItem = login.state
+        claudePath = locateClaude()?.path(percentEncoded: false)
+        permissions = await readPermissions()
         let provider = calendar
         let health = await provider.health
         let result: Result<[CalendarInfo], any Error>
@@ -60,6 +70,19 @@ public final class SettingsModel {
             isEmpty: \.isEmpty,
             emptyReason: "No calendars on this Mac"
         )
+    }
+
+    public func refreshSetup() async {
+        storedSecrets = Set(SecretKind.allCases.filter(secrets.contains))
+        claudePath = locateClaude()?.path(percentEncoded: false)
+        permissions = await readPermissions()
+    }
+
+    public func request(_ kind: PermissionKind) async {
+        guard requesting == nil else { return }
+        requesting = kind
+        await requestPermission(kind)
+        requesting = nil
         permissions = await readPermissions()
     }
 
