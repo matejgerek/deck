@@ -6,20 +6,28 @@ import Observation
 @Observable
 public final class MeetingPanelStore {
     public private(set) var detail: MeetingDetail?
-    public private(set) var problem: String?
+    public internal(set) var problem: String?
     public private(set) var tab: MeetingPanelTab = .summary
     public private(set) var selection = 0
     public let meetings: MeetingsStore
 
-    private let pipeline: any MeetingPipeline
-    private let focus: FocusModel
-    private let timeout: Duration
+    let pipeline: any MeetingPipeline
+    let focus: FocusModel
+    let timeout: Duration
+    let actions: ActionCenter?
     @ObservationIgnored private var watch: Task<Void, Never>?
 
-    public init(meetings: MeetingsStore, pipeline: any MeetingPipeline, focus: FocusModel, timeout: Duration = .seconds(5)) {
+    public init(
+        meetings: MeetingsStore,
+        pipeline: any MeetingPipeline,
+        focus: FocusModel,
+        actions: ActionCenter? = nil,
+        timeout: Duration = .seconds(5)
+    ) {
         self.meetings = meetings
         self.pipeline = pipeline
         self.focus = focus
+        self.actions = actions
         self.timeout = timeout
     }
 
@@ -88,6 +96,9 @@ public final class MeetingPanelStore {
     }
 
     public func close() {
+        if focus.layer == .meetingDelete {
+            focus.backOut()
+        }
         if focus.layer == .meeting {
             focus.backOut()
         }
@@ -162,20 +173,6 @@ public final class MeetingPanelStore {
         guard let state = detail?.meeting.state else { return false }
         if case .processing = state { return false }
         return state != .recording
-    }
-
-    public func discard() {
-        guard canDiscard, let id = detail?.meeting.id else { return }
-        let pipeline = pipeline
-        let timeout = timeout
-        Task { [weak self] in
-            do {
-                try await Deadline.run(within: timeout) { try await pipeline.discard(id) }
-                self?.close()
-            } catch {
-                self?.problem = "Couldn't move the meeting to the Trash"
-            }
-        }
     }
 
     private func show(_ detail: MeetingDetail) {

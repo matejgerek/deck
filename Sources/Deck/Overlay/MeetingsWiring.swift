@@ -35,7 +35,7 @@ struct MeetingsWiring {
             now: now
         )
         meetings = MeetingsStore(pipeline: pipeline, focus: focus, addTodo: addTodo, now: now)
-        panel = MeetingPanelStore(meetings: meetings, pipeline: pipeline, focus: focus)
+        panel = MeetingPanelStore(meetings: meetings, pipeline: pipeline, focus: focus, actions: board.actions)
         palette = PaletteStore(
             registry: registry,
             focus: focus,

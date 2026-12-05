@@ -1,6 +1,7 @@
 import CoreGraphics
 
 extension Metrics {
+    public static let confirmWidth: CGFloat = 400
     public static let panelWidth: CGFloat = 940
     public static let panelHeight: CGFloat = 560
     public static let panelTop: CGFloat = 48

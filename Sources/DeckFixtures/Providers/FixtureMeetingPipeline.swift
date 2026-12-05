@@ -6,6 +6,7 @@ public actor FixtureMeetingPipeline: MeetingPipeline {
     private let broadcaster = Broadcaster<Void>()
     private var details: [MeetingDetail]
     private var created = 0
+    private var trashed: [MeetingDetail] = []
     private let stepLength: Duration = .milliseconds(1800)
 
     init(details: [MeetingDetail], failure: FixtureFailure) {
@@ -47,9 +48,18 @@ public actor FixtureMeetingPipeline: MeetingPipeline {
 
     public func resumePending() async {}
 
-    public func discard(_ meeting: MeetingID) async throws {
+    public func discard(_ meeting: MeetingID) async throws -> URL? {
         try check()
+        trashed += details.filter { $0.meeting.id == meeting }
         details.removeAll { $0.meeting.id == meeting }
+        broadcaster.send(())
+        return nil
+    }
+
+    public func restore(_ meeting: MeetingID, from trashed: URL?) async throws {
+        try check()
+        details += self.trashed.filter { $0.meeting.id == meeting }
+        self.trashed.removeAll { $0.meeting.id == meeting }
         broadcaster.send(())
     }
 

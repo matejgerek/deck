@@ -134,17 +134,37 @@ public actor LocalMeetingPipeline: MeetingPipeline {
         scheduleWake()
     }
 
-    public func discard(_ meeting: MeetingID) async throws {
+    public func discard(_ meeting: MeetingID) async throws -> URL? {
         guard !running.contains(meeting) else { throw MeetingsError.storage("The meeting is still being processed") }
         let folder = library.folder(meeting).url
+        var trashed: NSURL?
         if FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) {
             do {
-                try FileManager.default.trashItem(at: folder, resultingItemURL: nil)
+                try FileManager.default.trashItem(at: folder, resultingItemURL: &trashed)
             } catch {
                 throw MeetingsError.storage(error.localizedDescription)
             }
         }
         try index().remove(meeting)
+        changed()
+        return trashed as URL?
+    }
+
+    public func restore(_ meeting: MeetingID, from trashed: URL?) async throws {
+        let files = FileManager.default
+        let folder = library.folder(meeting)
+        guard let trashed, files.fileExists(atPath: trashed.path(percentEncoded: false)) else {
+            throw MeetingsError.storage("The meeting is no longer in the Trash")
+        }
+        guard !files.fileExists(atPath: folder.url.path(percentEncoded: false)) else {
+            throw MeetingsError.storage("A meeting with the same name is already there")
+        }
+        do {
+            try files.moveItem(at: trashed, to: folder.url)
+        } catch {
+            throw MeetingsError.storage(error.localizedDescription)
+        }
+        try add(folder, to: index())
         changed()
     }
 

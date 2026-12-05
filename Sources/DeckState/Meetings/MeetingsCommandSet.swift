@@ -248,11 +248,27 @@ public final class MeetingsCommandSet {
             ),
             Command(
                 id: CommandID("panel.discard"),
-                title: "Move meeting to the Trash",
+                title: "Delete meeting…",
                 shortcut: KeyShortcut(.delete, modifiers: .command),
                 layer: .meeting,
                 isAvailable: { [weak self] in self?.panel.canDiscard ?? false },
-                perform: { [weak self] in self?.panel.discard() }
+                perform: { [weak self] in self?.panel.requestDelete() }
+            ),
+            Command(
+                id: CommandID("panel.delete.confirm"),
+                title: "Delete",
+                shortcut: KeyShortcut(.enter),
+                layer: .meetingDelete,
+                showsInHints: true,
+                perform: { [weak self] in self?.panel.confirmDelete() }
+            ),
+            Command(
+                id: CommandID("panel.delete.cancel"),
+                title: "Cancel",
+                shortcut: KeyShortcut(.escape),
+                layer: .meetingDelete,
+                showsInHints: true,
+                perform: { [weak self] in self?.panel.cancelDelete() }
             ),
             panelCommand("panel.close", "Close", KeyShortcut(.escape), hint: true) { $0.close() },
         ]
