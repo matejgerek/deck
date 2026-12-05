@@ -27,7 +27,11 @@ public final class CommandRegistry {
     }
 
     public var hints: [Command] {
-        available.filter { $0.showsInHints && $0.shortcut != nil }
+        let active = available
+        return active.filter { command in
+            guard command.showsInHints, let shortcut = command.shortcut else { return false }
+            return resolve(shortcut, among: active)?.id == command.id
+        }
     }
 
     public func command(_ id: CommandID) -> Command? {
@@ -43,12 +47,15 @@ public final class CommandRegistry {
 
     @discardableResult
     public func handle(_ shortcut: KeyShortcut) -> Bool {
-        let matches = available.filter { $0.shortcut == shortcut }
-        guard let command = matches.first(where: { $0.area == focus.area }) ?? matches.first(where: { $0.area == nil }) else {
-            return false
-        }
+        guard let command = resolve(shortcut, among: available) else { return false }
         command.perform()
         return true
+    }
+
+    private func resolve(_ shortcut: KeyShortcut, among commands: [Command]) -> Command? {
+        let wanted = shortcut.normalized
+        let matches = commands.filter { $0.shortcut?.normalized == wanted }
+        return matches.first { $0.area == focus.area } ?? matches.first { $0.area == nil }
     }
 
     private func isActive(_ command: Command) -> Bool {

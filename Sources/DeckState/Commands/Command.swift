@@ -8,6 +8,8 @@ public struct Command: Identifiable {
     public var layer: FocusLayer
     public var area: FocusArea?
     public var showsInHints: Bool
+    public var hintKey: String?
+    public var hintTitle: String?
     public var isAvailable: @MainActor () -> Bool
     public var perform: @MainActor () -> Void
 
@@ -18,6 +20,8 @@ public struct Command: Identifiable {
         layer: FocusLayer = .board,
         area: FocusArea? = nil,
         showsInHints: Bool = false,
+        hintKey: String? = nil,
+        hintTitle: String? = nil,
         isAvailable: @escaping @MainActor () -> Bool = { true },
         perform: @escaping @MainActor () -> Void
     ) {
@@ -27,7 +31,13 @@ public struct Command: Identifiable {
         self.layer = layer
         self.area = area
         self.showsInHints = showsInHints
+        self.hintKey = hintKey
+        self.hintTitle = hintTitle
         self.isAvailable = isAvailable
         self.perform = perform
     }
+
+    public var keyLabel: String? { hintKey ?? shortcut?.label }
+
+    public var hintText: String { hintTitle ?? title }
 }
