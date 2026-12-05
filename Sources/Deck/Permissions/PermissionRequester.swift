@@ -1,6 +1,7 @@
 import AppKit
 import AVFoundation
 import CoreServices
+import DeckCapture
 import DeckState
 import EventKit
 import Foundation
@@ -14,7 +15,9 @@ enum PermissionRequester {
             _ = await AVCaptureDevice.requestAccess(for: .audio)
         case .automation:
             await requestAutomation()
-        case .thingsData, .audioCapture:
+        case .audioCapture:
+            _ = await AudioCaptureAccess.request()
+        case .thingsData:
             break
         }
     }

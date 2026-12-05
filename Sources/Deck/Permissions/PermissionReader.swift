@@ -1,6 +1,7 @@
 import AppKit
 import AVFoundation
 import CoreServices
+import DeckCapture
 import DeckState
 import DeckThings
 import EventKit
@@ -15,7 +16,7 @@ enum PermissionReader {
             Permission(kind: .automation, state: await automation(), detail: automationDetail),
             Permission(kind: .calendars, state: calendars),
             Permission(kind: .microphone, state: microphone),
-            Permission(kind: .audioCapture, state: .unknown, detail: "macOS asks the first time you record"),
+            audioCapture,
         ]
     }
 
@@ -36,6 +37,15 @@ enum PermissionReader {
         NSRunningApplication.runningApplications(withBundleIdentifier: thingsBundleID).isEmpty
             ? "Open Things to check this"
             : nil
+    }
+
+    static var audioCapture: Permission {
+        switch AudioCaptureAccess.status {
+        case .granted: Permission(kind: .audioCapture, state: .granted)
+        case .denied: Permission(kind: .audioCapture, state: .denied)
+        case .notDetermined: Permission(kind: .audioCapture, state: .undetermined)
+        case .unknown: Permission(kind: .audioCapture, state: .unknown, detail: "macOS asks the first time you record")
+        }
     }
 
     static var calendars: PermissionState {

@@ -73,6 +73,7 @@ final class SystemAudioTap {
         procID = proc
         isolateTapInput(aggregate: aggregate, proc: proc)
         try HAL.check(AudioDeviceStart(aggregate, proc), "Starting system audio capture")
+        AudioCaptureAccess.noteTapStarted()
     }
 
     private func aggregateConfiguration(tapUID: String) -> [String: Any] {

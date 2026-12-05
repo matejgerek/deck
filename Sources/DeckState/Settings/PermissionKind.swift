@@ -31,8 +31,8 @@ public enum PermissionKind: String, CaseIterable, Sendable, Identifiable {
 
     public var canRequest: Bool {
         switch self {
-        case .automation, .calendars, .microphone: true
-        case .thingsData, .audioCapture: false
+        case .automation, .calendars, .microphone, .audioCapture: true
+        case .thingsData: false
         }
     }
 
