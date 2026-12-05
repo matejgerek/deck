@@ -1,0 +1,204 @@
+import AVFoundation
+import CoreAudio
+import DeckCore
+import Foundation
+import Synchronization
+
+final class CaptureSession: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "com.matejgerek.deck.capture.control", qos: .userInitiated)
+    private let status: Broadcaster<RecordingStatus>
+    private let problemLog = Mutex<[CaptureError]>([])
+    private let sourceStates = Mutex<[String: String]>([:])
+    private var mixer: CaptureMixer?
+    private var microphone: MicrophoneInput?
+    private var system: SystemAudioTap?
+    private var listeners: [HALListener] = []
+    private var watchdog: DispatchSourceTimer?
+    private var inputRebuildPending = false
+    private var outputRebuildPending = false
+
+    init(status: Broadcaster<RecordingStatus>) {
+        self.status = status
+    }
+
+    var problems: [CaptureError] { problemLog.withLock { $0 } }
+    var sources: [String: String] { sourceStates.withLock { $0 } }
+
+    func start(into folder: URL) async throws(CaptureError) {
+        try await perform { () throws(CaptureError) in try self.startOnQueue(folder: folder) }
+    }
+
+    func stop() async throws(CaptureError) -> CaptureSummary {
+        try await perform { () throws(CaptureError) -> CaptureSummary in try self.stopOnQueue() }
+    }
+
+    private func perform<T: Sendable>(_ work: @escaping @Sendable () throws(CaptureError) -> T) async throws(CaptureError) -> T {
+        let result: Result<T, CaptureError> = await withCheckedContinuation { continuation in
+            queue.async {
+                continuation.resume(returning: Result { () throws(CaptureError) -> T in try work() })
+            }
+        }
+        return try result.get()
+    }
+
+    private func startOnQueue(folder: URL) throws(CaptureError) {
+        let mixer = try CaptureMixer(folder: folder, status: status)
+        self.mixer = mixer
+        mixer.begin()
+        let systemStarted = startSystem()
+        let microphoneStarted = openMicrophoneWhenAllowed()
+        guard microphoneStarted || systemStarted else {
+            _ = try? mixer.finish()
+            self.mixer = nil
+            throw .noSourceStarted
+        }
+        installListeners()
+        startWatchdog()
+        CaptureLog.logger.notice("Recording started (microphone \(microphoneStarted), system audio \(systemStarted))")
+    }
+
+    private func stopOnQueue() throws(CaptureError) -> CaptureSummary {
+        guard let mixer else { throw .notRecording }
+        watchdog?.cancel()
+        watchdog = nil
+        listeners = []
+        stopMicrophone()
+        stopSystem()
+        self.mixer = nil
+        let summary = try mixer.finish()
+        CaptureLog.logger.notice("Recording stopped with \(summary.journal.segments.count) segments")
+        return summary
+    }
+
+    // AVAudioEngine.start() blocks until the microphone prompt is answered, so the prompt is requested
+    // separately and the microphone joins the recording once access is granted.
+    private func openMicrophoneWhenAllowed() -> Bool {
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized:
+            return startMicrophone()
+        case .notDetermined:
+            sourceStates.withLock { $0[CaptureSource.microphone.rawValue] = "awaitingPermission" }
+            AVCaptureDevice.requestAccess(for: .audio) { [weak self] granted in
+                self?.queue.async { self?.microphoneAccessAnswered(granted) }
+            }
+            return true
+        default:
+            record(.microphoneUnavailable("Microphone access is turned off for Deck."), source: .microphone)
+            return false
+        }
+    }
+
+    private func microphoneAccessAnswered(_ granted: Bool) {
+        guard mixer != nil, microphone == nil else { return }
+        if granted {
+            _ = startMicrophone()
+        } else {
+            record(.microphoneUnavailable("Microphone access was declined."), source: .microphone)
+        }
+    }
+
+    private func startMicrophone() -> Bool {
+        let input = MicrophoneInput()
+        do {
+            try input.start()
+        } catch {
+            record(error, source: .microphone)
+            return false
+        }
+        microphone = input
+        if let ring = input.ring { mixer?.attach(.microphone, ring: ring) }
+        sourceStates.withLock { $0[CaptureSource.microphone.rawValue] = input.voiceProcessing ? "voiceProcessing" : "raw" }
+        return true
+    }
+
+    private func stopMicrophone() {
+        guard let microphone else { return }
+        microphone.stop()
+        mixer?.detach(.microphone)
+        self.microphone = nil
+    }
+
+    private func startSystem() -> Bool {
+        let tap = SystemAudioTap()
+        do {
+            try tap.start()
+        } catch {
+            record(error, source: .system)
+            return false
+        }
+        system = tap
+        if let ring = tap.ring { mixer?.attach(.system, ring: ring) }
+        sourceStates.withLock { $0[CaptureSource.system.rawValue] = "processTap" }
+        return true
+    }
+
+    private func stopSystem() {
+        guard let system else { return }
+        system.stop()
+        mixer?.detach(.system)
+        self.system = nil
+    }
+
+    private func record(_ error: CaptureError, source: CaptureSource) {
+        CaptureLog.logger.error("\(source.rawValue, privacy: .public) failed: \(error.description, privacy: .public)")
+        problemLog.withLock { $0.append(error) }
+        sourceStates.withLock { $0[source.rawValue] = "failed" }
+    }
+
+    private func installListeners() {
+        let input = HALListener(object: HAL.system, selector: kAudioHardwarePropertyDefaultInputDevice, queue: queue) {
+            [weak self] in self?.scheduleInputRebuild()
+        }
+        let output = HALListener(object: HAL.system, selector: kAudioHardwarePropertyDefaultOutputDevice, queue: queue) {
+            [weak self] in self?.scheduleOutputRebuild()
+        }
+        listeners = [input, output].compactMap { $0 }
+    }
+
+    private func scheduleInputRebuild() {
+        guard !inputRebuildPending else { return }
+        inputRebuildPending = true
+        queue.asyncAfter(deadline: .now() + 0.4) { [self] in
+            inputRebuildPending = false
+            guard mixer != nil else { return }
+            CaptureLog.logger.notice("Default input changed; reopening the microphone")
+            mixer?.noteInputDeviceChanged()
+            stopMicrophone()
+            _ = openMicrophoneWhenAllowed()
+        }
+    }
+
+    private func scheduleOutputRebuild() {
+        guard !outputRebuildPending else { return }
+        outputRebuildPending = true
+        queue.asyncAfter(deadline: .now() + 0.4) { [self] in
+            outputRebuildPending = false
+            guard mixer != nil else { return }
+            CaptureLog.logger.notice("Default output changed; rebuilding the system audio tap")
+            stopSystem()
+            _ = startSystem()
+        }
+    }
+
+    private func startWatchdog() {
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(deadline: .now() + .seconds(2), repeating: .seconds(2), leeway: .milliseconds(200))
+        timer.setEventHandler { [weak self] in self?.checkSources() }
+        timer.resume()
+        watchdog = timer
+    }
+
+    private func checkSources() {
+        guard mixer != nil else { return }
+        if let microphone, !microphone.isRunning {
+            CaptureLog.logger.notice("The microphone engine stopped; restarting it")
+            stopMicrophone()
+            _ = startMicrophone()
+        }
+        if let system, !system.isAlive {
+            CaptureLog.logger.notice("The capture device died; rebuilding the system audio tap")
+            stopSystem()
+            _ = startSystem()
+        }
+    }
+}
