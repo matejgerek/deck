@@ -23,7 +23,7 @@ public struct ScheduleCard: View {
             case let .empty(reason):
                 CardMessage(text: reason)
             case let .unavailable(reason, fix):
-                CardMessage(text: reason, fix: fix)
+                CardMessage(text: reason, fix: fix) { store.reload() }
             }
         }
     }

@@ -55,6 +55,10 @@ public final class MeetingsStore {
         }
     }
 
+    public func reload() {
+        Task { [weak self] in await self?.refresh() }
+    }
+
     public func refresh() async {
         let pipeline = pipeline
         let moment = now()

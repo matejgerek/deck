@@ -27,7 +27,7 @@ public struct TodayCard: View {
                 }
                 CardMessage(text: reason)
             case let .unavailable(reason, fix):
-                CardMessage(text: reason, fix: fix)
+                CardMessage(text: reason, fix: fix) { store.reload() }
             }
         }
     }

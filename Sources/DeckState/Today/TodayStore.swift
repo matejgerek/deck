@@ -66,6 +66,10 @@ public final class TodayStore {
         }
     }
 
+    public func reload() {
+        Task { [weak self] in await self?.refresh() }
+    }
+
     public func refresh() async {
         let provider = provider
         let health = await provider.health

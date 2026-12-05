@@ -6,6 +6,7 @@ import SwiftUI
 final class OverlayController {
     private let panel = OverlayPanel()
     private let focus: FocusModel
+    var onDeckLink: (DeepLink) -> Void = { _ in }
     var isVisible: Bool { panel.isVisible }
 
     init(focus: FocusModel, registry: CommandRegistry, content: some View) {
@@ -56,6 +57,10 @@ final class OverlayController {
 
     private func open(_ url: URL) {
         hide()
-        NSWorkspace.shared.open(url)
+        if let link = DeepLink(url: url) {
+            onDeckLink(link)
+        } else {
+            NSWorkspace.shared.open(url)
+        }
     }
 }

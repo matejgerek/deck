@@ -34,8 +34,14 @@ public actor ThingsTodoProvider: TodoProvider {
     public var health: Health {
         get async {
             guard locator.databaseFile() != nil else {
+                guard FileManager.default.fileExists(atPath: "/Applications/Things3.app") else {
+                    return .unavailable(
+                        reason: "Things 3 isn't installed",
+                        fix: HealthFix(title: "Get Things 3", url: URL(string: "https://culturedcode.com/things/"))
+                    )
+                }
                 return .unavailable(
-                    reason: "Things database not found",
+                    reason: "Things 3 hasn't been opened on this Mac yet",
                     fix: HealthFix(title: "Open Things", url: URL(string: "things:///show?id=today"))
                 )
             }

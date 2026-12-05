@@ -84,6 +84,10 @@ public final class ScheduleStore {
         }
     }
 
+    public func reload() {
+        Task { [weak self] in await self?.refresh() }
+    }
+
     public func refresh() async {
         let provider = provider
         let moment = clock()

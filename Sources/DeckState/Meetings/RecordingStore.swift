@@ -121,6 +121,37 @@ public final class RecordingStore {
         }
     }
 
+    public func resumeInterrupted(within window: Duration = .seconds(3 * 3_600)) async {
+        guard case .idle = phase else { return }
+        let pipeline = pipeline
+        guard let meetings = try? await Deadline.run(within: timeout, { try await pipeline.meetings() }) else { return }
+        let interrupted = meetings.filter { $0.state == .recording }.sorted { $0.start > $1.start }
+        let limit = now().addingTimeInterval(-TimeInterval(window.components.seconds))
+        let resumable = interrupted.first { $0.start > limit }
+        for meeting in interrupted where meeting.id != resumable?.id {
+            Task { await pipeline.process(meeting.id) }
+        }
+        guard let meeting = resumable else { return }
+        let session = RecordingSession(
+            title: meeting.title, event: meeting.event, people: meeting.people, meeting: meeting.id, started: meeting.start
+        )
+        phase = .recording(session)
+        status = RecordingStatus(isRecording: true)
+        let recorder = recorder
+        let timeout = timeout
+        starting = Task { [weak self] in
+            do {
+                try await Deadline.run(within: timeout) { try await recorder.start(into: meeting.audioFolder) }
+            } catch {
+                MeetingsLog.state.error("Recording didn't resume: \(String(describing: error), privacy: .public)")
+                Task { await pipeline.process(meeting.id) }
+                let health = await recorder.health
+                self?.health = health
+                self?.failStart(error, health: health)
+            }
+        }
+    }
+
     public func skipPrompt() {
         guard case .prompt = phase else { return }
         leavePrompt()

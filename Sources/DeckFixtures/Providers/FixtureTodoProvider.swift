@@ -18,7 +18,7 @@ public actor FixtureTodoProvider: TodoProvider {
         switch failure {
         case .none: .ok
         case .unavailable:
-            .unavailable(reason: "Things database not found", fix: HealthFix(title: "Open Things", url: URL(string: "things:///")))
+            .unavailable(reason: "Things 3 hasn't been opened on this Mac yet", fix: HealthFix(title: "Open Things", url: URL(string: "things:///")))
         case .failing: .degraded(reason: "Simulated failure")
         }
     }

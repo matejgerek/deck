@@ -28,7 +28,7 @@ public struct MeetingsColumn: View {
                 CardMessage(text: reason)
                 olderHint
             case let .unavailable(reason, fix):
-                CardMessage(text: reason, fix: fix)
+                CardMessage(text: reason, fix: fix) { store.reload() }
             }
         }
     }

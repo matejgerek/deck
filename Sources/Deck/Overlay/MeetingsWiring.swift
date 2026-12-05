@@ -57,6 +57,18 @@ struct MeetingsWiring {
             palette: palette
         )
         commands.install()
+        let meetings = meetings
+        registry.register([
+            Command(
+                id: CommandID("board.refresh"),
+                title: "Refresh Today, Schedule and meetings",
+                shortcut: KeyShortcut(.character("r"), modifiers: .command)
+            ) {
+                today.reload()
+                schedule.reload()
+                meetings.reload()
+            },
+        ])
     }
 
     func start() {

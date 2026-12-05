@@ -52,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let hub = hub
         let settingsWindow = SettingsWindowController(model: model) { hub.report() }
         self.overlay = overlay
+        overlay.onDeckLink = { [weak self] link in self?.open(link) }
         self.settingsWindow = settingsWindow
 
         let openSettings: @MainActor () -> Void = { [weak self] in self?.open(.settings) }
@@ -83,6 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             hub.report()
             board.start()
             meetings.start()
+            await meetings.recording.resumeInterrupted()
         }
         if options.fixtures != nil, BuildFlavor.isDevelopment {
             overlay.show()

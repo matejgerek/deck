@@ -58,13 +58,16 @@ public actor LocalMeetingPipeline: MeetingPipeline {
         do {
             _ = try index()
         } catch {
-            return .unavailable(reason: "Meeting storage can't be opened", fix: nil)
+            return .unavailable(
+                reason: "Meeting storage can't be opened",
+                fix: HealthFix(title: "Show the meetings folder", url: library.base)
+            )
         }
         guard transcriptStep.transcriber.isReady else {
-            return .unavailable(reason: "Transcription needs a Gemini API key", fix: HealthFix(title: "Add a Gemini API key in Settings"))
+            return .unavailable(reason: "Transcription needs a Gemini API key", fix: HealthFix(title: "Add a Gemini API key in Settings", url: URL(string: "deck://settings")))
         }
         guard summaryStep.extractor.isReady else {
-            return .degraded(reason: "Summaries need the claude command")
+            return .degraded(reason: "Summaries need Claude Code. Install it so the claude command is on your PATH")
         }
         return .ok
     }
