@@ -4,6 +4,7 @@ import SwiftUI
 
 public struct CommandPalette: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.overlayTop) private var overlayTop
     @Bindable private var store: PaletteStore
     @FocusState private var isFieldFocused: Bool
     private let now: () -> Date
@@ -46,7 +47,7 @@ public struct CommandPalette: View {
         }
         .modifier(PopoverBox())
         .frame(width: Metrics.centreColumn)
-        .padding(.top, Metrics.overlayTop)
+        .padding(.top, overlayTop)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear { isFieldFocused = true }
     }

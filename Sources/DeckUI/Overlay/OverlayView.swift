@@ -24,15 +24,22 @@ public struct OverlayView<Left: View, Centre: View, Right: View, Floating: View>
     }
 
     public var body: some View {
+        GeometryReader { proxy in
+            let top = max(Metrics.overlayTop, (proxy.size.height * Metrics.overlayTopShare).rounded())
+            board(top: top).environment(\.overlayTop, top)
+        }
+    }
+
+    private func board(top: CGFloat) -> some View {
         let palette = Palette.current(scheme)
-        ZStack(alignment: .top) {
+        return ZStack(alignment: .top) {
             Rectangle().fill(.ultraThinMaterial).overlay(palette.scrim).ignoresSafeArea()
             HStack(alignment: .top, spacing: Spacing.columnGap) {
                 left.frame(width: Metrics.leftColumn, alignment: .top).frame(maxHeight: .infinity, alignment: .top)
                 centre.frame(width: Metrics.centreColumn, alignment: .top).frame(maxHeight: .infinity, alignment: .top)
                 right.frame(width: Metrics.rightColumn, alignment: .top).frame(maxHeight: .infinity, alignment: .top)
             }
-            .padding(.top, Metrics.overlayTop)
+            .padding(.top, top)
             .padding(.bottom, Metrics.overlayBottom)
             HintBar(registry: registry)
                 .frame(maxHeight: .infinity, alignment: .bottom)

@@ -5,6 +5,7 @@ public enum Metrics {
     public static let centreColumn: CGFloat = 600
     public static let rightColumn: CGFloat = 340
     public static let overlayTop: CGFloat = 48
+    public static let overlayTopShare: CGFloat = 0.12
     public static let overlayBottom: CGFloat = 64
     public static let cardHeader: CGFloat = 34
     public static let checkbox: CGFloat = 18
