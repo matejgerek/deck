@@ -37,7 +37,7 @@ public struct RecordingBar: View {
         case let .recording(session):
             RecordDot(color: palette.record, pulses: true)
             Text(session.title).font(TypeScale.recordingTitle).foregroundStyle(palette.text).lineLimit(1)
-            if let warning = store.status.warnings.sorted(by: { $0.rawValue < $1.rawValue }).first {
+            if let warning = store.warning {
                 Text(RecordingText.warning(warning)).font(TypeScale.note).foregroundStyle(palette.warn).lineLimit(1)
             }
             LevelBars(levels: store.levels).frame(maxWidth: .infinity, alignment: .leading)

@@ -38,6 +38,15 @@ public final class RecordingStore {
         self.now = now
     }
 
+    public var warning: RecordingWarning? {
+        Self.warningOrder.first { status.warnings.contains($0) }
+    }
+
+    private static let warningOrder: [RecordingWarning] = [
+        .writeFailed, .microphoneUnavailable, .lowDiskSpace, .micSilent,
+        .systemAudioUnavailable, .systemAudioSilent, .inputDeviceChanged,
+    ]
+
     public var isRecording: Bool {
         if case .recording = phase { return true }
         return false

@@ -12,6 +12,8 @@ public struct CalendarEvent: Identifiable, Hashable, Sendable, Codable {
     public var organizer: Attendee?
     public var callLink: CallLink?
     public var isRecurring: Bool
+    public var isEditable: Bool
+    public var isDeclined: Bool
 
     public init(
         id: EventID,
@@ -24,7 +26,9 @@ public struct CalendarEvent: Identifiable, Hashable, Sendable, Codable {
         attendees: [Attendee] = [],
         organizer: Attendee? = nil,
         callLink: CallLink? = nil,
-        isRecurring: Bool = false
+        isRecurring: Bool = false,
+        isEditable: Bool = true,
+        isDeclined: Bool? = nil
     ) {
         self.id = id
         self.title = title
@@ -37,6 +41,8 @@ public struct CalendarEvent: Identifiable, Hashable, Sendable, Codable {
         self.organizer = organizer
         self.callLink = callLink
         self.isRecurring = isRecurring
+        self.isEditable = isEditable
+        self.isDeclined = isDeclined ?? (attendees.first { $0.isMe }?.rsvp == .declined)
     }
 
     public var myRSVP: RSVP? { attendees.first { $0.isMe }?.rsvp }

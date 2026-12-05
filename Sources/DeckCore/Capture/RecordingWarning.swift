@@ -5,4 +5,7 @@ public enum RecordingWarning: String, Hashable, Sendable, Codable {
     case systemAudioSilent
     case inputDeviceChanged
     case lowDiskSpace
+    case microphoneUnavailable
+    case systemAudioUnavailable
+    case writeFailed
 }

@@ -9,6 +9,9 @@ enum RecordingText {
         case .systemAudioSilent: "No system audio"
         case .inputDeviceChanged: "Input device changed"
         case .lowDiskSpace: "Low disk space"
+        case .microphoneUnavailable: "Microphone isn't recording"
+        case .systemAudioUnavailable: "Only your microphone is recording"
+        case .writeFailed: "Recording can't be saved"
         }
     }
 

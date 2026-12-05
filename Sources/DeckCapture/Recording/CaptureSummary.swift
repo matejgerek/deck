@@ -1,3 +1,4 @@
+import DeckCore
 import Foundation
 
 struct CaptureSummary: Sendable {

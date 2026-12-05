@@ -38,7 +38,7 @@ public actor CoreAudioRecorder: Recorder {
     }
 
     @discardableResult
-    public func stopRecording() async throws(CaptureError) -> RecordingJournal {
+    func stopRecording() async throws(CaptureError) -> RecordingJournal {
         guard let session else { throw .notRecording }
         self.session = nil
         let summary = try await session.stop()

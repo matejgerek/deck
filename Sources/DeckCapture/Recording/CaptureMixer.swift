@@ -21,6 +21,7 @@ final class CaptureMixer: @unchecked Sendable {
     private var lowDisk = false
     private var inputChangedAt: ContinuousClock.Instant?
     private var writeFailure: CaptureError?
+    private var unavailable = Set<RecordingWarning>()
 
     init(folder: URL, status: Broadcaster<RecordingStatus>) throws(CaptureError) {
         writer = try SegmentWriter(folder: folder, startedAt: Date())
@@ -53,6 +54,12 @@ final class CaptureMixer: @unchecked Sendable {
 
     func detach(_ source: CaptureSource) {
         queue.sync { track(source).detach() }
+    }
+
+    func noteUnavailable(_ source: CaptureSource) {
+        queue.async { [self] in
+            unavailable.insert(source == .microphone ? .microphoneUnavailable : .systemAudioUnavailable)
+        }
     }
 
     func noteInputDeviceChanged() {
@@ -92,7 +99,6 @@ final class CaptureMixer: @unchecked Sendable {
                 try writer.append(left: left, right: right, count: count)
             } catch {
                 writeFailure = error
-                lowDisk = true
                 CaptureLog.logger.error("Writing the recording failed: \(error.description, privacy: .public)")
             }
             writtenFrames += count
@@ -104,7 +110,8 @@ final class CaptureMixer: @unchecked Sendable {
     }
 
     private func currentStatus(now: ContinuousClock.Instant) -> RecordingStatus {
-        var warnings = Set<RecordingWarning>()
+        var warnings = unavailable
+        if writeFailure != nil { warnings.insert(.writeFailed) }
         if microphone.lastSound.duration(to: now) > Self.silenceLimit { warnings.insert(.micSilent) }
         if system.lastSound.duration(to: now) > Self.silenceLimit { warnings.insert(.systemAudioSilent) }
         if let inputChangedAt, inputChangedAt.duration(to: now) < Self.deviceChangeNotice { warnings.insert(.inputDeviceChanged) }

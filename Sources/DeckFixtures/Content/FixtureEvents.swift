@@ -34,7 +34,8 @@ enum FixtureEvents {
             ),
             CalendarEvent(
                 id: EventID("e5"), title: "Company all-hands", start: day.at(15, 15), end: day.at(15, 45),
-                calendar: FixtureCalendars.work, attendees: people(["Jana", "Ondrej", "Petra"], me: .declined), callLink: meet
+                calendar: FixtureCalendars.work, attendees: people(["Jana", "Ondrej", "Petra"], me: .declined), callLink: meet,
+                isEditable: false
             ),
             CalendarEvent(
                 id: EventID("b3"), title: "Draft Q1 roadmap", start: day.at(16, 30), end: day.at(17, 30),

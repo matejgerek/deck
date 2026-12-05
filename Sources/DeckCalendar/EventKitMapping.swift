@@ -17,8 +17,16 @@ enum EventKitMapping {
             attendees: attendees,
             organizer: event.organizer.map(attendee),
             callLink: CallLinkFinder.find(in: event),
-            isRecurring: isRecurring(event)
+            isRecurring: isRecurring(event),
+            isEditable: isEditable(event),
+            isDeclined: event.attendees?.first(where: \.isCurrentUser)?.participantStatus == .declined
         )
+    }
+
+    static func isEditable(_ event: EKEvent) -> Bool {
+        guard event.calendar?.allowsContentModifications == true else { return false }
+        guard let organizer = event.organizer else { return true }
+        return organizer.isCurrentUser
     }
 
     static func id(_ event: EKEvent) -> EventID {

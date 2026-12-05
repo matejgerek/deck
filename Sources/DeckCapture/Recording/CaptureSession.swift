@@ -144,6 +144,7 @@ final class CaptureSession: @unchecked Sendable {
         CaptureLog.logger.error("\(source.rawValue, privacy: .public) failed: \(error.description, privacy: .public)")
         problemLog.withLock { $0.append(error) }
         sourceStates.withLock { $0[source.rawValue] = "failed" }
+        mixer?.noteUnavailable(source)
     }
 
     private func installListeners() {

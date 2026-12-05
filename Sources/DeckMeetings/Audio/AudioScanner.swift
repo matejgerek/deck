@@ -1,3 +1,4 @@
+import DeckCore
 import AVFoundation
 import CryptoKit
 import Foundation
@@ -6,7 +7,7 @@ struct AudioScanner: Sendable {
     static let extensions: Set<String> = ["m4a", "mp3", "wav", "caf", "aac", "aif", "aiff"]
 
     func layout(of folder: URL) throws(MeetingsError) -> AudioLayout {
-        let journal = RecordingJournal.read(in: folder)
+        let journal = try? RecordingJournal.read(in: folder)
         var groups: [Int: [(URL, AudioRole?)]] = [:]
         if let segments = journal?.segments, !segments.isEmpty {
             for segment in segments where !segment.file.contains(".partial") {
@@ -35,7 +36,7 @@ struct AudioScanner: Sendable {
                 longest = max(longest, duration)
                 entries.append(AudioEntry(
                     url: url,
-                    channels: Self.channels(count: channelCount, role: role, journal: journal?.roles),
+                    channels: Self.channels(count: channelCount, role: role, journal: journal?.channels.map { AudioRole(rawValue: $0) ?? .mixed }),
                     start: cursor,
                     duration: duration,
                     fingerprint: try Self.fingerprint(url)
