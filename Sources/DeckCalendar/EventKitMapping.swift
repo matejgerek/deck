@@ -5,10 +5,9 @@ import Foundation
 
 enum EventKitMapping {
     static func event(_ event: EKEvent) -> CalendarEvent {
-        let identifier = event.eventIdentifier ?? event.calendarItemIdentifier
-        let attendees = (event.attendees ?? []).map(attendee)
+        let attendees = (event.attendees ?? []).filter(isPerson).map(attendee)
         return CalendarEvent(
-            id: EventIdentity.encode(identifier: identifier, occurrence: event.occurrenceDate ?? event.startDate),
+            id: id(event),
             title: event.title ?? "",
             start: event.startDate,
             end: event.endDate,
@@ -17,9 +16,23 @@ enum EventKitMapping {
             location: event.location.flatMap { $0.isEmpty ? nil : $0 },
             attendees: attendees,
             organizer: event.organizer.map(attendee),
-            callLink: CallLink.detect(in: [event.url?.absoluteString, event.location, event.notes]),
-            isRecurring: event.hasRecurrenceRules || event.isDetached
+            callLink: CallLinkFinder.find(in: event),
+            isRecurring: isRecurring(event)
         )
+    }
+
+    static func id(_ event: EKEvent) -> EventID {
+        let identifier = event.eventIdentifier ?? event.calendarItemIdentifier
+        let occurrence = isRecurring(event) ? event.occurrenceDate ?? event.startDate : nil
+        return EventIdentity.encode(identifier: identifier, occurrence: occurrence)
+    }
+
+    static func isRecurring(_ event: EKEvent) -> Bool {
+        event.hasRecurrenceRules || event.isDetached
+    }
+
+    static func isPerson(_ participant: EKParticipant) -> Bool {
+        participant.participantType != .room && participant.participantType != .resource
     }
 
     static func calendar(_ calendar: EKCalendar) -> CalendarInfo {
@@ -50,6 +63,17 @@ enum EventKitMapping {
         case .tentative: .tentative
         case .declined: .declined
         default: .unknown
+        }
+    }
+
+    static func name(_ status: EKAuthorizationStatus) -> String {
+        switch status {
+        case .notDetermined: "notDetermined"
+        case .restricted: "restricted"
+        case .denied: "denied"
+        case .fullAccess: "fullAccess"
+        case .writeOnly: "writeOnly"
+        @unknown default: "unknown"
         }
     }
 
