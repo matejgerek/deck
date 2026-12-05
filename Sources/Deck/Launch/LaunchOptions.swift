@@ -1,0 +1,27 @@
+import DeckFixtures
+import Foundation
+
+struct LaunchOptions {
+    var probe: ProbeKind?
+    var fixtures: FixtureScenario?
+    var unknownFixtures: String?
+    var snapshot: String?
+
+    init(arguments: [String]) {
+        let values = Array(arguments.dropFirst())
+        for (index, argument) in values.enumerated() {
+            let next = index + 1 < values.count ? values[index + 1] : nil
+            switch argument {
+            case "--probe":
+                probe = next.flatMap(ProbeKind.init(rawValue:))
+            case "--fixtures":
+                fixtures = next.flatMap(FixtureScenario.init(rawValue:))
+                if fixtures == nil { unknownFixtures = next ?? "" }
+            case "--snapshot":
+                snapshot = next
+            default:
+                continue
+            }
+        }
+    }
+}
