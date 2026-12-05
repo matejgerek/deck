@@ -159,6 +159,7 @@ extension MeetingsStore {
         case .me: title = suggestion.title
         case let .other(name): title = "\(name): \(suggestion.title)"
         }
-        return TodoDraft(title: title, notes: "From \(meeting.title)", when: .today, deadline: suggestion.due)
+        let link = "deck://meeting/\(meeting.id.rawValue)"
+        return TodoDraft(title: title, notes: "From \(meeting.title)\n\(link)", when: .today, deadline: suggestion.due)
     }
 }

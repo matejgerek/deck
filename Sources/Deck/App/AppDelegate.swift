@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menu: MainMenu?
     private let hub = HubStatus()
     private var pendingLinks: [DeepLink] = []
+    private var meetingsWiring: MeetingsWiring?
 
     init(options: LaunchOptions) {
         self.options = options
@@ -39,6 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             now: composition.now
         )
 
+        meetingsWiring = meetings
         let overlay = OverlayController(
             focus: focus,
             registry: registry,
@@ -117,6 +119,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .settings:
             overlay?.hide()
             settingsWindow?.show()
+        case let .meeting(id):
+            overlay?.show()
+            meetingsWiring?.panel.open(id)
         }
     }
 
