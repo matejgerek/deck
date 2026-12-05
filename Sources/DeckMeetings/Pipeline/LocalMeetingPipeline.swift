@@ -10,6 +10,8 @@ public actor LocalMeetingPipeline: MeetingPipeline {
     private let broadcaster = Broadcaster<Void>()
     private var openedIndex: MeetingIndex?
     private var running: Set<MeetingID> = []
+    private var work: [MeetingID: Task<Void, Never>] = [:]
+    private(set) var deleted: Set<MeetingID> = []
     private var wake: Task<Void, Never>?
     private(set) var reports: [MeetingID: [StepReport]] = [:]
 
@@ -87,9 +89,16 @@ public actor LocalMeetingPipeline: MeetingPipeline {
     }
 
     public func process(_ meeting: MeetingID) async {
-        guard !running.contains(meeting) else { return }
+        guard !running.contains(meeting), !deleted.contains(meeting) else { return }
         running.insert(meeting)
-        defer { running.remove(meeting) }
+        let task = Task { await self.processSteps(meeting) }
+        work[meeting] = task
+        await task.value
+        work[meeting] = nil
+        running.remove(meeting)
+    }
+
+    private func processSteps(_ meeting: MeetingID) async {
         do {
             let folder = library.folder(meeting)
             guard var file = try folder.readMeeting() else { throw MeetingsError.meetingNotFound(meeting) }
@@ -107,7 +116,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
             }
             changed()
             for step in steps {
-                guard await run(step, of: meeting) else { break }
+                guard !Task.isCancelled, await run(step, of: meeting) else { break }
             }
         } catch {
             let reason = MeetingsError.wrap(error).reason
@@ -135,7 +144,11 @@ public actor LocalMeetingPipeline: MeetingPipeline {
     }
 
     public func discard(_ meeting: MeetingID) async throws -> URL? {
-        guard !running.contains(meeting) else { throw MeetingsError.storage("The meeting is still being processed") }
+        if (try? index().meeting(meeting))?.state == .recording {
+            throw MeetingsError.storage("Stop the recording first")
+        }
+        deleted.insert(meeting)
+        work[meeting]?.cancel()
         let folder = library.folder(meeting).url
         var trashed: NSURL?
         if FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) {
@@ -165,6 +178,14 @@ public actor LocalMeetingPipeline: MeetingPipeline {
             throw MeetingsError.storage(error.localizedDescription)
         }
         try add(folder, to: index())
+        for job in try index().jobs(meeting) where job.status != .done {
+            var stopped = job
+            stopped.status = .failed
+            stopped.lastError = "Stopped when the meeting was deleted"
+            stopped.nextRetry = nil
+            try index().setJob(stopped)
+        }
+        deleted.remove(meeting)
         changed()
     }
 

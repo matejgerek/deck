@@ -5,20 +5,21 @@ import Observation
 @MainActor
 @Observable
 public final class RecordingStore {
-    public private(set) var phase: RecordingPhase = .idle
+    public internal(set) var phase: RecordingPhase = .idle
     public private(set) var status: RecordingStatus = .idle
     public private(set) var levels: [Double]
     public private(set) var health: Health = .ok
 
     private let recorder: any Recorder
-    private let pipeline: any MeetingPipeline
+    let pipeline: any MeetingPipeline
     private let focus: FocusModel
-    private let timeout: Duration
+    let timeout: Duration
     private let currentMeeting: @MainActor () -> CalendarEvent?
     private let now: @Sendable () -> Date
     @ObservationIgnored private var watches: [Task<Void, Never>] = []
     @ObservationIgnored private var starting: Task<Void, Never>?
     @ObservationIgnored private var promptExpiry: Task<Void, Never>?
+    private var isStopping = false
 
     public init(
         recorder: any Recorder,
@@ -62,7 +63,8 @@ public final class RecordingStore {
     public var canRecord: Bool {
         switch phase {
         case .idle, .prompt, .ready, .failed: true
-        case .recording, .processing: false
+        case .processing: !isStopping
+        case .recording: false
         }
     }
 
@@ -116,7 +118,10 @@ public final class RecordingStore {
             begin(session(for: event))
         case .idle, .ready, .failed:
             begin(currentMeeting().map(session(for:)) ?? RecordingSession(title: "Ad-hoc call", started: now()))
-        case .recording, .processing:
+        case .processing:
+            guard !isStopping else { return }
+            begin(currentMeeting().map(session(for:)) ?? RecordingSession(title: "Ad-hoc call", started: now()))
+        case .recording:
             return
         }
     }
@@ -170,10 +175,11 @@ public final class RecordingStore {
         guard case var .recording(session) = phase else { return }
         session.length = status.elapsed
         phase = .processing(session, .transcript)
+        isStopping = true
         let starting = starting
         Task { [weak self] in
             await starting?.value
-            await self?.finish()
+            await self?.finish(session)
         }
     }
 
@@ -187,7 +193,8 @@ public final class RecordingStore {
             begin(fresh)
         case .stop:
             phase = .processing(session, .transcript)
-            Task { [weak self] in await self?.finish() }
+            isStopping = true
+            Task { [weak self] in await self?.finish(session) }
         case let .processing(step, _):
             guard let meeting = session.meeting else { return }
             phase = .processing(session, step)
@@ -262,46 +269,21 @@ public final class RecordingStore {
         status = .idle
     }
 
-    private func finish() async {
-        guard case let .processing(session, _) = phase, let meeting = session.meeting else { return }
+    private func finish(_ session: RecordingSession) async {
+        defer { isStopping = false }
+        guard let meeting = session.meeting else { return }
         let recorder = recorder
         do {
             try await Deadline.run(within: timeout) { try await recorder.stop() }
         } catch {
             StateLog.state.error("Recording didn't stop: \(String(describing: error), privacy: .public)")
-            phase = .failed(session, .stop)
+            if phase.session?.meeting == meeting { phase = .failed(session, .stop) }
             return
         }
         status = .idle
+        isStopping = false
         await pipeline.process(meeting)
         await track()
-    }
-
-    private func track() async {
-        guard let meeting = trackedMeeting else { return }
-        let pipeline = pipeline
-        guard let detail = try? await Deadline.run(within: timeout, { try await pipeline.meeting(meeting) }) else { return }
-        guard trackedMeeting == meeting, let session = phase.session else { return }
-        let pending = detail.suggestions.filter { $0.state == .pending }.count
-        switch detail.meeting.state {
-        case .recording:
-            return
-        case let .queued(step), let .processing(step):
-            phase = .processing(session, step)
-        case .ready:
-            phase = .ready(session, suggestions: pending)
-        case let .failed(step, reason):
-            phase = .failed(session, .processing(step, reason: reason))
-        }
-    }
-
-    private var trackedMeeting: MeetingID? {
-        switch phase {
-        case let .processing(session, _), let .ready(session, _), let .failed(session, .processing):
-            session.meeting
-        case .idle, .prompt, .recording, .failed:
-            nil
-        }
     }
 
     private func receive(_ status: RecordingStatus) {

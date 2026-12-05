@@ -18,6 +18,7 @@ extension LocalMeetingPipeline {
                 let (transcript, report) = try await Deadline.run(seconds: seconds, step: step) {
                     try await transcriptStep.run(audioFolder: audio)
                 }
+                guard !deleted.contains(meeting) else { return false }
                 try saveTranscript(transcript, report: report, of: meeting)
             case .summary:
                 guard let transcript = try folder.readTranscript() else { throw MeetingsError.missingTranscript }
@@ -26,12 +27,15 @@ extension LocalMeetingPipeline {
                 let (summary, named, report) = try await Deadline.run(seconds: seconds, step: step) {
                     try await summaryStep.run(meeting: file, transcript: transcript, previous: previous)
                 }
+                guard !deleted.contains(meeting) else { return false }
                 try saveSummary(summary, transcript: named, report: report, of: meeting)
             }
+            guard !deleted.contains(meeting) else { return false }
             try index().setJob(JobRow(meeting: meeting, step: step, status: .done, attempts: attempts + 1, lastError: nil))
             changed()
             return true
         } catch {
+            guard !deleted.contains(meeting) else { return false }
             let failure = MeetingsError.wrap(error)
             let retry = attempts + 1 < maximumAttempts && Self.isTransient(failure)
                 ? Date().addingTimeInterval(120 * pow(2, Double(attempts))) : nil

@@ -170,9 +170,7 @@ public final class MeetingPanelStore {
     }
 
     public var canDiscard: Bool {
-        guard let state = detail?.meeting.state else { return false }
-        if case .processing = state { return false }
-        return state != .recording
+        detail != nil
     }
 
     private func show(_ detail: MeetingDetail) {

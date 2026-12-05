@@ -12,6 +12,10 @@ struct GeminiResponseParser: Sendable {
         guard let root = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else {
             throw .invalidResponse("not JSON")
         }
+        if let candidate = (root["candidates"] as? [[String: Any]])?.first,
+           candidate["content"] == nil, candidate["finishReason"] as? String == "STOP" {
+            return []
+        }
         guard let candidate = (root["candidates"] as? [[String: Any]])?.first,
               let content = candidate["content"] as? [String: Any],
               let parts = content["parts"] as? [[String: Any]] else {

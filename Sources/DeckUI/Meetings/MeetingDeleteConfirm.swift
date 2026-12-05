@@ -9,6 +9,11 @@ public struct MeetingDeleteConfirm: View {
         self.store = store
     }
 
+    private var message: String {
+        let base = "The recording, transcript and summary move to the Trash. To-dos already added to Things stay there."
+        return store.deleteStopsProcessing ? "Processing stops. " + base : base
+    }
+
     public var body: some View {
         if store.isConfirmingDelete {
             let palette = Palette.current(scheme)
@@ -16,7 +21,7 @@ public struct MeetingDeleteConfirm: View {
                 Text("Delete this meeting?")
                     .font(TypeScale.panelTitle)
                     .foregroundStyle(palette.text)
-                Text("The recording, transcript and summary move to the Trash. To-dos already added to Things stay there.")
+                Text(message)
                     .font(TypeScale.note)
                     .foregroundStyle(palette.text2)
                     .fixedSize(horizontal: false, vertical: true)

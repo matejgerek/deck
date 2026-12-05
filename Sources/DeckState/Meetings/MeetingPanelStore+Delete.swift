@@ -6,8 +6,19 @@ extension MeetingPanelStore {
         detail != nil && focus.layer == .meetingDelete
     }
 
+    public var deleteStopsProcessing: Bool {
+        switch detail?.meeting.state {
+        case .processing?, .queued?: true
+        default: false
+        }
+    }
+
     public func requestDelete() {
         guard canDiscard, focus.layer == .meeting else { return }
+        if detail?.meeting.state == .recording {
+            actions?.say("Stop the recording first")
+            return
+        }
         focus.push(.meetingDelete)
     }
 

@@ -99,12 +99,19 @@ final class CaptureSession: @unchecked Sendable {
     }
 
     private func startMicrophone() -> Bool {
-        let input = MicrophoneInput()
+        var input = MicrophoneInput()
         do {
             try input.start()
         } catch {
-            record(error, source: .microphone)
-            return false
+            // Voice processing can't start with some inputs (Bluetooth headsets, aggregate devices); plain input still works.
+            CaptureLog.logger.error("Microphone with voice processing failed, trying without: \(error.description, privacy: .public)")
+            input = MicrophoneInput(voiceProcessing: false)
+            do {
+                try input.start()
+            } catch {
+                record(error, source: .microphone)
+                return false
+            }
         }
         microphone = input
         if let ring = input.ring { mixer?.attach(.microphone, ring: ring) }

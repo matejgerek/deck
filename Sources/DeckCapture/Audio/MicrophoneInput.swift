@@ -5,20 +5,18 @@ final class MicrophoneInput {
     private(set) var ring: SampleRing?
     private(set) var voiceProcessing = false
     private let engine = AVAudioEngine()
+    private let wantsVoiceProcessing: Bool
+
+    init(voiceProcessing: Bool = true) {
+        wantsVoiceProcessing = voiceProcessing
+    }
 
     var isRunning: Bool { engine.isRunning }
 
     func start() throws(CaptureError) {
         let input = engine.inputNode
-        do {
-            try input.setVoiceProcessingEnabled(true)
-            input.voiceProcessingOtherAudioDuckingConfiguration = AVAudioVoiceProcessingOtherAudioDuckingConfiguration(
-                enableAdvancedDucking: false,
-                duckingLevel: .min
-            )
-            voiceProcessing = true
-        } catch {
-            CaptureLog.logger.error("Voice processing is unavailable: \(error.localizedDescription, privacy: .public)")
+        if wantsVoiceProcessing {
+            enableVoiceProcessing(on: input)
         }
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else {
@@ -38,6 +36,19 @@ final class MicrophoneInput {
         } catch {
             stop()
             throw .microphoneUnavailable(error.localizedDescription)
+        }
+    }
+
+    private func enableVoiceProcessing(on input: AVAudioInputNode) {
+        do {
+            try input.setVoiceProcessingEnabled(true)
+            input.voiceProcessingOtherAudioDuckingConfiguration = AVAudioVoiceProcessingOtherAudioDuckingConfiguration(
+                enableAdvancedDucking: false,
+                duckingLevel: .min
+            )
+            voiceProcessing = true
+        } catch {
+            CaptureLog.logger.error("Voice processing is unavailable: \(error.localizedDescription, privacy: .public)")
         }
     }
 
