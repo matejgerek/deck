@@ -7,6 +7,7 @@ struct TodoRow: View {
     let store: TodayStore
     let item: TodayItem
     let today: Day
+    let blockedAt: Date?
     let isSelected: Bool
 
     var body: some View {
@@ -23,7 +24,7 @@ struct TodoRow: View {
                         .foregroundStyle(item.isDone ? palette.text3 : isSelected ? palette.selectionText : palette.text)
                 }
                 if !item.isDone || item.isLingering {
-                    TodoMeta(item: item, today: today)
+                    TodoMeta(item: item, today: today, blockedAt: blockedAt)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

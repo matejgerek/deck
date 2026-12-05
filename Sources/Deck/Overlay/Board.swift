@@ -9,12 +9,14 @@ struct Board {
     let actions: ActionCenter
     let today: TodayStore
     let schedule: ScheduleStore
+    let blocks: TimeBlockStore
 
     init(
         todos: any TodoProvider,
         calendar: any CalendarProvider,
         focus: FocusModel,
         registry: CommandRegistry,
+        blockCalendar: @escaping @MainActor () -> CalendarID? = { nil },
         now: @escaping @Sendable () -> Date
     ) {
         let actions = ActionCenter(timing: ActionTiming(grace: Motion.completionGrace, toast: Motion.toast))
@@ -22,7 +24,9 @@ struct Board {
         self.actions = actions
         today = TodayStore(provider: todos, actions: actions, focus: focus, opener: opener, now: now)
         schedule = ScheduleStore(provider: calendar, actions: actions, focus: focus, opener: opener, now: now)
+        blocks = TimeBlockStore(today: today, schedule: schedule, actions: actions, focus: focus, preferredCalendar: blockCalendar)
         today.register(in: registry)
+        blocks.register(in: registry)
         schedule.register(in: registry)
         actions.register(in: registry)
     }

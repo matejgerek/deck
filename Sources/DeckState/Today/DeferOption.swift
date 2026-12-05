@@ -1,0 +1,49 @@
+import DeckCore
+import Foundation
+
+public enum DeferOption: CaseIterable, Hashable, Sendable {
+    case tomorrow
+    case evening
+    case nextWeek
+    case someday
+
+    public var title: String {
+        switch self {
+        case .tomorrow: "Tomorrow"
+        case .evening: "This Evening"
+        case .nextWeek: "Next week"
+        case .someday: "Someday"
+        }
+    }
+
+    public var note: String? {
+        switch self {
+        case .tomorrow, .nextWeek: nil
+        case .evening: "Today, after work"
+        case .someday: "Off your Today list"
+        }
+    }
+
+    public func day(after today: Day, calendar: Calendar = .current) -> Day? {
+        switch self {
+        case .tomorrow:
+            return today.adding(days: 1, calendar: calendar)
+        case .nextWeek:
+            guard let start = today.start(in: calendar) else { return nil }
+            let weekday = calendar.component(.weekday, from: start)
+            let ahead = (9 - weekday) % 7
+            return today.adding(days: ahead == 0 ? 7 : ahead, calendar: calendar)
+        case .evening, .someday:
+            return nil
+        }
+    }
+
+    func schedule(after today: Day) -> TodoSchedule {
+        switch self {
+        case .tomorrow: .tomorrow
+        case .evening: .evening
+        case .nextWeek: day(after: today).map(TodoSchedule.date) ?? .tomorrow
+        case .someday: .someday
+        }
+    }
+}

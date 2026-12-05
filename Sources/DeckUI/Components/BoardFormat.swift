@@ -8,6 +8,16 @@ enum BoardFormat {
         return rest == 0 ? "\(count / 60)h" : "\(count / 60)h \(rest)m"
     }
 
+    static func estimate(_ count: Int) -> String {
+        guard count >= 60 else { return "\(count)m" }
+        let rest = count % 60
+        return rest == 0 ? "\(count / 60)h" : "\(count / 60)h \(rest)m"
+    }
+
+    static func day(_ date: Date) -> String {
+        date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+    }
+
     static func range(_ event: CalendarEvent) -> String {
         "\(DeckFormat.time(event.start))–\(DeckFormat.time(event.end))"
     }

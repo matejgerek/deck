@@ -7,6 +7,7 @@ import Observation
 public final class TodayStore {
     public private(set) var state: CardState<TodaySnapshot> = .empty(reason: "Nothing in Today")
     public internal(set) var editing: TodoEditing?
+    public internal(set) var deferMenu: DeferMenu?
     public var editText = ""
     var selectedID: TodoID?
     var overrides: [TodoID: TodoOverride] = [:]

@@ -11,7 +11,7 @@ enum OverlayContent {
             VStack(spacing: Spacing.centreGap) {
                 ConsoleBar(store: meetings.palette)
                 RecordingBar(store: meetings.recording) { meetings.review() }
-                TodayCard(store: board.today)
+                TodayCard(store: board.today) { board.schedule.blockStart(for: $0.todo.title) }
             }
         } right: {
             VStack(spacing: Spacing.xxl) {
@@ -20,6 +20,9 @@ enum OverlayContent {
             }
         } floating: {
             ZStack {
+                DeferMenuView(store: board.today)
+                TimeBlockMenuView(store: board.blocks)
+                EventEditor(store: board.schedule)
                 MeetingPanel(store: meetings.panel, now: now)
                 CommandPalette(store: meetings.palette, now: now)
                 VStack {

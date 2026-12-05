@@ -1,0 +1,122 @@
+import DeckCore
+import Foundation
+
+extension ScheduleStore {
+    func create(_ draft: EventDraft, doneText: String, failureText: String) {
+        let local = CalendarEvent(
+            id: EventID("local-\(UUID().uuidString)"), title: draft.title, start: draft.start, end: draft.end, calendar: draft.calendar
+        )
+        localEvents.append(LocalEvent(event: local))
+        actions.done(doneText) { [weak self] in self?.undoCreate(local.id) }
+        let provider = provider
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let realID = try await Deadline.run(within: self.timeout) { try await provider.create(draft) }
+                self.confirmCreate(local.id, as: realID)
+                await self.refresh()
+            } catch {
+                BoardLog.state.error("Adding an event failed: \(String(describing: error), privacy: .public)")
+                self.localEvents.removeAll { $0.event.id == local.id }
+                self.actions.failed(failureText) { [weak self] in
+                    self?.create(draft, doneText: doneText, failureText: failureText)
+                }
+            }
+        }
+    }
+
+    func update(_ original: CalendarEvent, to edited: CalendarEvent, doneText: String, isUndo: Bool = false) {
+        eventOverrides[original.id] = EventOverride(event: edited, sentAt: nil)
+        if isUndo {
+            actions.say("Undone · synced back to your calendar")
+        } else {
+            actions.done(doneText) { [weak self] in self?.update(edited, to: original, doneText: doneText, isUndo: true) }
+        }
+        let edit = EventEdit(
+            event: original.id,
+            title: edited.title == original.title ? nil : edited.title,
+            start: edited.start == original.start ? nil : edited.start,
+            end: edited.end == original.end ? nil : edited.end
+        )
+        let provider = provider
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await Deadline.run(within: self.timeout) { try await provider.update(edit, span: .thisEvent) }
+                self.eventOverrides[original.id]?.sentAt = self.clock()
+                await self.refresh()
+            } catch {
+                BoardLog.state.error("Saving an event failed: \(String(describing: error), privacy: .public)")
+                self.eventOverrides[original.id] = nil
+                self.actions.failed("Couldn't save it to your calendar") { [weak self] in
+                    self?.update(original, to: edited, doneText: doneText, isUndo: isUndo)
+                }
+            }
+        }
+    }
+
+    func isAwaitingCreation(_ id: EventID) -> Bool {
+        localEvents.contains { $0.event.id == id && $0.realID == nil }
+    }
+
+    func shown(_ day: ScheduleDay) -> ScheduleDay {
+        let baseIDs = Set(day.events.map(\.id))
+        let local = localEvents
+            .filter { local in !local.isUndone && !(local.realID.map(baseIDs.contains) ?? false) }
+            .map(\.event)
+        var copy = day
+        copy.events = (day.events.filter { !hiddenEvents.contains($0.id) } + local).map { eventOverrides[$0.id]?.event ?? $0 }
+        return copy
+    }
+
+    func reconcile(with events: [CalendarEvent]) {
+        let moment = clock()
+        let window = TimeInterval(timing.confirm.components.seconds)
+        let base = Dictionary(events.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        eventOverrides = eventOverrides.filter { id, override in
+            guard let sentAt = override.sentAt else { return true }
+            guard let event = base[id] else { return moment.timeIntervalSince(sentAt) < window }
+            return !override.isSatisfied(by: event) && moment.timeIntervalSince(sentAt) < window
+        }
+        localEvents.removeAll { local in
+            guard let realID = local.realID, let createdAt = local.createdAt else { return false }
+            return base[realID] != nil || moment.timeIntervalSince(createdAt) >= window
+        }
+        hiddenEvents = hiddenEvents.filter { base[$0] != nil }
+    }
+
+    private func confirmCreate(_ localID: EventID, as realID: EventID) {
+        guard let index = localEvents.firstIndex(where: { $0.event.id == localID }) else { return }
+        localEvents[index].realID = realID
+        localEvents[index].createdAt = clock()
+        if selectedID == localID { selectedID = realID }
+        if localEvents[index].isUndone {
+            remove(realID)
+        }
+    }
+
+    private func undoCreate(_ localID: EventID) {
+        guard let index = localEvents.firstIndex(where: { $0.event.id == localID }) else { return }
+        localEvents[index].isUndone = true
+        actions.say("Undone · removed from your calendar")
+        if let realID = localEvents[index].realID {
+            remove(realID)
+        }
+    }
+
+    private func remove(_ id: EventID) {
+        hiddenEvents.insert(id)
+        let provider = provider
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await Deadline.run(within: self.timeout) { try await provider.delete(id, span: .thisEvent) }
+                await self.refresh()
+            } catch {
+                BoardLog.state.error("Removing an event failed: \(String(describing: error), privacy: .public)")
+                self.hiddenEvents.remove(id)
+                self.actions.failed("Couldn't remove it from your calendar") { [weak self] in self?.remove(id) }
+            }
+        }
+    }
+}

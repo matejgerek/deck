@@ -1,0 +1,55 @@
+import DeckCore
+import DeckState
+import SwiftUI
+
+public struct EventEditor: View {
+    @Environment(\.colorScheme) private var scheme
+    @Bindable private var store: ScheduleStore
+    @FocusState private var isTitleFocused: Bool
+
+    public init(store: ScheduleStore) {
+        self.store = store
+    }
+
+    public var body: some View {
+        if let editing = store.editing {
+            editor(editing, palette: Palette.current(scheme))
+        }
+    }
+
+    private func editor(_ editing: EventEditing, palette: Palette) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xxl) {
+            Text("Edit event").font(TypeScale.note).foregroundStyle(palette.text3)
+            TextField("Event title", text: $store.editTitle)
+                .textFieldStyle(.plain)
+                .font(TypeScale.editorTitle)
+                .foregroundStyle(palette.text)
+                .focused($isTitleFocused)
+                .onAppear { isTitleFocused = true }
+            HStack(spacing: Spacing.m) {
+                let range = Text("\(DeckFormat.time(editing.start)) – \(DeckFormat.time(editing.end))")
+                let length = Text("· \(BoardFormat.minutes(editing.minutes))").foregroundStyle(palette.text3)
+                Text("\(range) \(length)")
+                    .font(TypeScale.editorRange)
+                    .foregroundStyle(palette.text)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                MeetingButton(title: "−15") { store.shiftEdit(by: -ScheduleStore.editStep) }
+                MeetingButton(title: "+15") { store.shiftEdit(by: ScheduleStore.editStep) }
+                MeetingButton(title: "Longer") { store.resizeEdit(by: ScheduleStore.editStep) }
+            }
+            HStack(spacing: Spacing.m) {
+                Circle()
+                    .fill(editing.color.map { Color($0) } ?? palette.text3)
+                    .frame(width: Metrics.calendarSwatch, height: Metrics.calendarSwatch)
+                Text(editing.calendarName.map { "\($0) calendar" } ?? "Calendar")
+                    .font(TypeScale.editorCalendar)
+                    .foregroundStyle(palette.text)
+            }
+            HStack(spacing: Spacing.m) {
+                MeetingButton(title: "Save", style: .primary) { store.saveEdit() }
+                MeetingButton(title: "Cancel") { store.cancelEdit() }
+            }
+        }
+        .modifier(FloatingCard(width: Metrics.editorWidth, top: Metrics.editorTop, padding: Spacing.editorPadding))
+    }
+}

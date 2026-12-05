@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             calendar: composition.calendar,
             focus: focus,
             registry: registry,
+            blockCalendar: { settings.timeBlockCalendarID },
             now: composition.now
         )
         let meetings = MeetingsWiring(

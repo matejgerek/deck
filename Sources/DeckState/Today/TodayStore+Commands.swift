@@ -3,7 +3,7 @@ import Foundation
 
 extension TodayStore {
     public func register(in registry: CommandRegistry) {
-        registry.register(boardCommands + editorCommands)
+        registry.register(boardCommands + editorCommands + deferCommands)
     }
 
     private var boardCommands: [Command] {
@@ -16,6 +16,7 @@ extension TodayStore {
         }
         let complete = onSelection { $0.toggleComplete($1) }
         let evening = onSelection { $0.toggleEvening($1) }
+        let postpone: @MainActor () -> Void = { [weak self] in self?.beginDefer() }
         let open = onSelection { $0.openInThings($1) }
         return [
             command("today.down", "Next to-do", .down) { [weak self] in self?.move(by: 1) },
@@ -24,6 +25,7 @@ extension TodayStore {
             command("today.up.k", "Previous to-do", .character("k")) { [weak self] in self?.move(by: -1) },
             command("today.complete", "Done", .space, hints: true, when: hasSelection, complete),
             command("today.complete.x", "Complete or reopen", .character("x"), when: hasSelection, complete),
+            command(TodayStore.deferCommand.rawValue, "Defer", .character("d"), hints: true, when: hasSelection, postpone),
             command("today.evening", "This Evening", .character("e"), hints: true, when: hasSelection, evening),
             command("today.edit", "Edit", .enter, hints: true, when: hasSelection) { [weak self] in self?.beginEditingTitle() },
             command("today.open", "Open in Things", .character("o"), when: hasSelection, open),
@@ -68,6 +70,20 @@ extension TodayStore {
             ),
         ]
     }
+
+    private var deferCommands: [Command] {
+        MenuCommands(
+            prefix: "today.defer.menu",
+            layer: .deferMenu,
+            count: { [weak self] in self?.deferMenu?.options.count ?? 0 },
+            move: { [weak self] in self?.moveDeferSelection(by: $0) },
+            pick: { [weak self] in self?.pickDefer(at: $0) },
+            confirm: { [weak self] in self?.confirmDefer() },
+            cancel: { [weak self] in self?.cancelDefer() }
+        ).commands
+    }
+
+    public static let deferCommand = CommandID("today.defer")
 
     private func command(
         _ id: String,

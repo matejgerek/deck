@@ -10,6 +10,7 @@ public struct Command: Identifiable {
     public var showsInHints: Bool
     public var hintKey: String?
     public var hintTitle: String?
+    public var liveHintKey: (@MainActor () -> String)?
     public var isAvailable: @MainActor () -> Bool
     public var perform: @MainActor () -> Void
 
@@ -22,6 +23,7 @@ public struct Command: Identifiable {
         showsInHints: Bool = false,
         hintKey: String? = nil,
         hintTitle: String? = nil,
+        liveHintKey: (@MainActor () -> String)? = nil,
         isAvailable: @escaping @MainActor () -> Bool = { true },
         perform: @escaping @MainActor () -> Void
     ) {
@@ -33,11 +35,12 @@ public struct Command: Identifiable {
         self.showsInHints = showsInHints
         self.hintKey = hintKey
         self.hintTitle = hintTitle
+        self.liveHintKey = liveHintKey
         self.isAvailable = isAvailable
         self.perform = perform
     }
 
-    public var keyLabel: String? { hintKey ?? shortcut?.label }
+    public var keyLabel: String? { liveHintKey?() ?? hintKey ?? shortcut?.label }
 
     public var hintText: String { hintTitle ?? title }
 }

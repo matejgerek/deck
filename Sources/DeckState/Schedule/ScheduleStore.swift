@@ -8,14 +8,21 @@ public final class ScheduleStore {
     public private(set) var state: CardState<ScheduleDay> = .empty(reason: "Nothing scheduled today")
     public private(set) var now: Date
     public private(set) var showsEarlier = false
+    public internal(set) var editing: EventEditing?
+    public var editTitle = ""
     var selectedID: EventID?
+    var localEvents: [LocalEvent] = []
+    var eventOverrides: [EventID: EventOverride] = [:]
+    var hiddenEvents: Set<EventID> = []
+    var knownCalendars: [CalendarInfo] = []
 
     let actions: ActionCenter
     let focus: FocusModel
-    private let provider: any CalendarProvider
-    private let calendar: Calendar
-    private let clock: @Sendable () -> Date
-    private let timeout: Duration
+    let provider: any CalendarProvider
+    let calendar: Calendar
+    let clock: @Sendable () -> Date
+    let timeout: Duration
+    let timing: ActionTiming
     private let opener: LinkOpener
     private let tick: Duration
     @ObservationIgnored private var watch: Task<Void, Never>?
@@ -28,6 +35,7 @@ public final class ScheduleStore {
         actions: ActionCenter = ActionCenter(),
         focus: FocusModel = FocusModel(),
         opener: LinkOpener = .none,
+        timing: ActionTiming = ActionTiming(),
         tick: Duration = .seconds(20),
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
@@ -37,22 +45,26 @@ public final class ScheduleStore {
         self.actions = actions
         self.focus = focus
         self.opener = opener
+        self.timing = timing
         self.tick = tick
         self.clock = now
         self.now = now()
     }
 
     public var agenda: ScheduleAgenda? {
-        switch state {
-        case let .content(day), let .degraded(day, _): ScheduleAgenda(day: day, now: now, showsEarlier: showsEarlier)
-        case .empty, .unavailable: nil
-        }
+        shownDay.map { ScheduleAgenda(day: $0, now: now, showsEarlier: showsEarlier) }
     }
 
     public var nowStatus: NowStatus? {
+        if let day = shownDay { return ScheduleAgenda(day: day, now: now, showsEarlier: true).status }
+        if case .unavailable = state { return nil }
+        return .clear
+    }
+
+    var shownDay: ScheduleDay? {
         switch state {
-        case let .content(day), let .degraded(day, _): ScheduleAgenda(day: day, now: now, showsEarlier: true).status
-        case .empty: .clear
+        case let .content(day), let .degraded(day, _): shown(day)
+        case .empty: localEvents.contains { !$0.isUndone } ? shown(ScheduleDay(events: [], calendars: [:], now: now)) : nil
         case .unavailable: nil
         }
     }
@@ -101,8 +113,9 @@ public final class ScheduleStore {
             result = .success(try await Deadline.run(within: timeout) {
                 async let events = provider.events(in: day)
                 async let calendars = provider.calendars()
-                let byID = Dictionary(try await calendars.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-                return ScheduleDay(events: try await events, calendars: byID, now: moment)
+                let infos = try await calendars
+                let byID = Dictionary(infos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+                return ScheduleDay(events: try await events, calendars: byID, now: moment, calendarOrder: infos.map(\.id))
             })
         } catch {
             result = .failure(error)
@@ -114,6 +127,10 @@ public final class ScheduleStore {
             isEmpty: { $0.events.isEmpty },
             emptyReason: "Nothing scheduled today"
         )
+        if case let .success(day) = result {
+            knownCalendars = day.calendarOrder.compactMap { day.calendars[$0] }
+            reconcile(with: day.events)
+        }
     }
 
     public func toggleEarlier() {

@@ -10,4 +10,9 @@ extension TypeScale {
     public static var toastAction: Font { .system(size: 13, weight: .semibold) }
     public static var link: Font { .system(size: 12, weight: .medium) }
     public static var checkmark: Font { .system(size: 9, weight: .heavy) }
+    public static var menuOption: Font { .system(size: 14) }
+    public static var menuSlot: Font { .system(size: 14).monospacedDigit() }
+    public static var editorTitle: Font { .system(size: 21, weight: .semibold) }
+    public static var editorRange: Font { .system(size: 15).monospacedDigit() }
+    public static var editorCalendar: Font { .system(size: 14) }
 }

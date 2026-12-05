@@ -17,6 +17,16 @@ public final class CommandRegistry {
         all.append(contentsOf: commands)
     }
 
+    public func register(_ commands: [Command], after anchor: CommandID) {
+        let ids = Set(commands.map(\.id))
+        all.removeAll { ids.contains($0.id) }
+        guard let index = all.firstIndex(where: { $0.id == anchor }) else {
+            all.append(contentsOf: commands)
+            return
+        }
+        all.insert(contentsOf: commands, at: index + 1)
+    }
+
     public func unregister(_ ids: [CommandID]) {
         let removed = Set(ids)
         all.removeAll { removed.contains($0.id) }

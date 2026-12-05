@@ -5,6 +5,7 @@ import SwiftUI
 struct TodayListView: View {
     let store: TodayStore
     let list: TodayList
+    let blockedAt: (TodayItem) -> Date?
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -42,6 +43,7 @@ struct TodayListView: View {
                 store: store,
                 item: item,
                 today: list.day,
+                blockedAt: item.isDone ? nil : blockedAt(item),
                 isSelected: store.isFocused && store.selection == item.id
             )
             .id(item.id)
