@@ -1,12 +1,17 @@
 import DeckCalendar
+import DeckCapture
 import DeckCore
 import DeckFixtures
+import DeckMeetings
+import DeckState
 import DeckThings
 import Foundation
 
 struct Composition {
     var todos: any TodoProvider
     var calendar: any CalendarProvider
+    var recorder: any Recorder
+    var pipeline: any MeetingPipeline
     var paths: AppPaths
     var now: @Sendable () -> Date
     var prepare: @Sendable () async -> Void
@@ -16,22 +21,61 @@ struct Composition {
         if let scenario = options.fixtures {
             if BuildFlavor.isDevelopment {
                 AppLog.app.notice("Using fixtures: \(scenario.rawValue, privacy: .public)")
-                let world = FixtureWorld(scenario: scenario)
-                let now = world.now
-                return Composition(todos: world.todos, calendar: world.calendar, paths: paths, now: { now }, prepare: {})
+                return fixtures(scenario, paths: paths)
             }
             AppLog.app.notice("Ignoring --fixtures in a release build")
         }
         if let unknown = options.unknownFixtures {
             AppLog.app.error("Unknown fixtures scenario \(unknown, privacy: .public)")
         }
-        let calendar = EventKitCalendarProvider()
+        let calendar = EventKitCalendarProvider(selected: { AppSettings.storedShownCalendarIDs() })
+        let meetings = paths.folder("Meetings")
+        let pipeline = LocalMeetingPipeline(
+            base: paths.dataFolder,
+            apiKey: { GeminiKey.keychain() ?? (BuildFlavor.isDevelopment ? GeminiKey.developmentFile() : nil) }
+        )
         return Composition(
-            todos: ThingsTodoProvider(),
+            todos: ThingsTodoProvider(authToken: Keychain().read(.thingsAuthToken)),
             calendar: calendar,
+            recorder: CoreAudioRecorder(),
+            pipeline: pipeline,
             paths: paths,
             now: { Date() },
-            prepare: { _ = await calendar.requestAccess() }
+            prepare: {
+                _ = await calendar.requestAccess()
+                recoverRecordings(in: meetings)
+                await pipeline.resumePending()
+            }
         )
+    }
+
+    private static func fixtures(_ scenario: FixtureScenario, paths: AppPaths) -> Composition {
+        let world = FixtureWorld(scenario: scenario)
+        let now = world.now
+        return Composition(
+            todos: world.todos,
+            calendar: world.calendar,
+            recorder: world.recorder,
+            pipeline: world.pipeline,
+            paths: paths,
+            now: { now },
+            prepare: {}
+        )
+    }
+
+    private static func recoverRecordings(in meetings: URL) {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: meetings, includingPropertiesForKeys: nil)) ?? []
+        let journals = folders.filter {
+            FileManager.default.fileExists(atPath: $0.appending(path: "recording.json").path(percentEncoded: false))
+        }
+        for folder in journals {
+            do {
+                if let journal = try CoreAudioRecorder.recover(in: folder), journal.phase == .recovered {
+                    AppLog.app.notice("Recovered a recording with \(journal.segments.count) segments")
+                }
+            } catch {
+                AppLog.app.error("Couldn't recover a recording: \(String(describing: error), privacy: .public)")
+            }
+        }
     }
 }

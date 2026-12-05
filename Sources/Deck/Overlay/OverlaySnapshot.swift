@@ -15,12 +15,22 @@ enum OverlaySnapshot {
         let board = Board(todos: world.todos, calendar: world.calendar, focus: focus, registry: registry, now: { now })
         await board.today.refresh()
         await board.schedule.refresh()
+        let meetings = MeetingsWiring(
+            recorder: world.recorder,
+            pipeline: world.pipeline,
+            todos: world.todos,
+            board: board,
+            focus: focus,
+            registry: registry,
+            now: { now }
+        )
+        await meetings.meetings.refresh()
         let size = NSSize(width: 1440, height: 900)
         let isLight = ProcessInfo.processInfo.environment["DECK_APPEARANCE"] == "light"
         let desk = isLight
             ? Color(.sRGB, red: 0.788, green: 0.808, blue: 0.839)
             : Color(.sRGB, red: 0.106, green: 0.133, blue: 0.188)
-        let view = NSHostingView(rootView: OverlayContent.make(registry: registry, board: board)
+        let view = NSHostingView(rootView: OverlayContent.make(registry: registry, board: board, meetings: meetings, now: { now })
             .frame(width: size.width, height: size.height)
             .background(desk)
             .environment(\.colorScheme, isLight ? .light : .dark))

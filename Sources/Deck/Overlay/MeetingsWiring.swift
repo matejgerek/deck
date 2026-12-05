@@ -1,0 +1,73 @@
+import DeckCore
+import DeckState
+import Foundation
+
+@MainActor
+struct MeetingsWiring {
+    let recording: RecordingStore
+    let meetings: MeetingsStore
+    let panel: MeetingPanelStore
+    let palette: PaletteStore
+    private let commands: MeetingsCommandSet
+
+    init(
+        recorder: any Recorder,
+        pipeline: any MeetingPipeline,
+        todos: any TodoProvider,
+        board: Board,
+        focus: FocusModel,
+        registry: CommandRegistry,
+        now: @escaping @Sendable () -> Date
+    ) {
+        let addTodo: @Sendable (TodoDraft) async throws -> TodoID = { try await todos.create($0) }
+        let schedule = board.schedule
+        let today = board.today
+        recording = RecordingStore(
+            recorder: recorder,
+            pipeline: pipeline,
+            focus: focus,
+            currentMeeting: {
+                if case let .inMeeting(entry, _, _)? = schedule.nowStatus { return entry.event }
+                return nil
+            },
+            now: now
+        )
+        meetings = MeetingsStore(pipeline: pipeline, focus: focus, addTodo: addTodo, now: now)
+        panel = MeetingPanelStore(meetings: meetings, pipeline: pipeline, focus: focus)
+        palette = PaletteStore(
+            registry: registry,
+            focus: focus,
+            pipeline: pipeline,
+            panel: panel,
+            todos: {
+                guard let list = today.currentList else { return [] }
+                return (list.today + list.evening + list.done).map(\.todo)
+            },
+            addTodo: addTodo,
+            selectTodo: { id in
+                today.select(id)
+                focus.area = .today
+            }
+        )
+        commands = MeetingsCommandSet(
+            registry: registry,
+            meetings: meetings,
+            panel: panel,
+            recording: recording,
+            palette: palette
+        )
+        commands.install()
+    }
+
+    func start() {
+        recording.start()
+        meetings.start()
+        panel.start()
+    }
+
+    func review() {
+        if let id = recording.readyMeeting ?? meetings.latest?.id {
+            panel.open(id)
+        }
+    }
+}

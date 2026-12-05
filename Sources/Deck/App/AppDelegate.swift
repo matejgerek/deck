@@ -27,11 +27,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             registry: registry,
             now: composition.now
         )
+        let meetings = MeetingsWiring(
+            recorder: composition.recorder,
+            pipeline: composition.pipeline,
+            todos: composition.todos,
+            board: board,
+            focus: focus,
+            registry: registry,
+            now: composition.now
+        )
 
         let overlay = OverlayController(
             focus: focus,
             registry: registry,
-            content: OverlayContent.make(registry: registry, board: board)
+            content: OverlayContent.make(registry: registry, board: board, meetings: meetings, now: composition.now)
         )
         let model = SettingsModel(
             settings: settings,
@@ -72,6 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await composition.prepare()
             hub.report()
             board.start()
+            meetings.start()
         }
         if options.fixtures != nil, BuildFlavor.isDevelopment {
             overlay.show()

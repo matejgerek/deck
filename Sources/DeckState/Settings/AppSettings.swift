@@ -20,6 +20,10 @@ public final class AppSettings {
 
     @ObservationIgnored private let defaults: UserDefaults
 
+    public nonisolated static func storedShownCalendarIDs() -> Set<CalendarID>? {
+        UserDefaults.standard.stringArray(forKey: Keys.shownCalendars).map { Set($0.map(CalendarID.init(rawValue:))) }
+    }
+
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         hotKey = defaults.data(forKey: Keys.hotKey).flatMap { try? JSONDecoder().decode(HotKey.self, from: $0) } ?? .standard
