@@ -6,6 +6,7 @@ public actor FixtureMeetingPipeline: MeetingPipeline {
     private let broadcaster = Broadcaster<Void>()
     private var details: [MeetingDetail]
     private var created = 0
+    private let stepLength: Duration = .milliseconds(1800)
 
     init(details: [MeetingDetail], failure: FixtureFailure) {
         self.details = details
@@ -41,13 +42,38 @@ public actor FixtureMeetingPipeline: MeetingPipeline {
     }
 
     public func process(_ meeting: MeetingID) async {
-        guard let index = details.firstIndex(where: { $0.meeting.id == meeting }) else { return }
-        details[index].meeting.state = failure == .none ? .ready : .failed(.transcript, reason: "Simulated failure")
-        broadcaster.send(())
+        await run(PipelineStep.allCases, of: meeting)
     }
 
     public func retry(_ step: PipelineStep, of meeting: MeetingID) async {
-        await process(meeting)
+        await run(Array(PipelineStep.allCases.drop(while: { $0 != step })), of: meeting)
+    }
+
+    private func run(_ steps: [PipelineStep], of meeting: MeetingID) async {
+        guard let first = details.firstIndex(where: { $0.meeting.id == meeting }) else { return }
+        if details[first].meeting.duration == nil {
+            details[first].meeting.duration = .seconds(Date().timeIntervalSince(details[first].meeting.start))
+        }
+        for step in steps {
+            update(meeting) { $0.meeting.state = .processing(step) }
+            try? await Task.sleep(for: stepLength)
+            if failure != .none {
+                update(meeting) { $0.meeting.state = .failed(step, reason: "Simulated failure") }
+                return
+            }
+        }
+        update(meeting) { detail in
+            if detail.summary == nil {
+                detail = FixtureMeetings.recorded(detail.meeting)
+            }
+            detail.meeting.state = .ready
+        }
+    }
+
+    private func update(_ meeting: MeetingID, _ change: (inout MeetingDetail) -> Void) {
+        guard let index = details.firstIndex(where: { $0.meeting.id == meeting }) else { return }
+        change(&details[index])
+        broadcaster.send(())
     }
 
     public func meetings() async throws -> [Meeting] {
