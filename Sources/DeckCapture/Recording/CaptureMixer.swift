@@ -1,0 +1,130 @@
+import DeckCore
+import Foundation
+
+final class CaptureMixer: @unchecked Sendable {
+    private static let silenceLimit = Duration.seconds(20)
+    private static let deviceChangeNotice = Duration.seconds(8)
+    private static let lowDiskBytes: Int64 = 1_000_000_000
+
+    private let queue = DispatchQueue(label: "com.matejgerek.deck.capture.writer", qos: .userInitiated)
+    private let writer: SegmentWriter
+    private let status: Broadcaster<RecordingStatus>
+    private let clock = ContinuousClock()
+    private let startedAt: ContinuousClock.Instant
+    private let microphone: TrackBuffer
+    private let system: TrackBuffer
+    private let left: UnsafeMutablePointer<Float>
+    private let right: UnsafeMutablePointer<Float>
+    private var timer: DispatchSourceTimer?
+    private var writtenFrames = 0
+    private var ticks = 0
+    private var lowDisk = false
+    private var inputChangedAt: ContinuousClock.Instant?
+    private var writeFailure: CaptureError?
+
+    init(folder: URL, status: Broadcaster<RecordingStatus>) throws(CaptureError) {
+        writer = try SegmentWriter(folder: folder, startedAt: Date())
+        self.status = status
+        startedAt = clock.now
+        microphone = TrackBuffer(now: startedAt)
+        system = TrackBuffer(now: startedAt)
+        left = .allocate(capacity: SegmentWriter.chunkFrames)
+        right = .allocate(capacity: SegmentWriter.chunkFrames)
+    }
+
+    deinit {
+        left.deallocate()
+        right.deallocate()
+    }
+
+    func begin() {
+        queue.async { [self] in
+            let timer = DispatchSource.makeTimerSource(queue: queue)
+            timer.schedule(deadline: .now() + .milliseconds(100), repeating: .milliseconds(100), leeway: .milliseconds(10))
+            timer.setEventHandler { [weak self] in self?.tick(final: false) }
+            timer.resume()
+            self.timer = timer
+        }
+    }
+
+    func attach(_ source: CaptureSource, ring: SampleRing) {
+        queue.async { [self] in track(source).attach(ring) }
+    }
+
+    func detach(_ source: CaptureSource) {
+        queue.sync { track(source).detach() }
+    }
+
+    func noteInputDeviceChanged() {
+        queue.async { [self] in inputChangedAt = clock.now }
+    }
+
+    func finish() throws(CaptureError) -> CaptureSummary {
+        let result: Result<CaptureSummary, CaptureError> = queue.sync {
+            timer?.cancel()
+            timer = nil
+            tick(final: true)
+            status.yield(.idle)
+            return Result { () throws(CaptureError) -> CaptureSummary in
+                try writer.finish()
+                return CaptureSummary(journal: writer.journal, systemHeardSound: system.heardSound, writeFailure: writeFailure)
+            }
+        }
+        return try result.get()
+    }
+
+    private func track(_ source: CaptureSource) -> TrackBuffer {
+        source == .microphone ? microphone : system
+    }
+
+    private func tick(final: Bool) {
+        let now = clock.now
+        microphone.meter(rms: microphone.pull(), now: now)
+        system.meter(rms: system.pull(), now: now)
+        var pending = final
+            ? max(microphone.backlog, system.backlog)
+            : Int(seconds(startedAt.duration(to: now)) * SegmentWriter.sampleRate) - writtenFrames
+        while pending > 0, writeFailure == nil {
+            let count = min(pending, SegmentWriter.chunkFrames)
+            microphone.render(into: left, count: count, flush: final)
+            system.render(into: right, count: count, flush: final)
+            do {
+                try writer.append(left: left, right: right, count: count)
+            } catch {
+                writeFailure = error
+                lowDisk = true
+                CaptureLog.logger.error("Writing the recording failed: \(error.description, privacy: .public)")
+            }
+            writtenFrames += count
+            pending -= count
+        }
+        if ticks % 50 == 0 && writeFailure == nil { lowDisk = diskIsLow() }
+        ticks += 1
+        if !final { status.yield(currentStatus(now: now)) }
+    }
+
+    private func currentStatus(now: ContinuousClock.Instant) -> RecordingStatus {
+        var warnings = Set<RecordingWarning>()
+        if microphone.lastSound.duration(to: now) > Self.silenceLimit { warnings.insert(.micSilent) }
+        if system.lastSound.duration(to: now) > Self.silenceLimit { warnings.insert(.systemAudioSilent) }
+        if let inputChangedAt, inputChangedAt.duration(to: now) < Self.deviceChangeNotice { warnings.insert(.inputDeviceChanged) }
+        if lowDisk { warnings.insert(.lowDiskSpace) }
+        return RecordingStatus(
+            isRecording: true,
+            elapsed: startedAt.duration(to: now),
+            micLevel: microphone.level,
+            systemLevel: system.level,
+            warnings: warnings
+        )
+    }
+
+    private func diskIsLow() -> Bool {
+        let values = try? writer.folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        guard let available = values?.volumeAvailableCapacityForImportantUsage else { return false }
+        return available < Self.lowDiskBytes
+    }
+
+    private func seconds(_ duration: Duration) -> Double {
+        Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
+    }
+}
