@@ -3,6 +3,10 @@ import Foundation
 
 public enum ThingsProbe {
     public static func run(_ arguments: [String]) async -> Int32 {
+        if arguments.first == "write" {
+            let report = await ThingsWriteProbe().run()
+            return write(report) && report.ok ? 0 : 1
+        }
         let provider = ThingsTodoProvider()
         var report = ThingsProbeReport(health: await provider.health)
         do {
@@ -10,11 +14,15 @@ public enum ThingsProbe {
         } catch {
             report.error = String(describing: error)
         }
+        return write(report) && report.error == nil ? 0 : 1
+    }
+
+    private static func write(_ report: some Encodable) -> Bool {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         encoder.dateEncodingStrategy = .iso8601
-        guard let data = try? encoder.encode(report) else { return 1 }
+        guard let data = try? encoder.encode(report) else { return false }
         FileHandle.standardOutput.write(data + Data("\n".utf8))
-        return report.error == nil ? 0 : 1
+        return true
     }
 }

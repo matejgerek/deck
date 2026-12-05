@@ -4,48 +4,57 @@ import GRDB
 import os
 
 public actor ThingsTodoProvider: TodoProvider {
-    private let locator: ThingsDatabaseLocator
-    private let calendar: Calendar
-    private let now: @Sendable () -> Date
+    let locator: ThingsDatabaseLocator
+    let calendar: Calendar
+    let now: @Sendable () -> Date
+    let tokenOverride: String?
+    let log = Logger(subsystem: "com.matejgerek.deck", category: "Things")
     private let broadcaster = Broadcaster<Void>()
     private let watcher: FolderWatcher?
-    private let log = Logger(subsystem: "com.matejgerek.deck", category: "Things")
     private var queue: DatabaseQueue?
 
     public init(
         locator: ThingsDatabaseLocator = ThingsDatabaseLocator(),
+        authToken: String? = nil,
         calendar: Calendar = .current,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.locator = locator
         self.calendar = calendar
         self.now = now
+        tokenOverride = authToken.flatMap { $0.isEmpty ? nil : $0 }
         let broadcaster = broadcaster
         watcher = locator.databaseFolder().flatMap { folder in
-            FolderWatcher(folder: folder, latency: 0.3) { broadcaster.send(()) }
+            FolderWatcher(folder: folder, latency: 0.1, debounce: 0.25) { broadcaster.send(()) }
         }
     }
 
     public nonisolated var changes: AsyncStream<Void> { broadcaster.stream() }
 
     public var health: Health {
-        guard locator.databaseFile() != nil else {
-            return .unavailable(
-                reason: "Things database not found",
-                fix: HealthFix(title: "Open Things", url: URL(string: "things:///show?id=today"))
-            )
-        }
-        do {
-            _ = try database()
-            return .ok
-        } catch {
-            return .unavailable(
-                reason: "Can't read the Things database",
-                fix: HealthFix(
-                    title: "Allow Deck to read other apps' data",
-                    url: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
+        get async {
+            guard locator.databaseFile() != nil else {
+                return .unavailable(
+                    reason: "Things database not found",
+                    fix: HealthFix(title: "Open Things", url: URL(string: "things:///show?id=today"))
                 )
-            )
+            }
+            let token: String?
+            do {
+                token = try await storedAuthToken() ?? tokenOverride
+            } catch {
+                return .unavailable(
+                    reason: "Can't read the Things database",
+                    fix: HealthFix(
+                        title: "Allow Deck to read other apps' data",
+                        url: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
+                    )
+                )
+            }
+            guard token != nil else {
+                return .degraded(reason: "Things URLs are off. Turn on Things › Settings › General › Enable Things URLs")
+            }
+            return .ok
         }
     }
 
@@ -77,12 +86,40 @@ public actor ThingsTodoProvider: TodoProvider {
         return TodaySnapshot(day: day, todos: rule.todos(from: rows))
     }
 
-    public func apply(_ mutation: TodoMutation, to todo: TodoID) async throws {
-        throw ThingsError.notImplemented
+    func authToken() async throws -> String? {
+        if let tokenOverride { return tokenOverride }
+        return try await storedAuthToken()
     }
 
-    public func create(_ draft: TodoDraft) async throws -> TodoID {
-        throw ThingsError.notImplemented
+    private func storedAuthToken() async throws -> String? {
+        let stored = try await database().read { try String.fetchOne($0, sql: ThingsSQL.authToken) }
+        return stored.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    func state(of id: String) async throws -> ThingsTodoState? {
+        try await database().read { db in
+            guard var state = try ThingsTodoState.fetchOne(db, sql: ThingsSQL.todoState, arguments: [id]) else { return nil }
+            state.tags = try String.fetchAll(db, sql: ThingsSQL.todoTags, arguments: [id])
+            return state
+        }
+    }
+
+    func todoIDs(titled title: String) async throws -> [String] {
+        try await database().read { try String.fetchAll($0, sql: ThingsSQL.todosTitled, arguments: [title]) }
+    }
+
+    func tagTitles() async throws -> [String] {
+        try await database().read { try String.fetchAll($0, sql: ThingsSQL.tagTitles) }
+    }
+
+    func firstTagTitle() async throws -> String? {
+        try await database().read { try String.fetchOne($0, sql: ThingsSQL.firstTagTitle) }
+    }
+
+    func untrashedCount(titlePrefix: String) async throws -> Int {
+        try await database().read {
+            try Int.fetchOne($0, sql: ThingsSQL.untrashedTodosWithTitlePrefix, arguments: [titlePrefix]) ?? 0
+        }
     }
 
     private func database() throws -> DatabaseQueue {
@@ -91,9 +128,14 @@ public actor ThingsTodoProvider: TodoProvider {
         var configuration = Configuration()
         configuration.readonly = true
         configuration.label = "Things"
-        let queue = try DatabaseQueue(path: file.path(percentEncoded: false), configuration: configuration)
-        log.info("Opened the Things database read-only")
-        self.queue = queue
-        return queue
+        do {
+            let queue = try DatabaseQueue(path: file.path(percentEncoded: false), configuration: configuration)
+            log.info("Opened the Things database read-only")
+            self.queue = queue
+            return queue
+        } catch {
+            log.error("Couldn't open the Things database: \(String(describing: error), privacy: .public)")
+            throw ThingsError.databaseUnreadable
+        }
     }
 }
