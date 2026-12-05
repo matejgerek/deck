@@ -17,7 +17,12 @@ struct GeneralSettingsSection: View {
                 ForEach(Appearance.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
+            TextField("Your name in transcripts", text: Bindable(model.settings).userName, prompt: Text("Me"))
             Toggle("Open Deck when you log in", isOn: launchAtLogin)
+                .disabled(model.loginItem == .developmentBuild)
+            if model.loginItem == .developmentBuild {
+                Text("Only the installed Deck opens at login").foregroundStyle(.secondary)
+            }
             if model.loginItem == .needsApproval {
                 HStack {
                     Text("Allow Deck in Login Items to finish").foregroundStyle(.secondary)
@@ -41,7 +46,7 @@ struct GeneralSettingsSection: View {
 
     private var launchAtLogin: Binding<Bool> {
         Binding(
-            get: { model.loginItem != .disabled },
+            get: { model.loginItem == .enabled || model.loginItem == .needsApproval },
             set: { model.setLaunchAtLogin($0) }
         )
     }

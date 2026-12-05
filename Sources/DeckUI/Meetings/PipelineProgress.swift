@@ -28,6 +28,7 @@ struct PipelineProgress: View {
     private var headline: String {
         switch state {
         case .recording: "Recording. The transcript and summary appear after you stop."
+        case .queued: "Waiting to continue. Deck retries on its own, or press ⇧R to retry now."
         case .processing: "Working on the transcript and summary."
         case .failed: "Processing stopped before the summary was ready."
         case .ready: ""
@@ -40,7 +41,7 @@ struct PipelineProgress: View {
         switch state {
         case .recording: return .waiting
         case .ready: return .done
-        case let .processing(current):
+        case let .queued(current), let .processing(current):
             let now = order.firstIndex(of: current) ?? 0
             return index < now ? .done : index == now ? .active : .waiting
         case let .failed(current, _):

@@ -76,6 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             settingsWindow.appearance = appearance.nsAppearance
         }
 
+        LoginItem().applyDefaultOnce()
         hub.start()
         Task {
             await composition.prepare()

@@ -14,6 +14,9 @@ public final class AppSettings {
     public var timeBlockCalendarID: CalendarID? {
         didSet { defaults.set(timeBlockCalendarID?.rawValue, forKey: Keys.timeBlockCalendar) }
     }
+    public var userName: String {
+        didSet { defaults.set(userName, forKey: Keys.userName) }
+    }
     public var appearance: Appearance {
         didSet { defaults.set(appearance.rawValue, forKey: Keys.appearance) }
     }
@@ -24,11 +27,16 @@ public final class AppSettings {
         UserDefaults.standard.stringArray(forKey: Keys.shownCalendars).map { Set($0.map(CalendarID.init(rawValue:))) }
     }
 
+    public nonisolated static func storedUserName() -> String? {
+        UserDefaults.standard.string(forKey: Keys.userName)
+    }
+
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         hotKey = defaults.data(forKey: Keys.hotKey).flatMap { try? JSONDecoder().decode(HotKey.self, from: $0) } ?? .standard
         shownCalendarIDs = defaults.stringArray(forKey: Keys.shownCalendars).map { Set($0.map(CalendarID.init(rawValue:))) }
         timeBlockCalendarID = defaults.string(forKey: Keys.timeBlockCalendar).map(CalendarID.init(rawValue:))
+        userName = defaults.string(forKey: Keys.userName) ?? ""
         appearance = defaults.string(forKey: Keys.appearance).flatMap(Appearance.init(rawValue:)) ?? .system
     }
 
@@ -55,5 +63,6 @@ public final class AppSettings {
         static let shownCalendars = "shownCalendars"
         static let timeBlockCalendar = "timeBlockCalendar"
         static let appearance = "appearance"
+        static let userName = "userName"
     }
 }

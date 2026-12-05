@@ -45,6 +45,7 @@ extension LocalMeetingPipeline {
                 "\(step.rawValue, privacy: .public) failed for \(meeting.rawValue, privacy: .public): \(failure.reason, privacy: .public)"
             )
             changed()
+            if retry != nil { scheduleWake() }
             return false
         }
     }

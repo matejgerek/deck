@@ -241,6 +241,14 @@ public final class MeetingsCommandSet {
                 isAvailable: { [weak self] in self?.panel.canRetry ?? false },
                 perform: { [weak self] in self?.panel.retry() }
             ),
+            Command(
+                id: CommandID("panel.discard"),
+                title: "Move meeting to the Trash",
+                shortcut: KeyShortcut(.delete, modifiers: .command),
+                layer: .meeting,
+                isAvailable: { [weak self] in self?.panel.canDiscard ?? false },
+                perform: { [weak self] in self?.panel.discard() }
+            ),
             panelCommand("panel.close", "Close", KeyShortcut(.escape), hint: true) { $0.close() },
         ]
     }

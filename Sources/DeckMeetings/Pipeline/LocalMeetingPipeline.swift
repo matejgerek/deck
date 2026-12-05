@@ -10,6 +10,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
     private let broadcaster = Broadcaster<Void>()
     private var openedIndex: MeetingIndex?
     private var running: Set<MeetingID> = []
+    private var wake: Task<Void, Never>?
     private(set) var reports: [MeetingID: [StepReport]] = [:]
 
     public init(
@@ -126,6 +127,32 @@ public actor LocalMeetingPipeline: MeetingPipeline {
         let due = (try? index().dueJobs(at: Date())) ?? []
         for meeting in Set(due.map(\.meeting)).sorted(by: { $0.rawValue < $1.rawValue }) {
             await process(meeting)
+        }
+        scheduleWake()
+    }
+
+    public func discard(_ meeting: MeetingID) async throws {
+        guard !running.contains(meeting) else { throw MeetingsError.storage("The meeting is still being processed") }
+        let folder = library.folder(meeting).url
+        if FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) {
+            do {
+                try FileManager.default.trashItem(at: folder, resultingItemURL: nil)
+            } catch {
+                throw MeetingsError.storage(error.localizedDescription)
+            }
+        }
+        try index().remove(meeting)
+        changed()
+    }
+
+    func scheduleWake() {
+        wake?.cancel()
+        guard let next = try? index().nextRetry() else { return }
+        let delay = max(1, next.timeIntervalSinceNow)
+        wake = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            await self?.resumePending()
         }
     }
 

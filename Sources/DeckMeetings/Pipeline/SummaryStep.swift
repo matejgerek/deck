@@ -12,11 +12,12 @@ struct SummaryStep: Sendable {
         previous: SummaryFile?
     ) async throws(MeetingsError) -> (SummaryFile, TranscriptFile, StepReport) {
         let started = Date()
+        let user = userName().map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
         let extraction = try await extractor.extract(ExtractionInput(
             title: meeting.title,
             date: meeting.start,
             people: meeting.people,
-            userName: userName(),
+            userName: user,
             transcript: transcript
         ))
         let states = Dictionary((previous?.suggestions ?? []).map { ($0.id, $0.state) }, uniquingKeysWith: { first, _ in first })
@@ -47,10 +48,12 @@ struct SummaryStep: Sendable {
             named.speakers[index].name = name
             namedCount += 1
         }
-        if let user = userName()?.trimmingCharacters(in: .whitespacesAndNewlines), !user.isEmpty,
-           !named.speakers.contains(where: \.isMe),
+        if let user, !named.speakers.contains(where: \.isMe),
            let position = named.speakers.firstIndex(where: { $0.name.localizedCaseInsensitiveContains(user) }) {
             named.speakers[position].isMe = true
+        }
+        for index in named.speakers.indices where named.speakers[index].isMe {
+            named.speakers[index].name = user ?? "Me"
         }
         if named.languages.isEmpty {
             named.languages = extraction.languages

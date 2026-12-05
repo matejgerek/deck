@@ -21,7 +21,7 @@ enum TranscriptBuilder {
         }
         return TranscriptFile(
             speakers: speakers.enumerated().map { position, label in
-                TranscriptFileSpeaker(label: label, name: "Speaker \(position + 1)", isMe: label == me)
+                TranscriptFileSpeaker(label: label, name: label == me ? "Me" : "Speaker \(position + 1)", isMe: label == me)
             },
             lines: lines,
             languages: languages(lines),

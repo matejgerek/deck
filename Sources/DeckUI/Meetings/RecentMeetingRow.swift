@@ -27,6 +27,7 @@ struct RecentMeetingRow: View {
     private var detail: String {
         switch meeting.state {
         case .recording: "Recording now"
+        case .queued: "Waiting to continue · retries on its own"
         case let .processing(step): MeetingFormat.step(step) + "…"
         case .failed: "Processing stopped · open to retry"
         case .ready: MeetingFormat.when(meeting, now: now)
@@ -36,8 +37,7 @@ struct RecentMeetingRow: View {
     private func stateColor(_ palette: Palette) -> Color {
         switch meeting.state {
         case .recording: palette.recordText
-        case .processing: palette.warn
-        case .failed: palette.warn
+        case .queued, .processing, .failed: palette.warn
         case .ready: palette.text2
         }
     }

@@ -45,13 +45,15 @@ public final class MeetingPanelStore {
         !(detail?.transcript?.lines.isEmpty ?? true)
     }
 
-    public var failedStep: PipelineStep? {
-        if case let .failed(step, _)? = detail?.meeting.state { return step }
-        return nil
+    public var retryStep: PipelineStep? {
+        switch detail?.meeting.state {
+        case let .failed(step, _)?, let .queued(step)?: step
+        default: nil
+        }
     }
 
     public var canRetry: Bool {
-        failedStep != nil || meetings.failure != nil
+        retryStep != nil || meetings.failure != nil
     }
 
     public func start() {
@@ -143,7 +145,7 @@ public final class MeetingPanelStore {
     }
 
     public func retry() {
-        guard let detail, let step = failedStep else {
+        guard let detail, let step = retryStep else {
             meetings.retry()
             return
         }
@@ -153,6 +155,26 @@ public final class MeetingPanelStore {
         Task { [weak self] in
             await pipeline.retry(step, of: id)
             await self?.reload()
+        }
+    }
+
+    public var canDiscard: Bool {
+        guard let state = detail?.meeting.state else { return false }
+        if case .processing = state { return false }
+        return state != .recording
+    }
+
+    public func discard() {
+        guard canDiscard, let id = detail?.meeting.id else { return }
+        let pipeline = pipeline
+        let timeout = timeout
+        Task { [weak self] in
+            do {
+                try await Deadline.run(within: timeout) { try await pipeline.discard(id) }
+                self?.close()
+            } catch {
+                self?.problem = "Couldn't move the meeting to the Trash"
+            }
         }
     }
 

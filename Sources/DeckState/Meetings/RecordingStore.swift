@@ -251,7 +251,7 @@ public final class RecordingStore {
         switch detail.meeting.state {
         case .recording:
             return
-        case let .processing(step):
+        case let .queued(step), let .processing(step):
             phase = .processing(session, step)
         case .ready:
             phase = .ready(session, suggestions: pending)

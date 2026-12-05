@@ -128,7 +128,7 @@ public struct MeetingPanel: View {
     private func emptyText(_ state: MeetingState) -> String {
         switch state {
         case .ready: "Nothing to follow up from this meeting."
-        case .recording, .processing: "Suggested to-dos appear when the summary is ready."
+        case .recording, .queued, .processing: "Suggested to-dos appear when the summary is ready."
         case .failed: "Suggested to-dos appear after a successful retry."
         }
     }

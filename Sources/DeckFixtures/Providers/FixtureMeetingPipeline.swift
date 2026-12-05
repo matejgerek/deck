@@ -45,6 +45,14 @@ public actor FixtureMeetingPipeline: MeetingPipeline {
         await run(PipelineStep.allCases, of: meeting)
     }
 
+    public func resumePending() async {}
+
+    public func discard(_ meeting: MeetingID) async throws {
+        try check()
+        details.removeAll { $0.meeting.id == meeting }
+        broadcaster.send(())
+    }
+
     public func retry(_ step: PipelineStep, of meeting: MeetingID) async {
         await run(Array(PipelineStep.allCases.drop(while: { $0 != step })), of: meeting)
     }

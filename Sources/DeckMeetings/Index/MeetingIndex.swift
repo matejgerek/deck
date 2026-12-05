@@ -27,6 +27,15 @@ final class MeetingIndex: Sendable {
         }
     }
 
+    func remove(_ meeting: MeetingID) throws(MeetingsError) {
+        try write { db in
+            for table in ["search", "suggestion", "job", "meeting"] {
+                let column = table == "meeting" ? "id" : "meeting"
+                try db.execute(sql: "DELETE FROM \(table) WHERE \(column) = ?", arguments: [meeting.rawValue])
+            }
+        }
+    }
+
     func upsert(_ meeting: MeetingFile, audioFolder: URL) throws(MeetingsError) {
         let people = Self.json(meeting.people)
         let languages = Self.json(meeting.languages)
@@ -67,6 +76,12 @@ final class MeetingIndex: Sendable {
         try read { db in
             try Row.fetchAll(db, sql: "SELECT * FROM job WHERE meeting = ?", arguments: [meeting.rawValue]).compactMap(Self.job)
         }
+    }
+
+    func nextRetry() throws(MeetingsError) -> Date? {
+        try read { db in
+            try Double.fetchOne(db, sql: "SELECT MIN(nextRetry) FROM job WHERE status = 'failed' AND nextRetry IS NOT NULL")
+        }.map(Date.init(timeIntervalSince1970:))
     }
 
     func dueJobs(at date: Date) throws(MeetingsError) -> [JobRow] {
@@ -158,9 +173,10 @@ final class MeetingIndex: Sendable {
         let ordered = PipelineStep.allCases.compactMap { step in jobs.first { $0.step == step } }
         if let running = ordered.first(where: { $0.status == .running }) { return .processing(running.step) }
         if let failed = ordered.first(where: { $0.status == .failed }) {
+            if failed.nextRetry != nil { return .queued(failed.step) }
             return .failed(failed.step, reason: failed.lastError ?? "Failed")
         }
-        if let pending = ordered.first(where: { $0.status == .pending }) { return .processing(pending.step) }
+        if let pending = ordered.first(where: { $0.status == .pending }) { return .queued(pending.step) }
         return .ready
     }
 
