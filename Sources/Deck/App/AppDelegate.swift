@@ -1,5 +1,4 @@
 import AppKit
-import Carbon.HIToolbox
 import DeckState
 
 @MainActor
@@ -14,16 +13,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let composition = Composition.make(options: options)
+        let focus = FocusModel()
+        let registry = CommandRegistry(focus: focus)
         let today = TodayStore(provider: composition.todos)
         let schedule = ScheduleStore(provider: composition.calendar, now: composition.now)
-        let overlay = OverlayController(today: today, schedule: schedule)
+        let overlay = OverlayController(
+            focus: focus,
+            registry: registry,
+            content: OverlayContent.make(registry: registry, today: today, schedule: schedule)
+        )
         self.overlay = overlay
+        ShellCommands.register(in: registry, focus: focus, hide: { overlay.hide() }, openSettings: {}, quit: { NSApp.terminate(nil) })
 
         let hotKey = GlobalHotKey { overlay.toggle() }
-        if hotKey.register(keyCode: UInt32(kVK_ANSI_O), modifiers: UInt32(cmdKey | shiftKey)) {
-            AppLog.app.notice("Hotkey registered: cmd+shift+O")
+        if hotKey.register(.standard) {
+            AppLog.app.notice("Hotkey registered: \(HotKey.standard.label, privacy: .public)")
         } else {
-            AppLog.app.error("Hotkey cmd+shift+O could not be registered")
+            AppLog.app.error("Hotkey \(HotKey.standard.label, privacy: .public) could not be registered")
         }
         self.hotKey = hotKey
 

@@ -1,7 +1,7 @@
 import AppKit
 
 final class OverlayPanel: NSPanel {
-    var onCancel: () -> Void = {}
+    var onKey: (NSEvent) -> Bool = { _ in false }
 
     init() {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
@@ -18,15 +18,14 @@ final class OverlayPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
-    override func cancelOperation(_ sender: Any?) {
-        onCancel()
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, onKey(event) { return }
+        super.sendEvent(event)
     }
 
-    override func keyDown(with event: NSEvent) {
-        if event.keyCode == 53 {
-            onCancel()
-        } else {
-            super.keyDown(with: event)
-        }
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        onKey(event) || super.performKeyEquivalent(with: event)
     }
+
+    override func cancelOperation(_ sender: Any?) {}
 }

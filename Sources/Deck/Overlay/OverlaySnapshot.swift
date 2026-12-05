@@ -9,12 +9,15 @@ enum OverlaySnapshot {
     static func render(_ scenario: FixtureScenario, to url: URL) async -> Int32 {
         let world = FixtureWorld(scenario: scenario)
         let now = world.now
+        let focus = FocusModel()
+        let registry = CommandRegistry(focus: focus)
+        ShellCommands.register(in: registry, focus: focus, hide: {}, openSettings: {}, quit: {})
         let today = TodayStore(provider: world.todos)
         let schedule = ScheduleStore(provider: world.calendar, now: { now })
         await today.refresh()
         await schedule.refresh()
         let size = NSSize(width: 1440, height: 900)
-        let view = NSHostingView(rootView: OverlayView(today: today, schedule: schedule)
+        let view = NSHostingView(rootView: OverlayContent.make(registry: registry, today: today, schedule: schedule)
             .background(Color(.sRGB, red: 0.106, green: 0.133, blue: 0.188))
             .environment(\.colorScheme, .dark))
         view.frame = NSRect(origin: .zero, size: size)
