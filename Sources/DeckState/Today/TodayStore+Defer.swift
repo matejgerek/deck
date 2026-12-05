@@ -81,7 +81,7 @@ extension TodayStore {
                 try await Deadline.run(within: self.timeout) { try await provider.apply(.schedule(schedule), to: id) }
                 await self.refresh()
             } catch {
-                BoardLog.state.error("Moving a to-do failed: \(String(describing: error), privacy: .public)")
+                StateLog.state.error("Moving a to-do failed: \(String(describing: error), privacy: .public)")
                 onFailure()
             }
         }

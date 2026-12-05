@@ -16,7 +16,7 @@ extension ScheduleStore {
                 self.confirmCreate(local.id, as: realID)
                 await self.refresh()
             } catch {
-                BoardLog.state.error("Adding an event failed: \(String(describing: error), privacy: .public)")
+                StateLog.state.error("Adding an event failed: \(String(describing: error), privacy: .public)")
                 self.localEvents.removeAll { $0.event.id == local.id }
                 self.actions.failed(failureText) { [weak self] in
                     self?.create(draft, doneText: doneText, failureText: failureText)
@@ -46,7 +46,7 @@ extension ScheduleStore {
                 self.eventOverrides[original.id]?.sentAt = self.clock()
                 await self.refresh()
             } catch {
-                BoardLog.state.error("Saving an event failed: \(String(describing: error), privacy: .public)")
+                StateLog.state.error("Saving an event failed: \(String(describing: error), privacy: .public)")
                 self.eventOverrides[original.id] = nil
                 self.actions.failed("Couldn't save it to your calendar") { [weak self] in
                     self?.update(original, to: edited, doneText: doneText, isUndo: isUndo)
@@ -113,7 +113,7 @@ extension ScheduleStore {
                 try await Deadline.run(within: self.timeout) { try await provider.delete(id, span: .thisEvent) }
                 await self.refresh()
             } catch {
-                BoardLog.state.error("Removing an event failed: \(String(describing: error), privacy: .public)")
+                StateLog.state.error("Removing an event failed: \(String(describing: error), privacy: .public)")
                 self.hiddenEvents.remove(id)
                 self.actions.failed("Couldn't remove it from your calendar") { [weak self] in self?.remove(id) }
             }
