@@ -79,7 +79,8 @@ final class CaptureSession: @unchecked Sendable {
         case .notDetermined:
             sourceStates.withLock { $0[CaptureSource.microphone.rawValue] = "awaitingPermission" }
             AVCaptureDevice.requestAccess(for: .audio) { [weak self] granted in
-                self?.queue.async { self?.microphoneAccessAnswered(granted) }
+                guard let session = self else { return }
+                session.queue.async { session.microphoneAccessAnswered(granted) }
             }
             return true
         default:
