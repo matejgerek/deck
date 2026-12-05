@@ -1,0 +1,55 @@
+import DeckCore
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+public final class AppSettings {
+    public var hotKey: HotKey {
+        didSet { store(hotKey, for: Keys.hotKey) }
+    }
+    public var shownCalendarIDs: Set<CalendarID>? {
+        didSet { defaults.set(shownCalendarIDs.map { $0.map(\.rawValue).sorted() }, forKey: Keys.shownCalendars) }
+    }
+    public var timeBlockCalendarID: CalendarID? {
+        didSet { defaults.set(timeBlockCalendarID?.rawValue, forKey: Keys.timeBlockCalendar) }
+    }
+    public var appearance: Appearance {
+        didSet { defaults.set(appearance.rawValue, forKey: Keys.appearance) }
+    }
+
+    @ObservationIgnored private let defaults: UserDefaults
+
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        hotKey = defaults.data(forKey: Keys.hotKey).flatMap { try? JSONDecoder().decode(HotKey.self, from: $0) } ?? .standard
+        shownCalendarIDs = defaults.stringArray(forKey: Keys.shownCalendars).map { Set($0.map(CalendarID.init(rawValue:))) }
+        timeBlockCalendarID = defaults.string(forKey: Keys.timeBlockCalendar).map(CalendarID.init(rawValue:))
+        appearance = defaults.string(forKey: Keys.appearance).flatMap(Appearance.init(rawValue:)) ?? .system
+    }
+
+    public func isShown(_ calendar: CalendarID) -> Bool {
+        shownCalendarIDs?.contains(calendar) ?? true
+    }
+
+    public func setShown(_ shown: Bool, calendar: CalendarID, among all: [CalendarID]) {
+        var ids = shownCalendarIDs ?? Set(all)
+        if shown {
+            ids.insert(calendar)
+        } else {
+            ids.remove(calendar)
+        }
+        shownCalendarIDs = ids.isSuperset(of: all) ? nil : ids
+    }
+
+    private func store(_ value: some Encodable, for key: String) {
+        defaults.set(try? JSONEncoder().encode(value), forKey: key)
+    }
+
+    private enum Keys {
+        static let hotKey = "hotKey"
+        static let shownCalendars = "shownCalendars"
+        static let timeBlockCalendar = "timeBlockCalendar"
+        static let appearance = "appearance"
+    }
+}
