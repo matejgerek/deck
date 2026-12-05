@@ -5,7 +5,31 @@ enum FixtureMeetings {
     static func make(_ scenario: FixtureScenario, on day: FixtureDay) -> [MeetingDetail] {
         guard scenario != .empty else { return [] }
         let specs = scenario == .busyDay ? busy(base) : base
-        return specs.map { detail($0, on: day) }
+        let details = specs.map { detail($0, on: day) }
+        return scenario == .evening ? [failed(on: day)] + details : details
+    }
+
+    static func recorded(_ meeting: Meeting) -> MeetingDetail {
+        let day = FixtureDay(Date(), calendar: .current)
+        var spec = fresh
+        spec.id = meeting.id.rawValue
+        var result = detail(spec, on: day)
+        result.meeting = meeting
+        result.meeting.languages = spec.languages
+        result.meeting.state = .ready
+        result.meeting.pendingSuggestions = result.suggestions.count
+        return result
+    }
+
+    private static func failed(on day: FixtureDay) -> MeetingDetail {
+        var result = detail(FixtureMeetingSpec(
+            id: "v1", title: "Supplier call", daysFromToday: 0, hour: 17, minutes: 24, event: nil,
+            people: ["You", "Lukas"], languages: [], summary: [], suggestions: [], transcript: []
+        ), on: day)
+        result.summary = nil
+        result.transcript = nil
+        result.meeting.state = .failed(.transcript, reason: "The transcription service didn't answer in time")
+        return result
     }
 
     private static func detail(_ spec: FixtureMeetingSpec, on day: FixtureDay) -> MeetingDetail {
@@ -99,6 +123,30 @@ enum FixtureMeetings {
             return spec
         }
     }
+
+    private static let fresh = FixtureMeetingSpec(
+        id: "fresh", title: "Design sync", daysFromToday: 0, hour: 11, minutes: 42, event: nil,
+        people: ["You", "Petra", "Tomáš"], languages: ["sk", "cs", "en"],
+        summary: [
+            "Agreed: v1 ships the overlay with all three calendars visible, no filtering.",
+            "Tomáš is worried about blur performance on older Macs; a solid fallback is acceptable.",
+            "Next review on Friday with a clickable build.",
+        ],
+        suggestions: [
+            FixtureSuggestionSpec("Write up the keyboard map for the overlay", "You", "Thu"),
+            FixtureSuggestionSpec("Send Petra the calendar sync latency numbers", "You", "Today"),
+            FixtureSuggestionSpec("Prototype a solid-colour fallback for blur", "Tomáš", "Fri"),
+        ],
+        transcript: [
+            ("00:02", "Petra", "Dobre, poďme na overlay. Máme všetky tri kalendáre?"),
+            ("00:09", "You", "Áno, osobný a dva pracovné. Sync je do dvoch minút."),
+            ("00:21", "Tomáš", "Já bych se jen bál toho bluru na starších Macích."),
+            ("00:30", "Tomáš", "Zkusím do pátku udělat fallback bez bluru."),
+            ("00:34", "You", "Fair. I will send you the latency numbers today, Petra."),
+            ("00:41", "Petra", "Super. A keyboard mapu napíšeš do štvrtka?"),
+            ("00:47", "You", "Jo, do štvrtka."),
+        ]
+    )
 
     private static let base: [FixtureMeetingSpec] = [
         FixtureMeetingSpec(

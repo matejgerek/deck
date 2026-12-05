@@ -1,0 +1,135 @@
+import DeckCore
+import DeckState
+import SwiftUI
+
+public struct MeetingPanel: View {
+    @Environment(\.colorScheme) private var scheme
+    private let store: MeetingPanelStore
+    private let now: () -> Date
+
+    public init(store: MeetingPanelStore, now: @escaping () -> Date = { Date() }) {
+        self.store = store
+        self.now = now
+    }
+
+    public var body: some View {
+        if store.isOpen, let detail = store.detail {
+            panel(detail, now: now())
+        }
+    }
+
+    private func panel(_ detail: MeetingDetail, now: Date) -> some View {
+        let palette = Palette.current(scheme)
+        return VStack(alignment: .leading, spacing: .zero) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text(detail.meeting.title).font(TypeScale.panelTitle).foregroundStyle(palette.text)
+                    Text(MeetingFormat.panelMeta(detail.meeting, now: now))
+                        .font(TypeScale.panelMeta)
+                        .foregroundStyle(palette.text2)
+                }
+                Spacer(minLength: .zero)
+                MeetingButton(title: "Close", key: "esc") { store.close() }
+            }
+            .padding(.top, Spacing.panelTop)
+            .padding(.horizontal, Spacing.panelHorizontal)
+            .padding(.bottom, Spacing.panelSplitTop)
+            Rectangle().fill(palette.divider).frame(height: Spacing.hairline)
+            HStack(spacing: .zero) {
+                main(detail)
+                Rectangle().fill(palette.divider).frame(width: Spacing.hairline)
+                aside(detail, now: now)
+                    .frame(width: Metrics.panelAside)
+            }
+        }
+        .frame(width: Metrics.panelWidth, height: Metrics.panelHeight, alignment: .top)
+        .modifier(PopoverBox())
+    }
+
+    private func main(_ detail: MeetingDetail) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.xxl) {
+                if detail.meeting.state == .ready {
+                    HStack(spacing: Spacing.tabGap) {
+                        PanelTabButton(title: "Summary", isOn: store.tab == .summary, showsKey: store.tab == .transcript) {
+                            store.show(.summary)
+                        }
+                        if store.hasTranscript {
+                            PanelTabButton(title: "Transcript", isOn: store.tab == .transcript, showsKey: store.tab == .summary) {
+                                store.show(.transcript)
+                            }
+                        }
+                    }
+                    if let problem = store.problem {
+                        Text(problem).font(TypeScale.note).foregroundStyle(Palette.current(scheme).warn)
+                    }
+                    switch store.tab {
+                    case .summary:
+                        if let summary = detail.summary {
+                            SummaryList(summary: summary)
+                        }
+                    case .transcript:
+                        if let transcript = detail.transcript {
+                            TranscriptList(transcript: transcript)
+                        }
+                    }
+                } else {
+                    PipelineProgress(state: detail.meeting.state) { store.retry() }
+                        .padding(.top, Spacing.l)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, Spacing.l)
+            .padding(.horizontal, Spacing.panelHorizontal)
+        }
+        .scrollIndicators(.never)
+    }
+
+    private func aside(_ detail: MeetingDetail, now: Date) -> some View {
+        let palette = Palette.current(scheme)
+        let selected = store.selectedSuggestion?.id
+        return ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                HStack {
+                    Text(detail.suggestions.isEmpty ? "Suggested to-dos" : "Suggested to-dos · \(store.pendingCount) left")
+                        .font(TypeScale.asideTitle)
+                    Spacer(minLength: .zero)
+                    if store.pendingCount > 0 {
+                        MeetingButton(title: "Add all", key: "⇧A", height: Metrics.panelButton) { store.addAll() }
+                    }
+                }
+                .padding(.horizontal, Spacing.xxs)
+                .padding(.bottom, Spacing.xs)
+                if let failure = store.meetings.failure {
+                    FailureLine(text: failure) { store.meetings.retry() }
+                }
+                if detail.suggestions.isEmpty {
+                    Text(emptyText(detail.meeting.state))
+                        .font(TypeScale.body)
+                        .foregroundStyle(palette.text2)
+                        .padding(.horizontal, Spacing.xxs)
+                }
+                ForEach(detail.suggestions) { suggestion in
+                    PanelSuggestionRow(
+                        suggestion: suggestion,
+                        display: store.meetings.display(suggestion),
+                        now: now,
+                        isSelected: suggestion.id == selected,
+                        onAdd: { store.add(suggestion) },
+                        onSkip: { store.skip(suggestion) }
+                    )
+                }
+            }
+            .padding(Spacing.xxl)
+        }
+        .scrollIndicators(.never)
+    }
+
+    private func emptyText(_ state: MeetingState) -> String {
+        switch state {
+        case .ready: "Nothing to follow up from this meeting."
+        case .recording, .processing: "Suggested to-dos appear when the summary is ready."
+        case .failed: "Suggested to-dos appear after a successful retry."
+        }
+    }
+}
