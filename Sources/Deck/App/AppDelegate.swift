@@ -141,7 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .show:
             overlay?.show()
         case .settings:
-            overlay?.hide()
+            overlay?.hide(restoringFocus: false)
             settingsWindow?.show()
         case let .meeting(id):
             overlay?.show()
