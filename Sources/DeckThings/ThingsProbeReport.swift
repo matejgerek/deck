@@ -1,8 +1,8 @@
 import DeckCore
 import Foundation
 
-struct ProbeOutput<Content: Encodable>: Encodable {
+struct ThingsProbeReport: Encodable {
     var health: Health
-    var content: Content?
+    var content: TodaySnapshot?
     var error: String?
 }

@@ -3,7 +3,7 @@ import AppKit
 let options = LaunchOptions(arguments: CommandLine.arguments)
 
 if let probe = options.probe {
-    exit(await Probe.run(probe))
+    exit(await Probe.run(probe, arguments: options.probeArguments))
 }
 
 let app = NSApplication.shared

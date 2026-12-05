@@ -3,6 +3,7 @@ import Foundation
 
 struct LaunchOptions {
     var probe: ProbeKind?
+    var probeArguments: [String] = []
     var fixtures: FixtureScenario?
     var unknownFixtures: String?
     var snapshot: String?
@@ -14,6 +15,7 @@ struct LaunchOptions {
             switch argument {
             case "--probe":
                 probe = next.flatMap(ProbeKind.init(rawValue:))
+                probeArguments = Array(values.dropFirst(index + 2))
             case "--fixtures":
                 fixtures = next.flatMap(FixtureScenario.init(rawValue:))
                 if fixtures == nil { unknownFixtures = next ?? "" }
