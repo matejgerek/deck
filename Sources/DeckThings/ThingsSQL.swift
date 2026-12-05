@@ -1,0 +1,34 @@
+import Foundation
+
+enum ThingsSQL {
+    static let todayCandidates = """
+        SELECT t.uuid, t.title, t.notes, t.type, t.status, t.start, t.startDate, t.startBucket, t.deadline,
+               t.reminderTime, t.todayIndex, t.todayIndexReferenceDate, t."index" AS position, t.stopDate,
+               t.checklistItemsCount, t.openChecklistItemsCount,
+               p.title AS projectTitle, p."index" AS projectPosition, p.status AS projectStatus, p.trashed AS projectTrashed,
+               COALESCE(a.title, pa.title) AS areaTitle,
+               CASE WHEN a.uuid IS NOT NULL THEN a."index" ELSE pa."index" END AS areaPosition
+        FROM TMTask t
+        LEFT JOIN TMTask h ON h.uuid = t.heading
+        LEFT JOIN TMTask p ON p.uuid = COALESCE(t.project, h.project)
+        LEFT JOIN TMArea a ON a.uuid = t.area
+        LEFT JOIN TMArea pa ON pa.uuid = p.area
+        WHERE t.trashed = 0
+          AND t.type IN (0, 1)
+          AND (t.startDate IS NOT NULL OR t.deadline IS NOT NULL)
+          AND (t.status = 0 OR (t.status IN (2, 3) AND t.stopDate >= :dayStart))
+        """
+
+    static let groupTodayByParent = "SELECT groupTodayByParent FROM TMSettings LIMIT 1"
+
+    static func tags(forTodoCount count: Int) -> String {
+        let marks = Array(repeating: "?", count: count).joined(separator: ", ")
+        return """
+            SELECT tt.tasks AS todo, tg.title AS title
+            FROM TMTaskTag tt
+            JOIN TMTag tg ON tg.uuid = tt.tags
+            WHERE tt.tasks IN (\(marks))
+            ORDER BY tg."index"
+            """
+    }
+}
