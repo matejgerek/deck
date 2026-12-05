@@ -1,0 +1,19 @@
+{
+  "schema": "hub-manifest/1",
+  "id": "com.matejgerek.deck",
+  "kind": "macos-app",
+  "name": "Deck",
+  "summary": "Keyboard-first daily cockpit for your calendar, to-dos and meetings",
+  "homepage": "https://github.com/matejgerek/deck",
+  "version": "0.1",
+  "requires": { "macos": "26.0", "arch": ["arm64"] },
+  "install": { "bundle": "Deck.app" },
+  "permissions": [
+    { "type": "calendars", "reason": "Shows and edits your events" },
+    { "type": "automation", "reason": "Updates your Things to-dos" },
+    { "type": "microphone", "reason": "Records meetings you choose to record" },
+    { "type": "audio-capture", "reason": "Captures call audio for transcripts" }
+  ],
+  "uninstall": { "data": ["~/Library/Application Support/Deck", "~/Library/Caches/Deck"] },
+  "build": { "run": "./build.sh", "output": "build/Deck.app" }
+}

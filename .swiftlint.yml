@@ -1,0 +1,108 @@
+included:
+  - Sources
+  - Tests
+  - Package.swift
+excluded:
+  - .build
+  - build
+
+opt_in_rules:
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - one_declaration_per_file
+  - fatal_error_message
+  - sorted_imports
+  - empty_count
+  - first_where
+  - contains_over_filter_count
+  - redundant_nil_coalescing
+  - private_action
+  - toggle_bool
+
+force_cast: error
+force_try: error
+force_unwrapping: error
+line_length:
+  warning: 140
+  ignores_urls: true
+identifier_name:
+  min_length: 1
+type_name:
+  min_length: 2
+function_body_length:
+  warning: 60
+type_body_length:
+  warning: 300
+file_length:
+  warning: 400
+large_tuple:
+  warning: 4
+nesting:
+  type_level: 2
+
+custom_rules:
+  core_imports_foundation_only:
+    name: "DeckCore imports Foundation only"
+    included: "Sources/DeckCore/.*\\.swift"
+    regex: "^import (?!Foundation\\b)\\w+"
+    severity: error
+  state_has_no_ui:
+    name: "DeckState has no AppKit or SwiftUI"
+    included: "Sources/DeckState/.*\\.swift"
+    regex: "^import (AppKit|SwiftUI|Cocoa|UIKit)\\b"
+    severity: error
+  ui_has_no_adapters:
+    name: "DeckUI never imports adapters"
+    included: "Sources/DeckUI/.*\\.swift"
+    regex: "^import Deck(Things|Calendar|Capture|Meetings|Fixtures)\\b"
+    severity: error
+  adapters_stay_apart:
+    name: "Adapters never import each other, state or UI"
+    included: "Sources/Deck(Things|Calendar|Capture|Meetings|Fixtures)/.*\\.swift"
+    regex: "^import Deck(Things|Calendar|Capture|Meetings|Fixtures|State|UI)\\b"
+    severity: error
+  no_combine:
+    name: "No Combine; change signals are AsyncStreams"
+    included: "Sources/.*\\.swift"
+    regex: "^import Combine\\b"
+    severity: error
+  notification_center_in_adapters_only:
+    name: "NotificationCenter only inside DeckCalendar or the Deck app"
+    included: "Sources/Deck(Core|State|UI|Things|Capture|Meetings|Fixtures)/.*\\.swift"
+    regex: "\\b(NotificationCenter|NSNotification)\\b"
+    severity: error
+  user_vocabulary:
+    name: "Use the user's vocabulary: to-do, suggested to-do"
+    included: "Sources/.*\\.swift"
+    regex: "(?i)(commitment|action[ _-]?item)"
+    severity: error
+  todo_not_task:
+    name: "The type is Todo, never Task"
+    included: "Sources/.*\\.swift"
+    regex: "\\b(struct|class|enum|protocol|actor|typealias)\\s+\\w*Task\\w*\\b"
+    severity: error
+  no_raw_numbers_in_views:
+    name: "Sizes, radii, spacing and colours come from DeckUI/Tokens"
+    included: "Sources/DeckUI/(?!Tokens/).*\\.swift"
+    regex: "(\\b(spacing|width|height|radius|cornerRadius|size|lineWidth|minWidth|maxWidth|minHeight|maxHeight|minLength|duration|x|y):\\s*-?\\d)|(\\.(padding|opacity|blur|offset|tracking|kerning)\\(\\s*-?\\d)|(\\.(padding|frame)\\([^)]*,\\s*-?\\d)|(Color\\((red|white|hex|\\.sRGB)\\b)"
+    severity: error
+  no_doc_comment_boilerplate:
+    name: "No doc comments; comments only for what code cannot say"
+    included: "Sources/.*\\.swift"
+    regex: "^\\s*///"
+    severity: error
+  no_file_header:
+    name: "No file header comments"
+    included: "Sources/.*\\.swift"
+    regex: "\\A\\s*//"
+    severity: error
+  no_commented_out_code:
+    name: "No commented-out code"
+    included: "Sources/.*\\.swift"
+    regex: "^\\s*//\\s*(let|var|func|if|guard|return|import|print)\\b"
+    severity: error
+  no_print_outside_app:
+    name: "Log with os.Logger, never print"
+    included: "Sources/Deck(Core|State|UI|Things|Calendar|Capture|Meetings|Fixtures)/.*\\.swift"
+    regex: "\\b(print|debugPrint|NSLog)\\("
+    severity: error

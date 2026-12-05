@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleExecutable</key><string>Deck</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleIdentifier</key><string>__BUNDLE_ID__</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>Deck</string>
+  <key>CFBundleDisplayName</key><string>__DISPLAY_NAME__</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>__VERSION__</string>
+  <key>CFBundleVersion</key><string>__BUILD__</string>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key><string>__BUNDLE_ID__</string>
+      <key>CFBundleURLSchemes</key><array><string>deck</string></array>
+    </dict>
+  </array>
+  <key>LSMinimumSystemVersion</key><string>26.0</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>NSCalendarsFullAccessUsageDescription</key><string>Deck shows today's events from your calendars and lets you edit them.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Deck records your side of meetings you choose to record.</string>
+  <key>NSAudioCaptureUsageDescription</key><string>Deck records call audio from meetings you choose to record.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Deck updates your to-dos in Things.</string>
+  <key>NSHumanReadableCopyright</key><string>Deck is a keyboard-first daily cockpit.</string>
+</dict>
+</plist>
