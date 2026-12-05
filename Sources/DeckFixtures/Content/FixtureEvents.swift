@@ -33,8 +33,16 @@ enum FixtureEvents {
                 calendar: FixtureCalendars.side, attendees: people(["Martin K.", "Eva"]), callLink: zoom, isRecurring: true
             ),
             CalendarEvent(
+                id: EventID("e5"), title: "Company all-hands", start: day.at(15, 15), end: day.at(15, 45),
+                calendar: FixtureCalendars.work, attendees: people(["Jana", "Ondrej", "Petra"], me: .declined), callLink: meet
+            ),
+            CalendarEvent(
                 id: EventID("b3"), title: "Draft Q1 roadmap", start: day.at(16, 30), end: day.at(17, 30),
                 calendar: FixtureCalendars.work
+            ),
+            CalendarEvent(
+                id: EventID("e7"), title: "Coffee with Jana", start: day.at(17, 45), end: day.at(18, 15),
+                calendar: FixtureCalendars.personal, location: "Kafe Kontrast", attendees: people(["Jana"], me: .tentative)
             ),
             CalendarEvent(
                 id: EventID("e6"), title: "Climbing", start: day.at(18, 30), end: day.at(19, 30),
@@ -43,7 +51,7 @@ enum FixtureEvents {
         ]
     }
 
-    private static func people(_ names: [String]) -> [Attendee] {
-        [Attendee(name: "You", rsvp: .accepted, isMe: true)] + names.map { Attendee(name: $0, rsvp: .accepted) }
+    private static func people(_ names: [String], me: RSVP = .accepted) -> [Attendee] {
+        [Attendee(name: "You", rsvp: me, isMe: true)] + names.map { Attendee(name: $0, rsvp: .accepted) }
     }
 }

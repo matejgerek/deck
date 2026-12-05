@@ -1,0 +1,52 @@
+import DeckCore
+import DeckState
+import SwiftUI
+
+struct TodayListView: View {
+    let store: TodayStore
+    let list: TodayList
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            FitScrollView {
+                LazyVStack(alignment: .leading, spacing: .zero) {
+                    if store.editing == .newTodo {
+                        NewTodoRow(store: store).id(TodayListView.newRowID)
+                    }
+                    rows(list.today)
+                    if !list.evening.isEmpty {
+                        SectionLabel(title: "This Evening")
+                        rows(list.evening)
+                    }
+                    if !list.done.isEmpty {
+                        SectionLabel(title: "Done")
+                        rows(list.done)
+                    }
+                }
+                .animation(.easeOut(duration: Motion.rowChange), value: list)
+            }
+            .onChange(of: store.selection) { _, id in
+                guard let id else { return }
+                withAnimation(.easeOut(duration: Motion.selection)) { proxy.scrollTo(id) }
+            }
+            .onChange(of: store.editing) { _, editing in
+                guard editing == .newTodo else { return }
+                proxy.scrollTo(TodayListView.newRowID)
+            }
+        }
+    }
+
+    private func rows(_ items: [TodayItem]) -> some View {
+        ForEach(items) { item in
+            TodoRow(
+                store: store,
+                item: item,
+                today: list.day,
+                isSelected: store.isFocused && store.selection == item.id
+            )
+            .id(item.id)
+        }
+    }
+
+    private static let newRowID = "new-todo"
+}

@@ -1,50 +1,40 @@
 import DeckCore
+import DeckState
 import SwiftUI
 
 struct TodoRow: View {
     @Environment(\.colorScheme) private var scheme
-    var todo: Todo
-    var today: Day
+    let store: TodayStore
+    let item: TodayItem
+    let today: Day
+    let isSelected: Bool
 
     var body: some View {
         let palette = Palette.current(scheme)
-        let isDone = todo.status != .open
-        Row {
-            Circle()
-                .strokeBorder(isDone ? palette.check : palette.checkbox, lineWidth: Metrics.checkboxStroke)
-                .background(Circle().fill(isDone ? palette.check : .clear))
-                .frame(width: Metrics.checkbox, height: Metrics.checkbox)
-                .padding(.top, Spacing.hairline)
+        Row(isSelected: isSelected, tint: tint(palette)) {
+            CheckBox(isOn: item.isDone) { store.toggleComplete(item.id) }
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(todo.title)
-                    .font(isDone ? TypeScale.doneTitle : TypeScale.todoTitle)
-                    .strikethrough(isDone)
-                    .foregroundStyle(isDone ? palette.text3 : palette.text)
-                if !isDone {
-                    meta(palette)
+                if store.editing == .title(item.id) {
+                    TodoTitleField(store: store, placeholder: "To-do title")
+                } else {
+                    Text(item.todo.title)
+                        .font(item.isDone && !item.isLingering ? TypeScale.doneTitle : TypeScale.todoTitle)
+                        .strikethrough(item.isDone)
+                        .foregroundStyle(item.isDone ? palette.text3 : isSelected ? palette.selectionText : palette.text)
+                }
+                if !item.isDone || item.isLingering {
+                    TodoMeta(item: item, today: today)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture { store.select(item.id) }
         }
     }
 
-    private func meta(_ palette: Palette) -> some View {
-        HStack(spacing: Spacing.s) {
-            if let place = todo.project ?? todo.area {
-                Text(place)
-            }
-            ForEach(todo.tags, id: \.self) { Tag($0) }
-            if let deadline = todo.deadline {
-                Text("⚑ \(DeckFormat.deadline(deadline, today: today))")
-                    .foregroundStyle(deadline <= today ? palette.hot : palette.text2)
-            }
-            if let reminder = todo.reminder, todo.isEvening {
-                Text("◷ Reminder \(DeckFormat.time(reminder))").foregroundStyle(palette.accent)
-            }
-            if let checklist = todo.checklist {
-                Text("☰ \(checklist.done)/\(checklist.total)")
-            }
-        }
-        .font(TypeScale.meta)
-        .foregroundStyle(palette.text2)
+    private func tint(_ palette: Palette) -> Color? {
+        if item.isLingering { return palette.check.opacity(Metrics.justDoneTint) }
+        if item.isFresh { return palette.accent.opacity(Metrics.freshTint) }
+        return nil
     }
 }

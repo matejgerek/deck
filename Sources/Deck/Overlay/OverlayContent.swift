@@ -4,13 +4,21 @@ import SwiftUI
 
 @MainActor
 enum OverlayContent {
-    static func make(registry: CommandRegistry, today: TodayStore, schedule: ScheduleStore) -> some View {
+    static func make(registry: CommandRegistry, board: Board) -> some View {
         OverlayView(registry: registry) {
             Color.clear
         } centre: {
-            TodayCard(store: today)
+            TodayCard(store: board.today)
         } right: {
-            ScheduleCard(store: schedule)
+            VStack(spacing: Spacing.xxl) {
+                NowCard(schedule: board.schedule, today: board.today)
+                ScheduleCard(store: board.schedule)
+            }
+        } floating: {
+            VStack {
+                Spacer()
+                ToastView(actions: board.actions)
+            }
         }
     }
 }

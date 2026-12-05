@@ -6,15 +6,54 @@ import Observation
 @Observable
 public final class TodayStore {
     public private(set) var state: CardState<TodaySnapshot> = .empty(reason: "Nothing in Today")
-
-    private let provider: any TodoProvider
-    private let timeout: Duration
+    public internal(set) var editing: TodoEditing?
+    public var editText = ""
+    var selectedID: TodoID?
+    var overrides: [TodoID: TodoOverride] = [:]
+    var created: [LocalTodo] = []
+    var hidden: Set<TodoID> = []
+    var lingering: Set<TodoID> = []
+    var fresh: Set<TodoID> = []
+    @ObservationIgnored var graceTasks: [TodoID: Task<Void, Never>] = [:]
     @ObservationIgnored private var watch: Task<Void, Never>?
 
-    public init(provider: any TodoProvider, timeout: Duration = .seconds(5)) {
+    let provider: any TodoProvider
+    let actions: ActionCenter
+    let focus: FocusModel
+    let opener: LinkOpener
+    let timing: ActionTiming
+    let timeout: Duration
+    let now: @Sendable () -> Date
+
+    public init(
+        provider: any TodoProvider,
+        actions: ActionCenter = ActionCenter(),
+        focus: FocusModel = FocusModel(),
+        opener: LinkOpener = .none,
+        timing: ActionTiming = ActionTiming(),
+        timeout: Duration = .seconds(5),
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
         self.provider = provider
+        self.actions = actions
+        self.focus = focus
+        self.opener = opener
+        self.timing = timing
         self.timeout = timeout
+        self.now = now
     }
+
+    public var list: CardState<TodayList> {
+        switch state {
+        case let .content(snapshot): .content(build(snapshot))
+        case let .degraded(snapshot, reason): .degraded(build(snapshot), reason: reason)
+        case let .empty(reason):
+            created.contains { !$0.isUndone } ? .content(build(TodaySnapshot(day: Day(now()), todos: []))) : .empty(reason: reason)
+        case let .unavailable(reason, fix): .unavailable(reason: reason, fix: fix)
+        }
+    }
+
+    public var isFocused: Bool { focus.area == .today }
 
     public func start() {
         guard watch == nil else { return }
@@ -43,5 +82,35 @@ public final class TodayStore {
             isEmpty: { $0.todos.isEmpty },
             emptyReason: "Nothing in Today"
         )
+        if case let .success(snapshot) = result {
+            reconcile(with: snapshot)
+        }
+    }
+
+    public var currentList: TodayList? {
+        switch list {
+        case let .content(list), let .degraded(list, _): list
+        case .empty, .unavailable: nil
+        }
+    }
+
+    private func build(_ snapshot: TodaySnapshot) -> TodayList {
+        TodayList.build(snapshot, overrides: overrides, created: created, hidden: hidden, lingering: lingering, fresh: fresh)
+    }
+
+    private func reconcile(with snapshot: TodaySnapshot) {
+        let moment = now()
+        let window = TimeInterval(timing.confirm.components.seconds)
+        let base = Dictionary(snapshot.todos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        overrides = overrides.filter { id, override in
+            guard let sentAt = override.sentAt else { return true }
+            guard let todo = base[id] else { return created.contains { $0.realID == id } && moment.timeIntervalSince(sentAt) < window }
+            return !override.isSatisfied(by: todo) && moment.timeIntervalSince(sentAt) < window
+        }
+        created.removeAll { local in
+            guard let realID = local.realID, let createdAt = local.createdAt else { return false }
+            return base[realID] != nil || moment.timeIntervalSince(createdAt) >= window
+        }
+        hidden = hidden.filter { base[$0] != nil }
     }
 }

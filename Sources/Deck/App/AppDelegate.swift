@@ -20,13 +20,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let settings = AppSettings()
         let focus = FocusModel()
         let registry = CommandRegistry(focus: focus)
-        let today = TodayStore(provider: composition.todos)
-        let schedule = ScheduleStore(provider: composition.calendar, now: composition.now)
+        let board = Board(
+            todos: composition.todos,
+            calendar: composition.calendar,
+            focus: focus,
+            registry: registry,
+            now: composition.now
+        )
 
         let overlay = OverlayController(
             focus: focus,
             registry: registry,
-            content: OverlayContent.make(registry: registry, today: today, schedule: schedule)
+            content: OverlayContent.make(registry: registry, board: board)
         )
         let model = SettingsModel(
             settings: settings,
@@ -66,8 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task {
             await composition.prepare()
             hub.report()
-            today.start()
-            schedule.start()
+            board.start()
         }
         if options.fixtures != nil, BuildFlavor.isDevelopment {
             overlay.show()

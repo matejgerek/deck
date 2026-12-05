@@ -1,18 +1,18 @@
 import DeckCore
+import DeckState
 import SwiftUI
 
 struct EventRow: View {
     @Environment(\.colorScheme) private var scheme
-    var event: CalendarEvent
-    var color: Color
-    var now: Date
+    let entry: ScheduleEntry
+    let isSelected: Bool
 
     var body: some View {
         let palette = Palette.current(scheme)
-        let isNow = event.start <= now && now < event.end
-        Row(isHighlighted: isNow, spacing: Spacing.l) {
+        let event = entry.event
+        Row(isSelected: isSelected, isHighlighted: entry.phase == .now, spacing: Spacing.l) {
             RoundedRectangle(cornerRadius: Radius.bar)
-                .fill(color)
+                .fill(entry.color.map { Color($0) } ?? palette.text3)
                 .frame(width: Metrics.calendarBar)
             Text(event.isAllDay ? "all day" : DeckFormat.time(event.start))
                 .font(TypeScale.time)
@@ -20,29 +20,45 @@ struct EventRow: View {
                 .frame(width: Metrics.timeColumn, alignment: .leading)
                 .padding(.top, Spacing.hairline)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(event.title).font(TypeScale.eventTitle)
-                Text(details).font(TypeScale.meta).foregroundStyle(palette.text2)
+                Text(event.title)
+                    .font(TypeScale.eventTitle)
+                    .strikethrough(entry.isDeclined)
+                details(palette)
             }
             Spacer(minLength: .zero)
-            if isNow {
-                Text("now")
-                    .font(TypeScale.meta)
-                    .foregroundStyle(palette.checkInk)
-                    .padding(.horizontal, Spacing.tagHorizontal)
-                    .padding(.vertical, Spacing.xxs)
-                    .background(palette.record, in: Capsule())
-            }
+            pill(palette)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .opacity(event.end <= now ? Metrics.pastOpacity : 1)
+        .opacity(entry.phase == .past || entry.isDeclined ? Metrics.pastOpacity : 1)
     }
 
-    private var details: String {
+    private func details(_ palette: Palette) -> some View {
+        Text("\(Text(detailText))\(Text(rsvpText).foregroundStyle(entry.isTentative ? palette.warn : palette.text2))")
+        .font(TypeScale.meta)
+        .foregroundStyle(palette.text2)
+        .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private func pill(_ palette: Palette) -> some View {
+        if entry.phase == .now, !entry.isDeclined {
+            Pill(text: "now", foreground: palette.checkInk, background: palette.record)
+        } else if let minutes = entry.minutesUntil {
+            Pill(text: "in \(BoardFormat.minutes(minutes))", foreground: palette.tagText, background: palette.tagBackground)
+        }
+    }
+
+    private var rsvpText: String {
+        if entry.isTentative { return " · Maybe" }
+        return entry.isDeclined ? " · Declined" : ""
+    }
+
+    private var detailText: String {
+        let event = entry.event
         var parts: [String] = []
         if !event.isAllDay { parts.append(DeckFormat.length(from: event.start, to: event.end)) }
-        let people = event.attendees.filter { !$0.isMe }.map(\.name)
-        if !people.isEmpty { parts.append(people.joined(separator: ", ")) }
-        if let location = event.location { parts.append(location) }
+        if !entry.people.isEmpty { parts.append(entry.people.joined(separator: ", ")) }
+        if let location = event.location, !location.isEmpty { parts.append(location) }
         return parts.joined(separator: " · ")
     }
 }
