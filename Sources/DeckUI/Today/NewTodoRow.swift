@@ -11,7 +11,7 @@ struct NewTodoRow: View {
             CheckBox(isOn: false) {}
                 .disabled(true)
             TodoTitleField(store: store, placeholder: "New to-do for Today, e.g. Call the bank #admin")
-            Text("Things · Today")
+            Text("Today")
                 .font(TypeScale.caption)
                 .foregroundStyle(palette.text2)
                 .fixedSize()

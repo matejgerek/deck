@@ -31,7 +31,7 @@ struct PanelSuggestionRow: View {
                     MeetingButton(title: "X", height: Metrics.panelButton, action: onSkip)
                 }
             case .added:
-                Text("In Things").font(TypeScale.note).foregroundStyle(palette.ok).fixedSize()
+                Text("Added").font(TypeScale.note).foregroundStyle(palette.ok).fixedSize()
             case .skipped:
                 Text("Skipped").font(TypeScale.note).foregroundStyle(palette.text3).fixedSize()
             }

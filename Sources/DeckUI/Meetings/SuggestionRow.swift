@@ -27,7 +27,7 @@ struct SuggestionRow: View {
                 MeetingButton(title: "✓", height: Metrics.itemButton, action: onAdd)
                 MeetingButton(title: "✕", height: Metrics.itemButton, action: onSkip)
             case .added:
-                Text("✓ Added to Things").font(TypeScale.note).foregroundStyle(palette.ok).fixedSize()
+                Text("✓ Added").font(TypeScale.note).foregroundStyle(palette.ok).fixedSize()
             case .skipped:
                 Text("Skipped").font(TypeScale.note).foregroundStyle(palette.text3).fixedSize()
             }

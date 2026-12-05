@@ -39,7 +39,7 @@ extension MeetingsStore {
             guard let self else { return }
             let added = await self.send(add: suggestion, from: meeting)
             guard !added else { return }
-            self.fail("Couldn't add “\(suggestion.title)” to Things") { [weak self] in
+            self.fail("Couldn't add “\(suggestion.title)”") { [weak self] in
                 self?.add(suggestion, from: meeting)
             }
         }
@@ -83,7 +83,7 @@ extension MeetingsStore {
             }
             guard failed > 0 else { return }
             let noun = failed == 1 ? "suggested to-do" : "suggested to-dos"
-            self.fail("Couldn't add \(failed) \(noun) to Things") { [weak self] in
+            self.fail("Couldn't add \(failed) \(noun)") { [weak self] in
                 self?.addAll(from: meeting, suggestions: suggestions)
             }
         }

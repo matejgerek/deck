@@ -6,7 +6,7 @@ extension TodayStore {
         guard let item = currentList?.item(id) else { return }
         if item.isLingering, graceTasks[id] != nil {
             cancelGrace(id)
-            actions.say("Reopened in Things")
+            actions.say("Reopened")
         } else {
             perform(item.isDone ? .reopen : .complete, on: id)
         }
@@ -31,7 +31,7 @@ extension TodayStore {
     func perform(_ change: TodoChange, on id: TodoID, isUndo: Bool = false) {
         guard let original = currentList?.item(id)?.todo else { return }
         guard !isAwaitingCreation(id) else {
-            actions.say("Still adding it to Things")
+            actions.say("Still adding it")
             return
         }
         overrides[id] = TodoOverride(todo: change.applied(to: original), sentAt: nil)
@@ -49,7 +49,7 @@ extension TodayStore {
             send(change, to: id, original: original)
         }
         if isUndo {
-            actions.say("Undone · synced back to Things")
+            actions.say("Undone")
         } else {
             actions.done(change.doneText) { [weak self] in self?.undo(change, on: id, original: original) }
         }

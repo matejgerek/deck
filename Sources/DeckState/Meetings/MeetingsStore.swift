@@ -157,7 +157,7 @@ public final class MeetingsStore {
         guard let digest, !digest.meetings.isEmpty else { return Self.noRecordings }
         guard addedCount + skippedCount > 0 else { return "Nothing suggested from your recent meetings." }
         let parts = [
-            addedCount > 0 ? "\(addedCount) added to Things" : nil,
+            addedCount > 0 ? "\(addedCount) added" : nil,
             skippedCount > 0 ? "\(skippedCount) skipped" : nil,
         ]
         return "All handled. " + parts.compactMap(\.self).joined(separator: ", ") + "."

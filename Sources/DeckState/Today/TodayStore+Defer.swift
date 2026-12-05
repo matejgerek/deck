@@ -9,7 +9,7 @@ extension TodayStore {
             return
         }
         guard !isAwaitingCreation(item.id) else {
-            actions.say("Still adding it to Things")
+            actions.say("Still adding it")
             return
         }
         deferMenu = DeferMenu(todo: item.id, title: item.todo.title, today: currentList?.day ?? Day(now()), selected: 0)
@@ -57,19 +57,19 @@ extension TodayStore {
             return
         }
         keepPosition(of: id) { hidden.insert(id) }
-        actions.done("Moved to \(option.title) in Things") { [weak self] in self?.undoDefer(id, original: original) }
+        actions.done("Moved to \(option.title)") { [weak self] in self?.undoDefer(id, original: original) }
         sendSchedule(option.schedule(after: today), to: id) { [weak self] in
             guard let self else { return }
             self.hidden.remove(id)
-            self.actions.failed("Couldn't move it in Things") { [weak self] in self?.deferTodo(id, to: option, today: today) }
+            self.actions.failed("Couldn't move it") { [weak self] in self?.deferTodo(id, to: option, today: today) }
         }
     }
 
     private func undoDefer(_ id: TodoID, original: Todo) {
         hidden.remove(id)
-        actions.say("Undone · synced back to Things")
+        actions.say("Undone")
         sendSchedule(original.isEvening ? .evening : .today, to: id) { [weak self] in
-            self?.actions.failed("Couldn't move it back in Things") { [weak self] in self?.undoDefer(id, original: original) }
+            self?.actions.failed("Couldn't move it back") { [weak self] in self?.undoDefer(id, original: original) }
         }
     }
 

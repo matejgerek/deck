@@ -42,20 +42,20 @@ public enum TodoChange: Hashable, Sendable {
 
     var doneText: String {
         switch self {
-        case .complete: "Completed in Things"
-        case .reopen: "Reopened in Things"
-        case .evening: "Moved to This Evening in Things"
-        case .today: "Moved to Today in Things"
-        case .rename: "Renamed in Things"
+        case .complete: "Completed"
+        case .reopen: "Reopened"
+        case .evening: "Moved to This Evening"
+        case .today: "Moved to Today"
+        case .rename: "Renamed"
         }
     }
 
     var failureText: String {
         switch self {
-        case .complete: "Couldn't complete it in Things"
-        case .reopen: "Couldn't reopen it in Things"
-        case .evening, .today: "Couldn't move it in Things"
-        case .rename: "Couldn't rename it in Things"
+        case .complete: "Couldn't complete it"
+        case .reopen: "Couldn't reopen it"
+        case .evening, .today: "Couldn't move it"
+        case .rename: "Couldn't rename it"
         }
     }
 }

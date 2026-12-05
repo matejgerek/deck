@@ -14,7 +14,7 @@ public struct TodayCard: View {
     public var body: some View {
         Card("Today") {
             if let list = store.currentList {
-                Text("\(list.openCount) open · from Things")
+                Text("\(list.openCount) open")
             }
         } content: {
             switch store.list {

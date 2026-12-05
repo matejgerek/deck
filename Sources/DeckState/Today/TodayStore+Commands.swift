@@ -35,7 +35,7 @@ extension TodayStore {
             command("today.left", "From meetings", .left) { [weak self] in self?.focus.area = .meetings },
             Command(
                 id: CommandID("board.new"),
-                title: "New to-do in Things Today",
+                title: "New to-do",
                 shortcut: KeyShortcut(.character("n")),
                 showsInHints: true,
                 perform: { [weak self] in self?.beginNewTodo() }

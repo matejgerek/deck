@@ -5,7 +5,7 @@ extension TodayStore {
     public func beginEditingTitle() {
         guard editing == nil, let item = selectedItem, !item.isDone else { return }
         guard !isAwaitingCreation(item.id) else {
-            actions.say("Still adding it to Things")
+            actions.say("Still adding it")
             return
         }
         editText = item.todo.title
@@ -54,7 +54,7 @@ extension TodayStore {
         created.append(LocalTodo(todo: local, draft: draft))
         selectedID = local.id
         markFresh(local.id)
-        actions.done("Added to Things · Today") { [weak self] in self?.undoCreate(local.id) }
+        actions.done("Added to Today") { [weak self] in self?.undoCreate(local.id) }
         let provider = provider
         Task { [weak self] in
             guard let self else { return }
@@ -65,7 +65,7 @@ extension TodayStore {
             } catch {
                 StateLog.state.error("Adding a to-do failed: \(String(describing: error), privacy: .public)")
                 self.keepPosition(of: local.id) { self.created.removeAll { $0.todo.id == local.id } }
-                self.actions.failed("Couldn't add it to Things") { [weak self] in self?.create(draft) }
+                self.actions.failed("Couldn't add it") { [weak self] in self?.create(draft) }
             }
         }
     }
@@ -85,7 +85,7 @@ extension TodayStore {
     private func undoCreate(_ localID: TodoID) {
         guard let index = created.firstIndex(where: { $0.todo.id == localID }) else { return }
         created[index].isUndone = true
-        actions.say("Undone · removed from Things")
+        actions.say("Undone · removed")
         if let realID = created[index].realID {
             trash(realID)
         }
@@ -101,7 +101,7 @@ extension TodayStore {
             } catch {
                 StateLog.state.error("Removing a to-do failed: \(String(describing: error), privacy: .public)")
                 self.hidden.remove(id)
-                self.actions.failed("Couldn't remove it from Things") { [weak self] in self?.trash(id) }
+                self.actions.failed("Couldn't remove it") { [weak self] in self?.trash(id) }
             }
         }
     }

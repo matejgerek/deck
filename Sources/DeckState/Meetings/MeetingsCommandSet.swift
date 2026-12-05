@@ -172,7 +172,7 @@ public final class MeetingsCommandSet {
         [
             Command(
                 id: CommandID("meetings.add"),
-                title: "Add suggested to-do to Things",
+                title: "Add suggested to-do",
                 shortcut: KeyShortcut(.character("a")),
                 area: .meetings,
                 showsInHints: true,
@@ -232,8 +232,8 @@ public final class MeetingsCommandSet {
         [
             panelCommand("panel.up", "Previous suggested to-do", KeyShortcut(.up)) { $0.move(by: -1) },
             panelCommand("panel.down", "Select", KeyShortcut(.down), hint: true) { $0.move(by: 1) },
-            panelCommand("panel.add", "Add to Things", KeyShortcut(.character("a")), hint: true) { $0.addSelected() },
-            panelCommand("panel.addEnter", "Add to Things", KeyShortcut(.enter)) { $0.addSelected() },
+            panelCommand("panel.add", "Add", KeyShortcut(.character("a")), hint: true) { $0.addSelected() },
+            panelCommand("panel.addEnter", "Add", KeyShortcut(.enter)) { $0.addSelected() },
             panelCommand("panel.skip", "Skip", KeyShortcut(.character("x")), hint: true) { $0.skipSelected() },
             panelCommand("panel.addAll", "Add all", KeyShortcut(.character("a"), modifiers: .shift), hint: true) { $0.addAll() },
             tabCommand(),
