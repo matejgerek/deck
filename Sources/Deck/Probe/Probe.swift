@@ -11,6 +11,7 @@ enum Probe {
         case .calendar: await CalendarProbe.run(arguments)
         case .capture: await CaptureProbe.run(arguments)
         case .pipeline: await PipelineProbe.run(arguments)
+        case .shell: await ShellProbe.run(arguments)
         }
     }
 }

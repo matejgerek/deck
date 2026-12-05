@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: SettingsWindowController?
     private var hotKey: GlobalHotKey?
     private var menu: MainMenu?
+    private let hub = HubStatus()
     private var pendingLinks: [DeepLink] = []
 
     init(options: LaunchOptions) {
@@ -34,7 +35,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             loginItem: LoginItem(),
             permissions: { await PermissionReader.current() }
         )
-        let settingsWindow = SettingsWindowController(model: model) {}
+        let hub = hub
+        let settingsWindow = SettingsWindowController(model: model) { hub.report() }
         self.overlay = overlay
         self.settingsWindow = settingsWindow
 
@@ -60,8 +62,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             settingsWindow.appearance = appearance.nsAppearance
         }
 
+        hub.start()
         Task {
             await composition.prepare()
+            hub.report()
             today.start()
             schedule.start()
         }
