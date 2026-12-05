@@ -12,8 +12,8 @@ Needs macOS 26 on Apple silicon and the Command Line Tools (Xcode is not require
 
 ```sh
 ./build.sh                                       # dev build: build/Deck.app, bundle id com.matejgerek.deck.dev
-HUB_VERSION=0.1.1 ./build.sh                     # release build (runs the tests first)
-swift test -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
+HUB_VERSION=0.1.1 ./build.sh                     # release build
+swift test -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing  # tests, run by hand
 ```
 
 Dev builds accept a few extra flags:

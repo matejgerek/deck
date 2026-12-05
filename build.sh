@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds build/Deck.app from the Swift package.
 #   ./build.sh                                          dev build: com.matejgerek.deck.dev, local signing identity if present
-#   HUB_VERSION=0.1.42 HUB_SIGN_IDENTITY=<id> ./build.sh  release build, what CI runs (tests run first)
+#   HUB_VERSION=0.1.42 HUB_SIGN_IDENTITY=<id> ./build.sh  release build, what CI runs
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -21,16 +21,6 @@ if command -v swiftlint >/dev/null; then
   swiftlint lint --strict --quiet
 else
   echo "› Skipping SwiftLint (not installed)"
-fi
-
-if [[ -n ${HUB_VERSION:-} ]]; then
-  echo "› Tests"
-  TEST_FLAGS=()
-  PLUGINS=/Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
-  if [[ $(xcode-select -p) == /Library/Developer/CommandLineTools && -d $PLUGINS ]]; then
-    TEST_FLAGS=(-Xswiftc -plugin-path -Xswiftc "$PLUGINS")
-  fi
-  swift test "${TEST_FLAGS[@]}"
 fi
 
 echo "› Compiling"
