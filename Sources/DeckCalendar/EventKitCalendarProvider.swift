@@ -41,7 +41,7 @@ public actor EventKitCalendarProvider: CalendarProvider {
             }
             return .ok
         case .notDetermined:
-            return .unavailable(reason: "Calendar access hasn't been granted yet", fix: HealthFix(title: "Allow calendar access in Settings", url: URL(string: "deck://settings")))
+            return .unavailable(reason: "Calendar access hasn't been granted yet", fix: .inSettings("Allow calendar access in Settings"))
         default:
             return .unavailable(
                 reason: "Deck can't read your calendars",

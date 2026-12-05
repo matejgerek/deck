@@ -64,7 +64,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
             )
         }
         guard transcriptStep.transcriber.isReady else {
-            return .unavailable(reason: "Transcription needs a Gemini API key", fix: HealthFix(title: "Add a Gemini API key in Settings", url: URL(string: "deck://settings")))
+            return .unavailable(reason: "Transcription needs a Gemini API key", fix: .inSettings("Add a Gemini API key in Settings"))
         }
         guard summaryStep.extractor.isReady else {
             return .degraded(reason: "Summaries need Claude Code. Install it so the claude command is on your PATH")

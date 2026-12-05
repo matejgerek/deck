@@ -18,7 +18,7 @@ public actor FixtureMeetingPipeline: MeetingPipeline {
     public var health: Health {
         switch failure {
         case .none: .ok
-        case .unavailable: .unavailable(reason: "Transcription isn't set up", fix: HealthFix(title: "Add a Gemini API key in Settings", url: URL(string: "deck://settings")))
+        case .unavailable: .unavailable(reason: "Transcription isn't set up", fix: .inSettings("Add a Gemini API key in Settings"))
         case .failing: .degraded(reason: "Simulated failure")
         }
     }

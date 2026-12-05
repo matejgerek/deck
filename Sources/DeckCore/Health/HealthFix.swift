@@ -8,4 +8,8 @@ public struct HealthFix: Hashable, Sendable, Codable {
         self.title = title
         self.url = url
     }
+
+    public static func inSettings(_ title: String) -> HealthFix {
+        HealthFix(title: title, url: URL(string: "deck://settings"))
+    }
 }
