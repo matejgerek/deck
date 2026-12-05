@@ -21,5 +21,6 @@ extension TypeScale {
     public static var asideTitle: Font { .system(size: 13, weight: .semibold) }
     public static var panelSuggestion: Font { .system(size: 14, weight: .medium) }
     public static var paletteField: Font { .system(size: 17, weight: .medium) }
+    public static var console: Font { .system(size: 16) }
     public static var paletteItem: Font { .system(size: 14) }
 }

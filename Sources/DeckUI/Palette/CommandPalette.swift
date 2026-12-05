@@ -45,6 +45,9 @@ public struct CommandPalette: View {
             list(palette)
         }
         .modifier(PopoverBox())
+        .frame(width: Metrics.centreColumn)
+        .padding(.top, Metrics.overlayTop)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear { isFieldFocused = true }
     }
 

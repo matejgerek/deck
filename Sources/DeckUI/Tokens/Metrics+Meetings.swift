@@ -12,6 +12,7 @@ extension Metrics {
     public static let levelBarRange: CGFloat = 15
     public static let levelBarsHeight: CGFloat = 18
     public static let paletteField: CGFloat = 52
+    public static let consoleHeight: CGFloat = 54
     public static let paletteListMax: CGFloat = 420
     public static let paletteIcon: CGFloat = 18
     public static let chevron: CGFloat = 12

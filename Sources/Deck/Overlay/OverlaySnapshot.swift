@@ -25,6 +25,11 @@ enum OverlaySnapshot {
             now: { now }
         )
         await meetings.meetings.refresh()
+        switch ProcessInfo.processInfo.environment["DECK_SNAPSHOT_OPEN"] {
+        case "palette": meetings.palette.open()
+        case "meeting": meetings.review()
+        default: break
+        }
         let size = NSSize(width: 1440, height: 900)
         let isLight = ProcessInfo.processInfo.environment["DECK_APPEARANCE"] == "light"
         let desk = isLight

@@ -8,7 +8,8 @@ enum OverlayContent {
         OverlayView(registry: registry) {
             MeetingsColumn(store: meetings.meetings, panel: meetings.panel)
         } centre: {
-            VStack(spacing: Spacing.xxl) {
+            VStack(spacing: Spacing.centreGap) {
+                ConsoleBar(store: meetings.palette)
                 RecordingBar(store: meetings.recording) { meetings.review() }
                 TodayCard(store: board.today)
             }
