@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        guard !Self.quitIfAnotherCopyIsRunning() else { return }
         let composition = Composition.make(options: options)
         let settings = AppSettings()
         let focus = FocusModel()
@@ -60,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let settingsWindow = SettingsWindowController(model: model) { hub.report() }
         self.overlay = overlay
         overlay.onDeckLink = { [weak self] link in self?.open(link) }
+        overlay.onShow = { Self.reloadTodayIfUnavailable(board) }
         self.settingsWindow = settingsWindow
 
         installShell(registry: registry, focus: focus, overlay: overlay)
@@ -68,19 +70,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         LoginItem().applyDefaultOnce()
         hub.start()
-        Task {
-            await composition.prepare()
-            hub.report()
-            board.start()
-            meetings.start()
-            await meetings.recording.resumeInterrupted()
-        }
+        start(composition: composition, board: board, meetings: meetings)
         if options.fixtures != nil, BuildFlavor.isDevelopment {
             overlay.show()
         }
         let links = pendingLinks
         pendingLinks = []
         links.forEach(open)
+    }
+
+    private func start(composition: Composition, board: Board, meetings: MeetingsWiring) {
+        let hub = hub
+        Task {
+            await composition.prepare()
+            hub.report()
+            if Self.needsSetupOnFirstLaunch() { open(.settings) }
+            board.start()
+            meetings.start()
+            await meetings.recording.resumeInterrupted()
+        }
     }
 
     private func installShell(registry: CommandRegistry, focus: FocusModel, overlay: OverlayController) {

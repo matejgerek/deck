@@ -23,6 +23,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         self.window = window
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
         Task {
             await model.refresh()
             onRefresh()

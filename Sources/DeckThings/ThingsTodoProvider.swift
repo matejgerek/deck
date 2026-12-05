@@ -10,7 +10,7 @@ public actor ThingsTodoProvider: TodoProvider {
     let tokenOverride: String?
     let log = Logger(subsystem: "com.matejgerek.deck", category: "Things")
     private let broadcaster = Broadcaster<Void>()
-    private let watcher: FolderWatcher?
+    private var watcher: FolderWatcher?
     private var queue: DatabaseQueue?
 
     public init(
@@ -23,8 +23,11 @@ public actor ThingsTodoProvider: TodoProvider {
         self.calendar = calendar
         self.now = now
         tokenOverride = authToken.flatMap { $0.isEmpty ? nil : $0 }
-        let broadcaster = broadcaster
-        watcher = locator.databaseFolder().flatMap { folder in
+        watcher = Self.makeWatcher(locator: locator, broadcaster: broadcaster)
+    }
+
+    private static func makeWatcher(locator: ThingsDatabaseLocator, broadcaster: Broadcaster<Void>) -> FolderWatcher? {
+        locator.databaseFolder().flatMap { folder in
             FolderWatcher(folder: folder, latency: 0.1, debounce: 0.25) { broadcaster.send(()) }
         }
     }
@@ -33,13 +36,17 @@ public actor ThingsTodoProvider: TodoProvider {
 
     public var health: Health {
         get async {
-            guard locator.databaseFile() != nil else {
-                guard FileManager.default.fileExists(atPath: "/Applications/Things3.app") else {
-                    return .unavailable(
-                        reason: "Things 3 isn't installed",
-                        fix: HealthFix(title: "Get Things 3", url: URL(string: "https://culturedcode.com/things/"))
-                    )
-                }
+            switch locator.access() {
+            case .readable:
+                if watcher == nil { watcher = Self.makeWatcher(locator: locator, broadcaster: broadcaster) }
+            case .blocked:
+                return .unavailable(reason: "Deck can't read Things yet", fix: .inSettings("Open Settings"))
+            case .notInstalled:
+                return .unavailable(
+                    reason: "Things 3 isn't installed",
+                    fix: HealthFix(title: "Get Things 3", url: URL(string: "https://culturedcode.com/things/"))
+                )
+            case .notOpened:
                 return .unavailable(
                     reason: "Things 3 hasn't been opened on this Mac yet",
                     fix: HealthFix(title: "Open Things", url: URL(string: "things:///show?id=today"))
