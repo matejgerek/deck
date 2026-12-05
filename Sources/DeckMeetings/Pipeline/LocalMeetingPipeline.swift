@@ -1,0 +1,200 @@
+import DeckCore
+import Foundation
+
+public actor LocalMeetingPipeline: MeetingPipeline {
+    let library: MeetingLibrary
+    let transcriptStep: TranscriptStep
+    let summaryStep: SummaryStep
+    let timeouts: PipelineTimeouts
+    let maximumAttempts = 3
+    private let broadcaster = Broadcaster<Void>()
+    private var openedIndex: MeetingIndex?
+    private var running: Set<MeetingID> = []
+    private(set) var reports: [MeetingID: [StepReport]] = [:]
+
+    public init(
+        base: URL,
+        apiKey: @escaping @Sendable () -> String?,
+        claude: URL? = nil,
+        claudeModel: String = "sonnet",
+        languageHints: [String] = [],
+        userName: @escaping @Sendable () -> String? = { nil },
+        timeouts: PipelineTimeouts = PipelineTimeouts()
+    ) {
+        let library = MeetingLibrary(base: base)
+        let transcriber = GeminiTranscriber(
+            apiKey: apiKey,
+            cache: ResponseCache(directory: library.cacheURL.appending(path: "transcription", directoryHint: .isDirectory)),
+            languageCodes: languageHints
+        )
+        self.init(
+            library: library,
+            transcriber: transcriber,
+            extractor: ClaudeExtractor(executable: claude, model: claudeModel),
+            userName: userName,
+            timeouts: timeouts,
+            audioLimit: nil
+        )
+    }
+
+    init(
+        library: MeetingLibrary,
+        transcriber: any TranscriptionProvider,
+        extractor: any Extractor,
+        userName: @escaping @Sendable () -> String?,
+        timeouts: PipelineTimeouts,
+        audioLimit: Double?
+    ) {
+        self.library = library
+        self.transcriptStep = TranscriptStep(transcriber: transcriber, audioLimit: audioLimit)
+        self.summaryStep = SummaryStep(extractor: extractor, userName: userName)
+        self.timeouts = timeouts
+    }
+
+    public nonisolated var changes: AsyncStream<Void> { broadcaster.stream() }
+
+    public var health: Health {
+        do {
+            _ = try index()
+        } catch {
+            return .unavailable(reason: "Meeting storage can't be opened", fix: nil)
+        }
+        guard transcriptStep.transcriber.isReady else {
+            return .unavailable(reason: "Transcription needs a Gemini API key", fix: HealthFix(title: "Add a Gemini API key in Settings"))
+        }
+        guard summaryStep.extractor.isReady else {
+            return .degraded(reason: "Summaries need the claude command")
+        }
+        return .ok
+    }
+
+    public func newMeeting(_ draft: MeetingDraft) async throws -> Meeting {
+        let id = library.newID(start: draft.start)
+        let folder = library.folder(id)
+        let file = MeetingFile(
+            id: id, title: draft.title, start: draft.start, event: draft.event, people: draft.people,
+            languages: [], durationSeconds: nil, audioFolder: nil, recording: true, created: Date()
+        )
+        try folder.write(file)
+        try index().upsert(file, audioFolder: folder.audioFolder(for: file))
+        changed()
+        guard let meeting = try index().meeting(id) else { throw MeetingsError.meetingNotFound(id) }
+        return meeting
+    }
+
+    public func process(_ meeting: MeetingID) async {
+        guard !running.contains(meeting) else { return }
+        running.insert(meeting)
+        defer { running.remove(meeting) }
+        do {
+            let folder = library.folder(meeting)
+            guard var file = try folder.readMeeting() else { throw MeetingsError.meetingNotFound(meeting) }
+            if file.recording || file.durationSeconds == nil {
+                file.recording = false
+                file.durationSeconds = try? transcriptStep.layout(of: folder.audioFolder(for: file)).duration
+                try folder.write(file)
+            }
+            try index().upsert(file, audioFolder: folder.audioFolder(for: file))
+            let steps = try pendingSteps(folder)
+            let jobs = try index().jobs(meeting)
+            for step in steps {
+                let row = JobRow(meeting: meeting, step: step, status: .pending, attempts: attempts(step, in: jobs), lastError: nil)
+                try index().setJob(row)
+            }
+            changed()
+            for step in steps {
+                guard await run(step, of: meeting) else { break }
+            }
+        } catch {
+            let reason = MeetingsError.wrap(error).reason
+            MeetingsLog.logger.error("Processing \(meeting.rawValue, privacy: .public) stopped: \(reason, privacy: .public)")
+        }
+    }
+
+    public func retry(_ step: PipelineStep, of meeting: MeetingID) async {
+        let folder = library.folder(meeting)
+        let reset = step == .transcript ? PipelineStep.allCases : [step]
+        for target in reset {
+            folder.remove(target)
+            try? index().setJob(JobRow(meeting: meeting, step: target, status: .pending, attempts: 0, lastError: nil))
+        }
+        changed()
+        await process(meeting)
+    }
+
+    public func resumePending() async {
+        let due = (try? index().dueJobs(at: Date())) ?? []
+        for meeting in Set(due.map(\.meeting)).sorted(by: { $0.rawValue < $1.rawValue }) {
+            await process(meeting)
+        }
+    }
+
+    public func meetings() async throws -> [Meeting] {
+        try index().meetings()
+    }
+
+    public func meeting(_ id: MeetingID) async throws -> MeetingDetail {
+        guard let meeting = try index().meeting(id) else { throw MeetingsError.meetingNotFound(id) }
+        let folder = library.folder(id)
+        let summary = try folder.readSummary()
+        return MeetingDetail(
+            meeting: meeting,
+            summary: summary.map { MeetingSummary(points: $0.points) },
+            transcript: try folder.readTranscript()?.transcript,
+            suggestions: summary?.suggestions.map(\.suggestion) ?? []
+        )
+    }
+
+    public func setSuggestionState(_ state: SuggestionState, of suggestion: SuggestionID, in meeting: MeetingID) async throws {
+        let folder = library.folder(meeting)
+        guard var summary = try folder.readSummary(),
+              let position = summary.suggestions.firstIndex(where: { $0.id == suggestion }) else {
+            throw MeetingsError.suggestionNotFound(suggestion)
+        }
+        summary.suggestions[position].state = state
+        try folder.write(summary)
+        try index().replaceSuggestions(meeting, with: summary.suggestions)
+        changed()
+    }
+
+    public func search(_ text: String) async throws -> [MeetingSearchHit] {
+        guard let match = SearchQuery.match(text) else { return [] }
+        var meetings: [MeetingID: Meeting] = [:]
+        var hits: [MeetingSearchHit] = []
+        for (id, sentence) in try index().search(match, limit: 50) {
+            if meetings[id] == nil { meetings[id] = try index().meeting(id) }
+            guard let meeting = meetings[id] else { continue }
+            hits.append(MeetingSearchHit(meeting: meeting, sentence: sentence))
+        }
+        return hits
+    }
+
+    func changed() {
+        broadcaster.send(())
+    }
+
+    func record(_ report: StepReport, for meeting: MeetingID) {
+        reports[meeting, default: []].append(report)
+    }
+
+    func index() throws(MeetingsError) -> MeetingIndex {
+        if let openedIndex { return openedIndex }
+        let opened = try MeetingIndex(url: library.databaseURL)
+        openedIndex = opened
+        if try opened.isEmpty(), !library.folders().isEmpty {
+            try rebuild(opened)
+        }
+        return opened
+    }
+
+    private func pendingSteps(_ folder: MeetingFolder) throws(MeetingsError) -> [PipelineStep] {
+        var steps: [PipelineStep] = []
+        if !FileManager.default.fileExists(atPath: folder.transcriptURL.path) { steps.append(.transcript) }
+        if !FileManager.default.fileExists(atPath: folder.summaryURL.path) { steps.append(.summary) }
+        return steps
+    }
+
+    private func attempts(_ step: PipelineStep, in jobs: [JobRow]) -> Int {
+        jobs.first { $0.step == step }?.attempts ?? 0
+    }
+}

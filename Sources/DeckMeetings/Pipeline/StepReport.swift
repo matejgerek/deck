@@ -1,0 +1,23 @@
+import DeckCore
+import Foundation
+
+struct StepReport: Codable, Hashable, Sendable {
+    var step: PipelineStep
+    var seconds: Double = 0
+    var error: String?
+    var audioSeconds: Double?
+    var pieces: Int?
+    var cachedPieces: Int?
+    var usage: TranscriptionUsage?
+    var lines: Int?
+    var words: Int?
+    var speakers: Int?
+    var meIdentified: Bool?
+    var meScores: [Double]?
+    var languages: [String]?
+    var summaryPoints: Int?
+    var suggestions: Int?
+    var suggestionsForMe: Int?
+    var suggestionsWithDue: Int?
+    var namedSpeakers: Int?
+}
