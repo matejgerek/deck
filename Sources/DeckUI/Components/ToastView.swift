@@ -30,6 +30,7 @@ public struct ToastView: View {
                 .id(toast.id)
             }
         }
+        .padding(.bottom, Metrics.toastBottom)
         .animation(.easeOut(duration: Motion.toastFade), value: actions.toast)
     }
 
