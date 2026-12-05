@@ -77,6 +77,6 @@ enum HAL {
         let bytes = [24, 16, 8, 0].map { UInt8((value >> UInt32($0)) & 0xFF) }
         let printable = bytes.allSatisfy { (0x20...0x7E).contains($0) }
         guard printable else { return String(status) }
-        return "'" + String(decoding: bytes, as: UTF8.self) + "'"
+        return "'" + (String(bytes: bytes, encoding: .ascii) ?? "") + "'"
     }
 }

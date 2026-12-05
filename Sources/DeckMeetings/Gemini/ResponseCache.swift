@@ -4,8 +4,7 @@ struct ResponseCache: Sendable {
     let directory: URL
 
     func load(_ key: String) -> CachedResponse? {
-        let stored = try? JSONFiles.read(CachedResponse.self, from: url(key))
-        return stored ?? nil
+        return (try? JSONFiles.read(CachedResponse.self, from: url(key))).flatMap { $0 }
     }
 
     func save(_ response: CachedResponse, for key: String) {

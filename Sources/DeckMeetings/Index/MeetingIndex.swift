@@ -202,7 +202,7 @@ final class MeetingIndex: Sendable {
     }
 
     private static func json(_ values: [String]) -> String {
-        (try? JSONEncoder().encode(values)).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
+        (try? JSONEncoder().encode(values)).flatMap { String(bytes: $0, encoding: .utf8) } ?? "[]"
     }
 
     private static func decode(_ text: String) -> [String] {

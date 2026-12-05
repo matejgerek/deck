@@ -59,27 +59,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         overlay.onDeckLink = { [weak self] link in self?.open(link) }
         self.settingsWindow = settingsWindow
 
-        let openSettings: @MainActor () -> Void = { [weak self] in self?.open(.settings) }
-        ShellCommands.register(
-            in: registry,
-            focus: focus,
-            hide: { overlay.hide() },
-            openSettings: openSettings,
-            quit: { NSApp.terminate(nil) }
-        )
-        let menu = MainMenu(openSettings: openSettings)
-        menu.install()
-        self.menu = menu
+        installShell(registry: registry, focus: focus, overlay: overlay)
 
-        let hotKey = GlobalHotKey { overlay.toggle() }
-        self.hotKey = hotKey
-        Watch.changes(of: { settings.hotKey }) { key in
-            model.hotKeyProblem = Self.register(key, on: hotKey)
-        }
-        Watch.changes(of: { settings.appearance }) { appearance in
-            overlay.appearance = appearance.nsAppearance
-            settingsWindow.appearance = appearance.nsAppearance
-        }
+        watch(settings, model: model, overlay: overlay, settingsWindow: settingsWindow)
 
         LoginItem().applyDefaultOnce()
         hub.start()
@@ -96,6 +78,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let links = pendingLinks
         pendingLinks = []
         links.forEach(open)
+    }
+
+    private func installShell(registry: CommandRegistry, focus: FocusModel, overlay: OverlayController) {
+        let openSettings: @MainActor () -> Void = { [weak self] in self?.open(.settings) }
+        ShellCommands.register(
+            in: registry,
+            focus: focus,
+            hide: { overlay.hide() },
+            openSettings: openSettings,
+            quit: { NSApp.terminate(nil) }
+        )
+        let menu = MainMenu(openSettings: openSettings)
+        menu.install()
+        self.menu = menu
+    }
+
+    private func watch(
+        _ settings: AppSettings,
+        model: SettingsModel,
+        overlay: OverlayController,
+        settingsWindow: SettingsWindowController
+    ) {
+        let hotKey = GlobalHotKey { overlay.toggle() }
+        self.hotKey = hotKey
+        Watch.changes(of: { settings.hotKey }, perform: { key in
+            model.hotKeyProblem = Self.register(key, on: hotKey)
+        })
+        Watch.changes(of: { settings.appearance }, perform: { appearance in
+            overlay.appearance = appearance.nsAppearance
+            settingsWindow.appearance = appearance.nsAppearance
+        })
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {

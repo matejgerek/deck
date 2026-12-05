@@ -97,7 +97,11 @@ public final class PaletteStore {
     }
 
     public func toggle() {
-        isOpen ? close() : open()
+        if isOpen {
+            close()
+        } else {
+            open()
+        }
     }
 
     public func move(by offset: Int) {

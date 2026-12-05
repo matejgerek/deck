@@ -19,6 +19,15 @@ opt_in_rules:
   - private_action
   - toggle_bool
 
+disabled_rules:
+  - trailing_comma
+
+function_parameter_count:
+  warning: 7
+  error: 8
+cyclomatic_complexity:
+  ignores_case_statements: true
+
 force_cast: error
 force_try: error
 force_unwrapping: error

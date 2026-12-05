@@ -28,7 +28,11 @@ final class OverlayController {
     }
 
     func toggle() {
-        panel.isVisible ? hide() : show()
+        if panel.isVisible {
+            hide()
+        } else {
+            show()
+        }
     }
 
     func show() {

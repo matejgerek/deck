@@ -165,6 +165,11 @@ public final class MeetingsCommandSet {
                 },
                 perform: { [weak self] in self?.activateSelection() }
             ),
+        ] + suggestionCommands()
+    }
+
+    private func suggestionCommands() -> [Command] {
+        [
             Command(
                 id: CommandID("meetings.add"),
                 title: "Add suggested to-do to Things",

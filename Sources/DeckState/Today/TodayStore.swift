@@ -49,7 +49,11 @@ public final class TodayStore {
         case let .content(snapshot): .content(build(snapshot))
         case let .degraded(snapshot, reason): .degraded(build(snapshot), reason: reason)
         case let .empty(reason):
-            created.contains { !$0.isUndone } ? .content(build(TodaySnapshot(day: Day(now()), todos: []))) : .empty(reason: reason)
+            if created.contains(where: { !$0.isUndone }) {
+                .content(build(TodaySnapshot(day: Day(now()), todos: [])))
+            } else {
+                .empty(reason: reason)
+            }
         case let .unavailable(reason, fix): .unavailable(reason: reason, fix: fix)
         }
     }

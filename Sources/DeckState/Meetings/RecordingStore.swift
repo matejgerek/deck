@@ -159,7 +159,11 @@ public final class RecordingStore {
     }
 
     public func toggle() {
-        isRecording ? stop() : record()
+        if isRecording {
+            stop()
+        } else {
+            record()
+        }
     }
 
     public func stop() {

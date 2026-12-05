@@ -71,8 +71,8 @@ final class MicActivityMonitor: @unchecked Sendable {
         var active = false
         for id in processes {
             if processListeners[id] == nil {
-                processListeners[id] = HALListener(object: id, selector: kAudioProcessPropertyIsRunningInput, queue: queue) {
-                    [weak self] in self?.scheduleRefresh()
+                processListeners[id] = HALListener(object: id, selector: kAudioProcessPropertyIsRunningInput, queue: queue) { [weak self] in
+                    self?.scheduleRefresh()
                 }
             }
             let pid = HAL.get(id, kAudioProcessPropertyPID, default: pid_t(-1))

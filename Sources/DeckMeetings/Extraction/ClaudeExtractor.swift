@@ -30,7 +30,7 @@ struct ClaudeExtractor: Extractor {
             directory: FileManager.default.temporaryDirectory
         )
         guard result.status == 0 else {
-            let detail = String(decoding: result.error.prefix(300), as: UTF8.self)
+            let detail = String(bytes: result.error.prefix(300), encoding: .utf8) ?? ""
             throw .extractorFailed("claude exited with \(result.status): \(detail)")
         }
         return try Self.decode(result.output)

@@ -66,7 +66,7 @@ struct GeminiTranscriber: TranscriptionProvider {
             audioSeconds: piece.duration,
             requestSeconds: elapsed,
             created: Date(),
-            body: String(decoding: body, as: UTF8.self)
+            body: String(bytes: body, encoding: .utf8) ?? ""
         ), for: piece.key)
         await ledger?.record(SpendEntry(
             date: Date(),

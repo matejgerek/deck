@@ -68,7 +68,7 @@ struct TranscriptStep: Sendable {
                 result = try await transcriber.transcribe(piece, audio: url)
             }
             pieces.append(StitchedPiece(start: range.start, end: range.end, turns: result.turns))
-            usage = usage + result.usage
+            usage += result.usage
         }
         report.usage = usage
         report.cachedPieces = cachedPieces

@@ -38,7 +38,7 @@ actor SpendLedger {
     }
 
     private func book() -> SpendBook {
-        let stored = try? JSONFiles.read(SpendBook.self, from: url)
-        return (stored ?? nil) ?? SpendBook(capUSD: capUSD, totalUSD: 0, entries: [])
+        let stored = (try? JSONFiles.read(SpendBook.self, from: url)).flatMap { $0 }
+        return stored ?? SpendBook(capUSD: capUSD, totalUSD: 0, entries: [])
     }
 }

@@ -10,6 +10,10 @@ struct TranscriptionUsage: Codable, Hashable, Sendable {
 
     static let zero = TranscriptionUsage(audioSeconds: 0, inputTokens: 0, outputTokens: 0, costUSD: 0, requestSeconds: 0, cached: false)
 
+    static func += (lhs: inout TranscriptionUsage, rhs: TranscriptionUsage) {
+        lhs = lhs + rhs
+    }
+
     static func + (lhs: TranscriptionUsage, rhs: TranscriptionUsage) -> TranscriptionUsage {
         TranscriptionUsage(
             audioSeconds: lhs.audioSeconds + rhs.audioSeconds,

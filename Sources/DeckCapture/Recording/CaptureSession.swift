@@ -148,11 +148,11 @@ final class CaptureSession: @unchecked Sendable {
     }
 
     private func installListeners() {
-        let input = HALListener(object: HAL.system, selector: kAudioHardwarePropertyDefaultInputDevice, queue: queue) {
-            [weak self] in self?.scheduleInputRebuild()
+        let input = HALListener(object: HAL.system, selector: kAudioHardwarePropertyDefaultInputDevice, queue: queue) { [weak self] in
+            self?.scheduleInputRebuild()
         }
-        let output = HALListener(object: HAL.system, selector: kAudioHardwarePropertyDefaultOutputDevice, queue: queue) {
-            [weak self] in self?.scheduleOutputRebuild()
+        let output = HALListener(object: HAL.system, selector: kAudioHardwarePropertyDefaultOutputDevice, queue: queue) { [weak self] in
+            self?.scheduleOutputRebuild()
         }
         listeners = [input, output].compactMap { $0 }
     }

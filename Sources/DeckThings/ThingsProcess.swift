@@ -26,8 +26,8 @@ enum ThingsProcess {
         watchdog.cancel()
         return ThingsProcessResult(
             status: process.terminationStatus,
-            output: String(decoding: outputData, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines),
-            errorOutput: String(decoding: errorData, as: UTF8.self),
+            output: (String(bytes: outputData, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
+            errorOutput: String(bytes: errorData, encoding: .utf8) ?? "",
             timedOut: process.terminationReason == .uncaughtSignal
         )
     }

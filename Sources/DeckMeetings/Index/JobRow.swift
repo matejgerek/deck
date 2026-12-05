@@ -7,5 +7,5 @@ struct JobRow: Hashable, Sendable {
     var status: JobStatus
     var attempts: Int
     var lastError: String?
-    var nextRetry: Date? = nil
+    var nextRetry: Date?
 }

@@ -64,7 +64,7 @@ public enum PipelineProbe {
         }
         report.steps = await pipeline.reports[id] ?? []
         let transcript = report.steps.first { $0.step == .transcript }
-        report.audioSeconds = transcript?.audioSeconds ?? (try? meetingFolder.readTranscript()?.audioSeconds) ?? nil
+        report.audioSeconds = transcript?.audioSeconds ?? (try? meetingFolder.readTranscript())?.flatMap { $0 }?.audioSeconds
         report.transcriptSeconds = transcript?.seconds
         report.summarySeconds = report.steps.first { $0.step == .summary }?.seconds
         if let usage = transcript?.usage, let audio = transcript?.audioSeconds, audio > 0 {
