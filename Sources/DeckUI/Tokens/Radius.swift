@@ -1,0 +1,9 @@
+import CoreGraphics
+
+public enum Radius {
+    public static let card: CGFloat = 16
+    public static let row: CGFloat = card * 0.62
+    public static let button: CGFloat = card * 0.56
+    public static let keycap: CGFloat = card * 0.35
+    public static let bar: CGFloat = 2
+}
