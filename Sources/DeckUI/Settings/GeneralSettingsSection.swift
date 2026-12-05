@@ -1,0 +1,48 @@
+import DeckState
+import SwiftUI
+
+struct GeneralSettingsSection: View {
+    var model: SettingsModel
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Section("General") {
+            Picker("Show and hide Deck", selection: Bindable(model.settings).hotKey) {
+                ForEach(presets) { Text($0.label).tag($0) }
+            }
+            if let problem = model.hotKeyProblem {
+                Text(problem).foregroundStyle(.secondary)
+            }
+            Picker("Appearance", selection: Bindable(model.settings).appearance) {
+                ForEach(Appearance.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            Toggle("Open Deck when you log in", isOn: launchAtLogin)
+            if model.loginItem == .needsApproval {
+                HStack {
+                    Text("Allow Deck in Login Items to finish").foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Open Login Items") {
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension") {
+                            openURL(url)
+                        }
+                    }
+                }
+            }
+            if let problem = model.loginItemProblem {
+                Text(problem).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var presets: [HotKey] {
+        HotKey.presets.contains(model.settings.hotKey) ? HotKey.presets : HotKey.presets + [model.settings.hotKey]
+    }
+
+    private var launchAtLogin: Binding<Bool> {
+        Binding(
+            get: { model.loginItem != .disabled },
+            set: { model.setLaunchAtLogin($0) }
+        )
+    }
+}

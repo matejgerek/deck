@@ -1,14 +1,26 @@
 import DeckState
 import SwiftUI
 
-public struct OverlayView: View {
+public struct OverlayView<Left: View, Centre: View, Right: View, Floating: View>: View {
     @Environment(\.colorScheme) private var scheme
-    private let today: TodayStore
-    private let schedule: ScheduleStore
+    private let registry: CommandRegistry
+    private let left: Left
+    private let centre: Centre
+    private let right: Right
+    private let floating: Floating
 
-    public init(today: TodayStore, schedule: ScheduleStore) {
-        self.today = today
-        self.schedule = schedule
+    public init(
+        registry: CommandRegistry,
+        @ViewBuilder left: () -> Left,
+        @ViewBuilder centre: () -> Centre,
+        @ViewBuilder right: () -> Right,
+        @ViewBuilder floating: () -> Floating
+    ) {
+        self.registry = registry
+        self.left = left()
+        self.centre = centre()
+        self.right = right()
+        self.floating = floating()
     }
 
     public var body: some View {
@@ -16,25 +28,27 @@ public struct OverlayView: View {
         ZStack(alignment: .top) {
             Rectangle().fill(.ultraThinMaterial).overlay(palette.scrim).ignoresSafeArea()
             HStack(alignment: .top, spacing: Spacing.columnGap) {
-                Color.clear.frame(width: Metrics.leftColumn)
-                TodayCard(store: today)
-                    .frame(width: Metrics.centreColumn, alignment: .top)
-                ScheduleCard(store: schedule)
-                    .frame(width: Metrics.rightColumn, alignment: .top)
+                left.frame(width: Metrics.leftColumn, alignment: .top).frame(maxHeight: .infinity, alignment: .top)
+                centre.frame(width: Metrics.centreColumn, alignment: .top).frame(maxHeight: .infinity, alignment: .top)
+                right.frame(width: Metrics.rightColumn, alignment: .top).frame(maxHeight: .infinity, alignment: .top)
             }
-            .fixedSize(horizontal: false, vertical: false)
             .padding(.top, Metrics.overlayTop)
             .padding(.bottom, Metrics.overlayBottom)
-            VStack {
-                Spacer()
-                HStack(spacing: Spacing.s) {
-                    Keycap("esc")
-                    Text("Hide Deck")
-                }
-                .font(TypeScale.caption)
-                .foregroundStyle(palette.hintText)
-                .padding(.bottom, Spacing.gap)
-            }
+            HintBar(registry: registry)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, Metrics.hintBottom)
+            floating
         }
+    }
+}
+
+extension OverlayView where Floating == EmptyView {
+    public init(
+        registry: CommandRegistry,
+        @ViewBuilder left: () -> Left,
+        @ViewBuilder centre: () -> Centre,
+        @ViewBuilder right: () -> Right
+    ) {
+        self.init(registry: registry, left: left, centre: centre, right: right, floating: { EmptyView() })
     }
 }

@@ -1,12 +1,15 @@
 import AppKit
-import Carbon.HIToolbox
 import DeckState
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let options: LaunchOptions
     private var overlay: OverlayController?
+    private var settingsWindow: SettingsWindowController?
     private var hotKey: GlobalHotKey?
+    private var menu: MainMenu?
+    private let hub = HubStatus()
+    private var pendingLinks: [DeepLink] = []
 
     init(options: LaunchOptions) {
         self.options = options
@@ -14,26 +17,100 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let composition = Composition.make(options: options)
+        let settings = AppSettings()
+        let focus = FocusModel()
+        let registry = CommandRegistry(focus: focus)
         let today = TodayStore(provider: composition.todos)
         let schedule = ScheduleStore(provider: composition.calendar, now: composition.now)
-        let overlay = OverlayController(today: today, schedule: schedule)
+
+        let overlay = OverlayController(
+            focus: focus,
+            registry: registry,
+            content: OverlayContent.make(registry: registry, today: today, schedule: schedule)
+        )
+        let model = SettingsModel(
+            settings: settings,
+            calendar: composition.calendar,
+            secrets: Keychain(),
+            loginItem: LoginItem(),
+            permissions: { await PermissionReader.current() }
+        )
+        let hub = hub
+        let settingsWindow = SettingsWindowController(model: model) { hub.report() }
         self.overlay = overlay
+        self.settingsWindow = settingsWindow
+
+        let openSettings: @MainActor () -> Void = { [weak self] in self?.open(.settings) }
+        ShellCommands.register(
+            in: registry,
+            focus: focus,
+            hide: { overlay.hide() },
+            openSettings: openSettings,
+            quit: { NSApp.terminate(nil) }
+        )
+        let menu = MainMenu(openSettings: openSettings)
+        menu.install()
+        self.menu = menu
 
         let hotKey = GlobalHotKey { overlay.toggle() }
-        if hotKey.register(keyCode: UInt32(kVK_ANSI_O), modifiers: UInt32(cmdKey | shiftKey)) {
-            AppLog.app.notice("Hotkey registered: cmd+shift+O")
-        } else {
-            AppLog.app.error("Hotkey cmd+shift+O could not be registered")
-        }
         self.hotKey = hotKey
+        Watch.changes(of: { settings.hotKey }) { key in
+            model.hotKeyProblem = Self.register(key, on: hotKey)
+        }
+        Watch.changes(of: { settings.appearance }) { appearance in
+            overlay.appearance = appearance.nsAppearance
+            settingsWindow.appearance = appearance.nsAppearance
+        }
 
+        hub.start()
         Task {
             await composition.prepare()
+            hub.report()
             today.start()
             schedule.start()
         }
         if options.fixtures != nil, BuildFlavor.isDevelopment {
             overlay.show()
         }
+        let links = pendingLinks
+        pendingLinks = []
+        links.forEach(open)
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            guard let link = DeepLink(url: url) else {
+                AppLog.app.error("Unknown link \(url.absoluteString, privacy: .public)")
+                continue
+            }
+            if overlay == nil {
+                pendingLinks.append(link)
+            } else {
+                open(link)
+            }
+        }
+    }
+
+    private func open(_ link: DeepLink) {
+        switch link {
+        case .show:
+            overlay?.show()
+        case .settings:
+            overlay?.hide()
+            settingsWindow?.show()
+        }
+    }
+
+    private static func register(_ key: HotKey, on hotKey: GlobalHotKey) -> String? {
+        let previous = hotKey.current
+        if hotKey.register(key) {
+            AppLog.app.notice("Hotkey registered: \(key.label, privacy: .public)")
+            return nil
+        }
+        AppLog.app.error("Hotkey \(key.label, privacy: .public) could not be registered")
+        if let previous, previous != key, hotKey.register(previous) {
+            return "\(key.label) is taken by another app or macOS. \(previous.label) still works."
+        }
+        return "\(key.label) is taken by another app or macOS. Pick another shortcut."
     }
 }

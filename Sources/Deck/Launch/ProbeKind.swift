@@ -5,4 +5,5 @@ enum ProbeKind: String {
     case calendar
     case capture
     case pipeline
+    case shell
 }
