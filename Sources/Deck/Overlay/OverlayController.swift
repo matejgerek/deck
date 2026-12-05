@@ -6,6 +6,7 @@ import SwiftUI
 final class OverlayController {
     private let panel = OverlayPanel()
     private let focus: FocusModel
+    private var previousApp: NSRunningApplication?
     var onDeckLink: (DeepLink) -> Void = { _ in }
     var onShow: () -> Void = {}
     var isVisible: Bool { panel.isVisible }
@@ -37,6 +38,9 @@ final class OverlayController {
     }
 
     func show() {
+        if !panel.isVisible {
+            previousApp = Self.frontmostOtherApp()
+        }
         if NSApp.isHidden {
             NSApp.unhideWithoutActivation()
         }
@@ -47,18 +51,29 @@ final class OverlayController {
         }
         focus.summon()
         panel.makeFirstResponder(panel.contentView)
+        NSApp.activate()
         panel.orderFrontRegardless()
         panel.makeKey()
         onShow()
     }
 
-    func hide() {
+    func hide(restoringFocus: Bool = true) {
         guard panel.isVisible else { return }
         panel.orderOut(nil)
         focus.dismiss()
-        if NSApp.isActive, !NSApp.windows.contains(where: { $0 !== panel && $0.isVisible && $0.canBecomeKey }) {
+        let previous = previousApp
+        previousApp = nil
+        guard restoringFocus, NSApp.isActive else { return }
+        if !NSApp.windows.contains(where: { $0 !== panel && $0.isVisible && $0.canBecomeKey }) {
             NSApp.hide(nil)
+        } else if let previous, !previous.isTerminated {
+            previous.activate(from: .current)
         }
+    }
+
+    private static func frontmostOtherApp() -> NSRunningApplication? {
+        guard let app = NSWorkspace.shared.frontmostApplication, app != .current else { return nil }
+        return app
     }
 
     private func open(_ url: URL) {
