@@ -45,6 +45,10 @@ public enum CalendarProbe {
             return "\(events.count) events"
         }
         report.todayEvents = CalendarProbeToday(events)
+        let week = DateInterval(start: start, end: calendar.date(byAdding: .day, value: 7, to: start) ?? start)
+        if let upcoming = try? await provider.events(in: week) {
+            report.nextSevenDays = CalendarProbeToday(upcoming, listed: false)
+        }
     }
 
     private static func output(_ report: CalendarProbeReport) {

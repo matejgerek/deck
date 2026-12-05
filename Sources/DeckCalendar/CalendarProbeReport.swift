@@ -9,6 +9,7 @@ struct CalendarProbeReport: Encodable {
     var calendars: CalendarProbeCalendars?
     var today: CalendarProbeStep?
     var todayEvents: CalendarProbeToday?
+    var nextSevenDays: CalendarProbeToday?
     var write: CalendarProbeWriteReport?
     var error: String?
 }
