@@ -3,7 +3,7 @@ import Foundation
 
 extension TodayStore {
     public func register(in registry: CommandRegistry) {
-        registry.register(boardCommands + editorCommands + deferCommands)
+        registry.register(boardCommands + editorCommands + deferCommands + detailCommands + detailEditorCommands + deadlineCommands)
     }
 
     private var boardCommands: [Command] {
@@ -27,8 +27,8 @@ extension TodayStore {
             command("today.complete.x", "Complete or reopen", .character("x"), when: hasSelection, complete),
             command(TodayStore.deferCommand.rawValue, "Defer", .character("d"), hints: true, when: hasSelection, postpone),
             command("today.evening", "This Evening", .character("e"), hints: true, when: hasSelection, evening),
-            command("today.edit", "Edit", .enter, hints: true, when: hasSelection) { [weak self] in self?.beginEditingTitle() },
-            command("today.open", "Open in Things", .character("o"), when: hasSelection, open),
+            command("today.detail", "Open", .enter, hints: true, when: hasSelection) { [weak self] in self?.openDetail() },
+            command("today.open", "Open in app", .character("o"), when: hasSelection, open),
             command("today.next", "Schedule", .tab, hints: true) { [weak self] in self?.focus.area = .schedule },
             command("today.previous", "From meetings", .tab, modifiers: .shift) { [weak self] in self?.focus.area = .meetings },
             command("today.right", "Schedule", .right) { [weak self] in self?.focus.area = .schedule },
@@ -58,14 +58,29 @@ extension TodayStore {
                 shortcut: KeyShortcut(.enter),
                 layer: .todoEditor,
                 showsInHints: true,
+                liveHintTitle: { [weak self] in
+                    if case .checklistItem? = self?.editing { return "Add another" }
+                    return "Save"
+                },
+                isAvailable: { [weak self] in
+                    if case .notes? = self?.editing { return false }
+                    return true
+                },
                 perform: { [weak self] in self?.commitEdit() }
             ),
             Command(
                 id: CommandID("today.editor.cancel"),
-                title: "Cancel",
+                title: "Done",
                 shortcut: KeyShortcut(.escape),
                 layer: .todoEditor,
                 showsInHints: true,
+                liveHintTitle: { [weak self] in
+                    switch self?.editing {
+                    case .newTodo?: "Cancel"
+                    case .checklistItem?: "Done"
+                    default: "Save and stop editing"
+                    }
+                },
                 perform: { [weak self] in self?.cancelEdit() }
             ),
         ]

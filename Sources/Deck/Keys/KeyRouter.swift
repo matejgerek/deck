@@ -10,16 +10,17 @@ struct KeyRouter {
     func route(_ event: NSEvent, in window: NSWindow) -> Bool {
         guard let shortcut = KeyShortcut(event: event)?.normalized else { return false }
         if let editor = window.firstResponder as? NSTextView, editor.isEditable {
-            return routeWhileEditing(shortcut)
+            return routeWhileEditing(shortcut, multiline: !editor.isFieldEditor)
         }
         return registry.handle(shortcut) || backOut(shortcut)
     }
 
-    private func routeWhileEditing(_ shortcut: KeyShortcut) -> Bool {
+    private func routeWhileEditing(_ shortcut: KeyShortcut, multiline: Bool) -> Bool {
         if let action = Self.editAction(shortcut) {
             return NSApp.sendAction(action, to: nil, from: nil)
         }
-        let reachesCommands = [.escape, .enter, .up, .down, .tab].contains(shortcut.key)
+        let plainKeys: [Key] = multiline ? [.escape] : [.escape, .enter, .up, .down, .tab]
+        let reachesCommands = plainKeys.contains(shortcut.key)
             || !shortcut.modifiers.isDisjoint(with: [.command, .control])
         guard reachesCommands else { return false }
         return registry.handle(shortcut) || backOut(shortcut)

@@ -47,6 +47,7 @@ struct ThingsExpectation: Sendable {
         if let tags = edit.tags, Set(state.tags.map { $0.lowercased() }) != Set(tags.map { $0.lowercased() }) {
             return false
         }
+        if let items = edit.appendChecklist, Array(state.checklist.suffix(items.count)) != items { return false }
         switch edit.deadline {
         case nil: return true
         case .clear: return state.deadline == nil

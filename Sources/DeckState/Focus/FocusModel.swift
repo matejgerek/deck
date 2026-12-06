@@ -25,6 +25,11 @@ public final class FocusModel {
         return true
     }
 
+    public func remove(_ layer: FocusLayer) {
+        guard layer != .board else { return }
+        layers.removeAll { $0 == layer }
+    }
+
     public func reset() {
         layers = [.board]
         area = .today

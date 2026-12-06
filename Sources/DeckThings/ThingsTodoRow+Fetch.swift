@@ -25,7 +25,11 @@ extension ThingsTodoRow: FetchableRecord {
             projectPosition: projectExists ? row["projectPosition"] ?? 0 : nil,
             projectIsOpen: !projectExists || ((row["projectStatus"] as Int?) == 0 && (row["projectTrashed"] as Int?) == 0),
             areaTitle: row["areaTitle"],
-            areaPosition: row["areaPosition"]
+            areaPosition: row["areaPosition"],
+            created: (row["creationDate"] as Double?).map(Date.init(timeIntervalSince1970:)),
+            modified: (row["userModificationDate"] as Double?).map(Date.init(timeIntervalSince1970:)),
+            repeats: (row["repeats"] as Int?) == 1,
+            headingTitle: row["headingTitle"]
         )
     }
 }

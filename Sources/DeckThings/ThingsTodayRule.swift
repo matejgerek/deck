@@ -56,7 +56,12 @@ struct ThingsTodayRule: Sendable {
             reminder: reminder(row),
             checklist: row.checklistTotal > 0
                 ? ChecklistProgress(done: row.checklistTotal - row.checklistOpen, total: row.checklistTotal)
-                : nil
+                : nil,
+            checklistItems: row.checklistItems,
+            heading: row.headingTitle,
+            repeats: row.repeats,
+            created: row.created,
+            modified: row.modified
         )
     }
 

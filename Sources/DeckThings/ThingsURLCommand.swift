@@ -46,6 +46,7 @@ struct ThingsURLCommand: Sendable {
         if let title = edit.title { parameters.append(("title", title)) }
         if let notes = edit.notes { parameters.append(("notes", notes)) }
         if let tags = edit.tags { parameters.append(("tags", tags.joined(separator: ","))) }
+        if let items = edit.appendChecklist { parameters.append(("append-checklist-items", items.joined(separator: "\n"))) }
         switch edit.deadline {
         case nil: break
         case .clear: parameters.append(("deadline", ""))

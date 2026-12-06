@@ -8,7 +8,12 @@ public final class TodayStore {
     public private(set) var state: CardState<TodaySnapshot> = .empty(reason: "Nothing in Today")
     public internal(set) var editing: TodoEditing?
     public internal(set) var deferMenu: DeferMenu?
+    public internal(set) var detail: TodoDetail?
+    public internal(set) var deadlineMenu: DeadlineMenu?
+    public internal(set) var unsavedNotes: [TodoID: String] = [:]
+    public internal(set) var notesBase: String?
     public var editText = ""
+    @ObservationIgnored public var meetingOpener: (@MainActor (MeetingID) -> Void)?
     var selectedID: TodoID?
     var overrides: [TodoID: TodoOverride] = [:]
     var created: [LocalTodo] = []
@@ -93,6 +98,7 @@ public final class TodayStore {
         )
         if case let .success(snapshot) = result {
             reconcile(with: snapshot)
+            closeDetailIfGone()
         }
     }
 

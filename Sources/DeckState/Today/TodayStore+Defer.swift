@@ -27,6 +27,7 @@ extension TodayStore {
         guard let menu = deferMenu, menu.options.indices.contains(index) else { return }
         closeDeferMenu()
         deferTodo(menu.todo, to: menu.options[index], today: menu.today)
+        closeDetailIfGone()
     }
 
     public func confirmDefer() {

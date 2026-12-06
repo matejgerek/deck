@@ -41,7 +41,9 @@ struct ThingsAppleScript: Sendable {
         case let .schedule(when, reminder):
             guard reminder == nil || when == .someday else { return nil }
             return schedule(when, of: id, today: today)
-        case let .edit(edit): return self.edit(edit, of: id)
+        case let .edit(edit):
+            guard edit.appendChecklist == nil else { return nil }
+            return self.edit(edit, of: id)
         }
     }
 

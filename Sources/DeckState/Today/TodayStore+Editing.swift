@@ -8,23 +8,45 @@ extension TodayStore {
             actions.say("Still adding it")
             return
         }
-        editText = item.todo.title
-        editing = .title(item.id)
-        focus.area = .today
-        focus.push(.todoEditor)
+        beginEditing(.title(item.id), text: item.todo.title)
     }
 
     public func beginNewTodo() {
-        guard editing == nil else { return }
-        editText = ""
-        editing = .newTodo
+        guard editing == nil, detail == nil else { return }
+        beginEditing(.newTodo, text: "")
+    }
+
+    func beginEditing(_ kind: TodoEditing, text: String) {
+        editText = text
+        editing = kind
         focus.area = .today
         focus.push(.todoEditor)
     }
 
     public func commitEdit() {
         guard let editing else { return }
-        let text = editText.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch editing {
+        case let .checklistItem(id):
+            let text = editText.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else {
+                endEditing()
+                return
+            }
+            editText = ""
+            perform(.appendChecklist([text]), on: id)
+        default:
+            finishEdit()
+        }
+    }
+
+    public func finishEdit() {
+        guard let editing else { return }
+        let raw = editText
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if case let .notes(id) = editing {
+            saveNotes(raw, of: id)
+            return
+        }
         endEditing()
         switch editing {
         case let .title(id):
@@ -33,20 +55,60 @@ extension TodayStore {
         case .newTodo:
             guard !text.isEmpty else { return }
             create(TodayStore.draft(from: text))
+        case let .tags(id):
+            let tags = TodayStore.tags(from: text)
+            guard let current = currentList?.item(id)?.todo.tags, current != tags else { return }
+            perform(.tags(tags), on: id)
+        case let .checklistItem(id):
+            guard !text.isEmpty else { return }
+            perform(.appendChecklist([text]), on: id)
+        case .notes:
+            break
         }
     }
 
     public func cancelEdit() {
-        guard editing != nil else { return }
-        endEditing()
+        guard let editing else { return }
+        if editing == .newTodo {
+            endEditing()
+        } else {
+            finishEdit()
+        }
     }
 
-    private func endEditing() {
+    private func saveNotes(_ text: String, of id: TodoID) {
+        guard let todo = currentList?.item(id)?.todo else {
+            endEditing()
+            return
+        }
+        let reference = MeetingReference.split(notesBase ?? todo.notes).reference
+        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let notes = reference?.joined(to: body) ?? body
+        guard notes.count <= TodayStore.notesLimit else {
+            actions.say("Notes can be up to 10,000 characters")
+            return
+        }
+        endEditing()
+        guard notes != todo.notes.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+        perform(.notes(notes), on: id)
+    }
+
+    public func useTheirNotes() {
+        guard case let .notes(id)? = editing, let todo = currentList?.item(id)?.todo else { return }
+        editText = MeetingReference.split(todo.notes).notes
+        notesBase = todo.notes
+    }
+
+    public var notesChangedElsewhere: Bool {
+        guard case let .notes(id)? = editing, let base = notesBase, let todo = currentList?.item(id)?.todo else { return false }
+        return todo.notes != base
+    }
+
+    func endEditing() {
         editing = nil
         editText = ""
-        if focus.layer == .todoEditor {
-            focus.backOut()
-        }
+        notesBase = nil
+        focus.remove(.todoEditor)
     }
 
     func create(_ draft: TodoDraft) {
@@ -119,10 +181,20 @@ extension TodayStore {
         }
     }
 
+    public static let notesLimit = 10_000
+
     static func draft(from text: String) -> TodoDraft {
         let words = text.split(separator: " ", omittingEmptySubsequences: true)
         let tags = words.filter { $0.hasPrefix("#") && $0.count > 1 }.map { String($0.dropFirst()) }
         let title = words.filter { !($0.hasPrefix("#") && $0.count > 1) }.joined(separator: " ")
         return TodoDraft(title: title.isEmpty ? text : title, when: .today, tags: tags)
+    }
+
+    static func tags(from text: String) -> [String] {
+        var seen = Set<String>()
+        return text.split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .map { $0.hasPrefix("#") ? String($0.dropFirst()) : $0 }
+            .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
     }
 }

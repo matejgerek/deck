@@ -24,12 +24,13 @@ struct TodoRow: View {
                         .foregroundStyle(item.isDone ? palette.text3 : isSelected ? palette.selectionText : palette.text)
                 }
                 if !item.isDone || item.isLingering {
-                    TodoMeta(item: item, today: today, blockedAt: blockedAt)
+                    TodoMeta(item: item, today: today, blockedAt: blockedAt, isUnsaved: store.unsavedNotes[item.id] != nil)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .onTapGesture { store.select(item.id) }
+            .simultaneousGesture(TapGesture(count: 2).onEnded { store.openDetail(item.id) })
         }
     }
 

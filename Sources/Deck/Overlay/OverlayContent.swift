@@ -21,6 +21,7 @@ enum OverlayContent {
         } floating: {
             ZStack {
                 DeferMenuView(store: board.today)
+                DeadlineMenuView(store: board.today)
                 TimeBlockMenuView(store: board.blocks)
                 EventEditor(store: board.schedule)
                 MeetingPanel(store: meetings.panel, now: now)

@@ -110,7 +110,16 @@ public final class TimeBlockStore {
             confirm: { [weak self] in self?.confirm() },
             cancel: { [weak self] in self?.cancel() }
         ).commands
+        let detailBlock = Command(
+            id: CommandID("today.detail.block"),
+            title: "Time-block",
+            shortcut: KeyShortcut(.character("b")),
+            layer: .todoDetail,
+            isAvailable: { [weak self] in self?.today.detail != nil },
+            perform: { [weak self] in self?.begin() }
+        )
         registry.register([block], after: TodayStore.deferCommand)
+        registry.register([detailBlock])
         registry.register(menuCommands)
     }
 

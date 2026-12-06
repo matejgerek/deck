@@ -32,6 +32,9 @@ enum OverlaySnapshot {
             if case let .inMeeting(entry, _, _)? = board.schedule.nowStatus { meetings.recording.prompt(for: entry.event) }
         default: break
         }
+        if let keys = ProcessInfo.processInfo.environment["DECK_SNAPSHOT_KEYS"] {
+            await SnapshotKeys.play(keys, registry: registry, today: board.today)
+        }
         let size = NSSize(width: 1440, height: 900)
         let isLight = ProcessInfo.processInfo.environment["DECK_APPEARANCE"] == "light"
         let desk = isLight

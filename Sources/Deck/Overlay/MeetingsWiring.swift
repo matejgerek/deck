@@ -36,6 +36,8 @@ struct MeetingsWiring {
         )
         meetings = MeetingsStore(pipeline: pipeline, focus: focus, addTodo: addTodo, now: now)
         panel = MeetingPanelStore(meetings: meetings, pipeline: pipeline, focus: focus, actions: board.actions)
+        let panel = panel
+        today.meetingOpener = { panel.open($0) }
         palette = PaletteStore(
             registry: registry,
             focus: focus,

@@ -21,6 +21,14 @@ extension TodayStore {
         perform(item.todo.isEvening ? .today : .evening, on: id)
     }
 
+    public func openMeeting(_ reference: MeetingReference) {
+        guard let meetingOpener else {
+            actions.say("Meetings aren't available here")
+            return
+        }
+        meetingOpener(reference.id)
+    }
+
     public func openInThings(_ id: TodoID) {
         guard !isAwaitingCreation(id), var components = URLComponents(string: "things:///show") else { return }
         components.queryItems = [URLQueryItem(name: "id", value: id.rawValue)]
@@ -50,6 +58,8 @@ extension TodayStore {
         }
         if isUndo {
             actions.say("Undone")
+        } else if !change.isUndoable {
+            actions.say(change.doneText)
         } else {
             actions.done(change.doneText) { [weak self] in self?.undo(change, on: id, original: original) }
         }
@@ -81,11 +91,13 @@ extension TodayStore {
             guard let self else { return }
             do {
                 try await Deadline.run(within: self.timeout) { try await provider.apply(mutation, to: id) }
+                if case .notes = change { self.unsavedNotes[id] = nil }
                 self.overrides[id]?.sentAt = self.now()
                 await self.refresh()
             } catch {
                 StateLog.state.error("A to-do change failed: \(String(describing: error), privacy: .public)")
                 self.keepPosition(of: id) { self.overrides[id] = nil }
+                if case let .notes(notes) = change { self.unsavedNotes[id] = notes }
                 self.actions.failed(change.failureText) { [weak self] in self?.perform(change, on: id) }
             }
         }

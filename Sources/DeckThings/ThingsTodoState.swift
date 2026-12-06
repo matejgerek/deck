@@ -14,6 +14,7 @@ struct ThingsTodoState: Hashable, Sendable {
     var deadline: Int?
     var reminderTime: Int?
     var tags: [String] = []
+    var checklist: [String] = []
 }
 
 extension ThingsTodoState: FetchableRecord {

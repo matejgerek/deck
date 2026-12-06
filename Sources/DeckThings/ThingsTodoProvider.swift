@@ -85,8 +85,15 @@ public actor ThingsTodoProvider: TodoProvider {
             for row in try Row.fetchAll(db, sql: ThingsSQL.tags(forTodoCount: ids.count), arguments: StatementArguments(ids)) {
                 tags[row["todo"], default: []].append(row["title"])
             }
+            var items: [String: [ChecklistItem]] = [:]
+            let checklistSQL = ThingsSQL.checklistItems(forTodoCount: ids.count)
+            for row in try Row.fetchAll(db, sql: checklistSQL, arguments: StatementArguments(ids)) {
+                let item = ChecklistItem(title: row["title"] ?? "", isDone: (row["status"] as Int? ?? 0) != 0)
+                items[row["todo"], default: []].append(item)
+            }
             for index in rows.indices {
                 rows[index].tags = tags[rows[index].uuid] ?? []
+                rows[index].checklistItems = items[rows[index].uuid] ?? []
             }
             return (rows, grouped)
         }
@@ -113,6 +120,7 @@ public actor ThingsTodoProvider: TodoProvider {
         try await database().read { db in
             guard var state = try ThingsTodoState.fetchOne(db, sql: ThingsSQL.todoState, arguments: [id]) else { return nil }
             state.tags = try String.fetchAll(db, sql: ThingsSQL.todoTags, arguments: [id])
+            state.checklist = try String.fetchAll(db, sql: ThingsSQL.checklistTitles, arguments: [id])
             return state
         }
     }

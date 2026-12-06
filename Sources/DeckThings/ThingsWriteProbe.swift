@@ -53,6 +53,14 @@ struct ThingsWriteProbe {
         let mutations = await mutations(title: title)
         for (name, mutation) in mutations {
             await step(name, into: &report) { try await provider.apply(mutation, to: id) }
+            if name == "appendChecklist" {
+                await step("readChecklist", into: &report) {
+                    let todo = try await provider.today().todos.first { $0.id == id }
+                    guard todo?.checklistItems.map(\.title) == ["Deck test item one", "Deck test item two"] else {
+                        throw ThingsError.writeNotConfirmed("checklist read back")
+                    }
+                }
+            }
         }
     }
 
@@ -63,6 +71,8 @@ struct ThingsWriteProbe {
         return [
             ("editTitleNotesTagsDeadline", .edit(edit)),
             ("clearTagsAndDeadline", .edit(TodoEdit(tags: [], deadline: .clear))),
+            ("editMultilineNotes", .edit(TodoEdit(notes: "Line one\n\nFrom Deck test meeting\ndeck://meeting/probe"))),
+            ("appendChecklist", .edit(TodoEdit(appendChecklist: ["Deck test item one", "Deck test item two"]))),
             ("scheduleEvening", .schedule(.evening)),
             ("scheduleToday", .schedule(.today)),
             ("scheduleTomorrowWithReminder", .schedule(.tomorrow, reminder: TimeOfDay(hour: 9, minute: 0))),

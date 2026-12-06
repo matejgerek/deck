@@ -4,7 +4,8 @@ enum ThingsSQL {
     static let todayCandidates = """
         SELECT t.uuid, t.title, t.notes, t.type, t.status, t.start, t.startDate, t.startBucket, t.deadline,
                t.reminderTime, t.todayIndex, t.todayIndexReferenceDate, t."index" AS position, t.stopDate,
-               t.checklistItemsCount, t.openChecklistItemsCount,
+               t.checklistItemsCount, t.openChecklistItemsCount, t.creationDate, t.userModificationDate,
+               t.rt1_repeatingTemplate IS NOT NULL AS repeats, h.title AS headingTitle,
                p.title AS projectTitle, p."index" AS projectPosition, p.status AS projectStatus, p.trashed AS projectTrashed,
                COALESCE(a.title, pa.title) AS areaTitle,
                CASE WHEN a.uuid IS NOT NULL THEN a."index" ELSE pa."index" END AS areaPosition
@@ -38,6 +39,10 @@ enum ThingsSQL {
 
     static let tagTitles = "SELECT title FROM TMTag"
 
+    static let checklistTitles = """
+        SELECT title FROM TMChecklistItem WHERE task = ? ORDER BY "index"
+        """
+
     static let todosTitled = """
         SELECT uuid FROM TMTask
         WHERE title = ? AND type = 0 AND trashed = 0
@@ -49,6 +54,16 @@ enum ThingsSQL {
         """
 
     static let firstTagTitle = "SELECT title FROM TMTag ORDER BY \"index\" LIMIT 1"
+
+    static func checklistItems(forTodoCount count: Int) -> String {
+        let marks = Array(repeating: "?", count: count).joined(separator: ", ")
+        return """
+            SELECT task AS todo, title, status
+            FROM TMChecklistItem
+            WHERE task IN (\(marks))
+            ORDER BY "index"
+            """
+    }
 
     static func tags(forTodoCount count: Int) -> String {
         let marks = Array(repeating: "?", count: count).joined(separator: ", ")

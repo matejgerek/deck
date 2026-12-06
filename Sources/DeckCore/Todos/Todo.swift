@@ -13,6 +13,11 @@ public struct Todo: Identifiable, Hashable, Sendable, Codable {
     public var deadline: Day?
     public var reminder: Date?
     public var checklist: ChecklistProgress?
+    public var checklistItems: [ChecklistItem]
+    public var heading: String?
+    public var repeats: Bool
+    public var created: Date?
+    public var modified: Date?
 
     public init(
         id: TodoID,
@@ -26,7 +31,12 @@ public struct Todo: Identifiable, Hashable, Sendable, Codable {
         tags: [String] = [],
         deadline: Day? = nil,
         reminder: Date? = nil,
-        checklist: ChecklistProgress? = nil
+        checklist: ChecklistProgress? = nil,
+        checklistItems: [ChecklistItem] = [],
+        heading: String? = nil,
+        repeats: Bool = false,
+        created: Date? = nil,
+        modified: Date? = nil
     ) {
         self.id = id
         self.title = title
@@ -40,5 +50,10 @@ public struct Todo: Identifiable, Hashable, Sendable, Codable {
         self.deadline = deadline
         self.reminder = reminder
         self.checklist = checklist
+        self.checklistItems = checklistItems
+        self.heading = heading
+        self.repeats = repeats
+        self.created = created
+        self.modified = modified
     }
 }

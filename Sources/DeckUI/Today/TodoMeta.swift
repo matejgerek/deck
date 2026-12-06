@@ -7,6 +7,7 @@ struct TodoMeta: View {
     let item: TodayItem
     let today: Day
     let blockedAt: Date?
+    var isUnsaved = false
 
     var body: some View {
         let palette = Palette.current(scheme)
@@ -28,6 +29,11 @@ struct TodoMeta: View {
             }
             if let checklist = todo.checklist {
                 Text("☰ \(checklist.done)/\(checklist.total)")
+            }
+            if isUnsaved {
+                Text("¶ Not saved").foregroundStyle(palette.warn)
+            } else if !MeetingReference.split(todo.notes).notes.isEmpty {
+                Text("¶")
             }
             if let reminder = todo.reminder, todo.isEvening {
                 Text("◷ Reminder \(DeckFormat.time(reminder))").foregroundStyle(palette.accent)

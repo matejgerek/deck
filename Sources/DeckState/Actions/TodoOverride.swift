@@ -7,5 +7,13 @@ struct TodoOverride: Hashable, Sendable {
 
     func isSatisfied(by base: Todo) -> Bool {
         base.status == todo.status && base.isEvening == todo.isEvening && base.title == todo.title
+            && Self.trimmed(base.notes) == Self.trimmed(todo.notes)
+            && Set(base.tags.map { $0.lowercased() }) == Set(todo.tags.map { $0.lowercased() })
+            && base.deadline == todo.deadline
+            && base.checklistItems.count >= todo.checklistItems.count
+    }
+
+    private static func trimmed(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

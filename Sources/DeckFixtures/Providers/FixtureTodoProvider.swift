@@ -75,6 +75,12 @@ public actor FixtureTodoProvider: TodoProvider {
         if let title = edit.title { snapshot.todos[index].title = title }
         if let notes = edit.notes { snapshot.todos[index].notes = notes }
         if let tags = edit.tags { snapshot.todos[index].tags = tags }
+        if let items = edit.appendChecklist {
+            snapshot.todos[index].checklistItems += items.map { ChecklistItem(title: $0) }
+            let total = snapshot.todos[index].checklistItems.count
+            let done = snapshot.todos[index].checklistItems.filter(\.isDone).count
+            snapshot.todos[index].checklist = ChecklistProgress(done: done, total: total)
+        }
         switch edit.deadline {
         case let .set(day): snapshot.todos[index].deadline = day
         case .clear: snapshot.todos[index].deadline = nil

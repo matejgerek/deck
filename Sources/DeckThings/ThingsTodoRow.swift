@@ -1,3 +1,4 @@
+import DeckCore
 import Foundation
 
 struct ThingsTodoRow: Hashable, Sendable {
@@ -28,5 +29,10 @@ struct ThingsTodoRow: Hashable, Sendable {
     var projectIsOpen: Bool
     var areaTitle: String?
     var areaPosition: Int?
+    var created: Date?
+    var modified: Date?
+    var repeats = false
+    var headingTitle: String?
     var tags: [String] = []
+    var checklistItems: [ChecklistItem] = []
 }
