@@ -9,6 +9,7 @@ public final class FocusModel {
     public private(set) var isPresented = false
     public private(set) var summonCount = 0
     @ObservationIgnored private var summonHandlers: [@MainActor () -> Void] = []
+    @ObservationIgnored private var dismissHandlers: [@MainActor () -> Void] = []
 
     public init() {}
 
@@ -46,9 +47,17 @@ public final class FocusModel {
 
     public func dismiss() {
         isPresented = false
+        for handler in dismissHandlers {
+            handler()
+        }
     }
 
     public func onSummon(_ handler: @escaping @MainActor () -> Void) {
         summonHandlers.append(handler)
+    }
+
+    // The next summon resets every layer, so state that owns one winds itself down here.
+    public func onDismiss(_ handler: @escaping @MainActor () -> Void) {
+        dismissHandlers.append(handler)
     }
 }

@@ -47,6 +47,7 @@ public final class TodayStore {
         self.timing = timing
         self.timeout = timeout
         self.now = now
+        focus.onDismiss { [weak self] in self?.closeDetail() }
     }
 
     public var list: CardState<TodayList> {

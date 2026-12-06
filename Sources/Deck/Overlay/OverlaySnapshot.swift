@@ -33,7 +33,7 @@ enum OverlaySnapshot {
         default: break
         }
         if let keys = ProcessInfo.processInfo.environment["DECK_SNAPSHOT_KEYS"] {
-            await SnapshotKeys.play(keys, registry: registry, today: board.today)
+            await SnapshotKeys.play(keys, registry: registry, focus: focus, today: board.today)
         }
         let size = NSSize(width: 1440, height: 900)
         let isLight = ProcessInfo.processInfo.environment["DECK_APPEARANCE"] == "light"

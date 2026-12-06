@@ -3,9 +3,12 @@ import Foundation
 
 @MainActor
 enum SnapshotKeys {
-    static func play(_ script: String, registry: CommandRegistry, today: TodayStore) async {
+    static func play(_ script: String, registry: CommandRegistry, focus: FocusModel, today: TodayStore) async {
         for step in script.split(separator: ",").map(String.init) {
-            if step.hasPrefix("type:") {
+            if step == "reopen" {
+                focus.dismiss()
+                focus.summon()
+            } else if step.hasPrefix("type:") {
                 today.editText = String(step.dropFirst("type:".count)).replacingOccurrences(of: "\\n", with: "\n")
             } else if let shortcut = shortcut(step) {
                 registry.handle(shortcut)
