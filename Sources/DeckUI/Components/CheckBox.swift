@@ -24,7 +24,7 @@ struct CheckBox: View {
             view.scaleEffect(scale)
         } keyframes: { _ in
             KeyframeTrack {
-                CubicKeyframe(Metrics.checkPopLow, duration: .zero)
+                MoveKeyframe(Metrics.checkPopLow)
                 CubicKeyframe(Metrics.checkPopHigh, duration: Motion.checkPopRise)
                 CubicKeyframe(CGFloat(1), duration: Motion.checkPopSettle)
             }

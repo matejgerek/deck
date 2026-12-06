@@ -23,7 +23,7 @@ extension TodayStore {
             command("today.down.j", "Next to-do", .character("j")) { [weak self] in self?.move(by: 1) },
             command("today.up", "Previous to-do", .up) { [weak self] in self?.move(by: -1) },
             command("today.up.k", "Previous to-do", .character("k")) { [weak self] in self?.move(by: -1) },
-            command("today.complete", "Done", .space, hints: true, when: hasSelection, complete),
+            command("today.complete", "Done", .character("."), modifiers: .command, hints: true, when: hasSelection, complete),
             command("today.complete.x", "Complete or reopen", .character("x"), when: hasSelection, complete),
             command(TodayStore.deferCommand.rawValue, "Defer", .character("d"), hints: true, when: hasSelection, postpone),
             command("today.evening", "This Evening", .character("e"), hints: true, when: hasSelection, evening),
