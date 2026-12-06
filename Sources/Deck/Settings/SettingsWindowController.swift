@@ -45,6 +45,9 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         window.title = "Deck Settings"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
+        // Summoning the overlay activates Deck. Without this, an open Settings window on another
+        // desktop makes macOS switch to that desktop instead of showing the overlay where you are.
+        window.collectionBehavior = [.moveToActiveSpace]
         window.appearance = appearance
         window.delegate = self
         window.center()
