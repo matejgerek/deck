@@ -29,6 +29,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             focus: focus,
             registry: registry,
             blockCalendar: { settings.timeBlockCalendarID },
+            opener: LinkOpener { [weak self] url in
+                // Get out of the way so the app that opens the link comes to the front.
+                self?.overlay?.hide(restoringFocus: false)
+                NSWorkspace.shared.open(url)
+            },
             now: composition.now
         )
         let meetings = MeetingsWiring(

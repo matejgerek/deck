@@ -17,10 +17,10 @@ struct Board {
         focus: FocusModel,
         registry: CommandRegistry,
         blockCalendar: @escaping @MainActor () -> CalendarID? = { nil },
+        opener: LinkOpener = LinkOpener { NSWorkspace.shared.open($0) },
         now: @escaping @Sendable () -> Date
     ) {
         let actions = ActionCenter(timing: ActionTiming(grace: Motion.completionGrace, toast: Motion.toast))
-        let opener = LinkOpener { NSWorkspace.shared.open($0) }
         self.actions = actions
         today = TodayStore(provider: todos, actions: actions, focus: focus, opener: opener, now: now)
         schedule = ScheduleStore(provider: calendar, actions: actions, focus: focus, opener: opener, now: now)
