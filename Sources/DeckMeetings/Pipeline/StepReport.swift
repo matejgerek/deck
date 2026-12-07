@@ -8,6 +8,9 @@ struct StepReport: Codable, Hashable, Sendable {
     var audioSeconds: Double?
     var pieces: Int?
     var cachedPieces: Int?
+    var retriedPieces: Int?
+    var incompletePieces: [IncompletePiece]?
+    var languageHint: [String]?
     var usage: TranscriptionUsage?
     var lines: Int?
     var words: Int?

@@ -15,8 +15,9 @@ extension LocalMeetingPipeline {
             case .transcript:
                 let audio = folder.audioFolder(for: file)
                 let transcriptStep = transcriptStep
+                let hints = LanguageHints(meeting: file.languages, recent: recentLanguages(excluding: meeting))
                 let (transcript, report) = try await Deadline.run(seconds: seconds, step: step) {
-                    try await transcriptStep.run(audioFolder: audio)
+                    try await transcriptStep.run(audioFolder: audio, hints: hints)
                 }
                 guard !deleted.contains(meeting) else { return false }
                 try saveTranscript(transcript, report: report, of: meeting)
@@ -86,6 +87,10 @@ extension LocalMeetingPipeline {
         try index().replaceSuggestions(meeting, with: summary.suggestions)
         try index().replaceSearch(meeting, kind: "summary", sentences: summary.points + summary.suggestions.map(\.title))
         record(report, for: meeting)
+    }
+
+    private func recentLanguages(excluding meeting: MeetingID) -> [String] {
+        LanguageHints.recent(from: (try? index().meetings()) ?? [], excluding: meeting)
     }
 
     static func isTransient(_ error: MeetingsError) -> Bool {

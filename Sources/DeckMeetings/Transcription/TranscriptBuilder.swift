@@ -7,7 +7,8 @@ enum TranscriptBuilder {
         me: String?,
         provider: String,
         audioSeconds: Double,
-        pieces: Int
+        pieces: Int,
+        incomplete: [IncompletePiece] = []
     ) -> TranscriptFile {
         let lines = turns.map { turn in
             TranscriptFileLine(
@@ -28,15 +29,24 @@ enum TranscriptBuilder {
             provider: provider,
             audioSeconds: audioSeconds,
             pieces: pieces,
-            created: Date()
+            created: Date(),
+            incompletePieces: incomplete.isEmpty ? nil : incomplete
         )
     }
 
     static func languages(_ lines: [TranscriptFileLine]) -> [String] {
+        languages(weighted: lines.map { ($0.language, max(1, $0.words.count)) })
+    }
+
+    static func languages(_ turns: [PieceTurn]) -> [String] {
+        languages(weighted: turns.map { ($0.language, max(1, $0.words.count)) })
+    }
+
+    private static func languages(weighted: [(code: String?, weight: Int)]) -> [String] {
         var counts: [String: Int] = [:]
-        for line in lines {
-            guard let language = line.language?.split(separator: "-").first.map(String.init), !language.isEmpty else { continue }
-            counts[language, default: 0] += max(1, line.words.count)
+        for (code, weight) in weighted {
+            guard let language = code?.split(separator: "-").first.map(String.init), !language.isEmpty else { continue }
+            counts[language, default: 0] += weight
         }
         let total = counts.values.reduce(0, +)
         return counts.filter { Double($0.value) >= Double(total) * 0.05 }.sorted { $0.value > $1.value }.map(\.key)

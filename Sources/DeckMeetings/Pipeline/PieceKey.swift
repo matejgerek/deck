@@ -11,6 +11,15 @@ enum PieceKey {
             .map { "\($0.rawValue)=\(String(format: "%.2f", gains[$0] ?? 1))" }
             .joined(separator: ",")
         hasher.update(data: Data("\(String(format: "%.3f-%.3f", start, end))|\(gainText)|\(settings)".utf8))
-        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        return hex(hasher.finalize())
+    }
+
+    static func hinted(_ key: String, languages: [String]) -> String {
+        guard !languages.isEmpty else { return key }
+        return hex(SHA256.hash(data: Data("\(key)|languages=\(languages.joined(separator: ","))".utf8)))
+    }
+
+    private static func hex(_ digest: SHA256.Digest) -> String {
+        digest.map { String(format: "%02x", $0) }.joined()
     }
 }

@@ -19,8 +19,8 @@ struct GeminiTranscriber: TranscriptionProvider {
 
     var limits: TranscriptionLimits {
         TranscriptionLimits(
-            pieceSeconds: 1_500,
-            maximumPieceSeconds: 1_750,
+            pieceSeconds: 300,
+            maximumPieceSeconds: 360,
             overlapSeconds: 15,
             maximumRequestBytes: 70_000_000,
             sampleRate: 16_000,
@@ -29,7 +29,15 @@ struct GeminiTranscriber: TranscriptionProvider {
     }
 
     var settingsKey: String {
-        "\(model)|diarization|words=\(wordTimestamps)|languages=\(languageCodes.joined(separator: ","))"
+        settingsKey(languages: languageCodes)
+    }
+
+    func settingsKey(languages: [String]) -> String {
+        "\(model)|diarization|words=\(wordTimestamps)|languages=\(languages.joined(separator: ","))"
+    }
+
+    func requestLanguages(for piece: TranscriptionPiece) -> [String] {
+        piece.languages.isEmpty ? languageCodes : piece.languages
     }
 
     func cached(_ piece: TranscriptionPiece) async -> PieceTranscript? {
@@ -53,7 +61,7 @@ struct GeminiTranscriber: TranscriptionProvider {
         guard data.count * 4 / 3 < limits.maximumRequestBytes else { throw .audioExportFailed("piece too large") }
         let estimate = pricing.estimate(audioSeconds: piece.duration, outputTokensPerMinute: await ledger?.outputTokensPerMinute())
         try await ledger?.check(estimateUSD: estimate)
-        let request = try makeRequest(audio: data, key: key)
+        let request = try makeRequest(audio: data, key: key, languages: requestLanguages(for: piece))
         let started = Date()
         let body = try await send(request, attempts: 3)
         let elapsed = Date().timeIntervalSince(started)
@@ -62,7 +70,7 @@ struct GeminiTranscriber: TranscriptionProvider {
         let cost = pricing.cost(inputTokens: usage.inputTokens, outputTokens: usage.outputTokens)
         cache?.save(CachedResponse(
             model: model,
-            settings: settingsKey,
+            settings: settingsKey(languages: requestLanguages(for: piece)),
             audioSeconds: piece.duration,
             requestSeconds: elapsed,
             created: Date(),
@@ -91,11 +99,11 @@ struct GeminiTranscriber: TranscriptionProvider {
         ))
     }
 
-    private func makeRequest(audio: Data, key: String) throws(MeetingsError) -> URLRequest {
+    private func makeRequest(audio: Data, key: String, languages: [String]) throws(MeetingsError) -> URLRequest {
         guard let url = endpoint?.appending(path: "\(model):generateContent") else { throw .invalidResponse("endpoint") }
         var config: [String: Any] = ["diarization": true]
         if wordTimestamps { config["wordTimestamp"] = true }
-        if !languageCodes.isEmpty { config["languageCodes"] = languageCodes }
+        if !languages.isEmpty { config["languageCodes"] = languages }
         let payload: [String: Any] = [
             "contents": [["role": "user", "parts": [["inlineData": ["mimeType": "audio/m4a", "data": audio.base64EncodedString()]]]]],
             "generationConfig": ["audioTranscriptionConfig": config],

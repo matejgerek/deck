@@ -9,6 +9,7 @@ struct TranscriptFile: Codable, Hashable, Sendable {
     var audioSeconds: Double
     var pieces: Int
     var created: Date
+    var incompletePieces: [IncompletePiece]?
 
     var transcript: Transcript {
         let byLabel = Dictionary(speakers.map { ($0.label, $0) }, uniquingKeysWith: { first, _ in first })
