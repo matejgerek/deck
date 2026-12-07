@@ -60,7 +60,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             loginItem: LoginItem(),
             permissions: { await PermissionReader.current() },
             request: { await PermissionRequester.request($0) },
-            claude: { ClaudeLocator.executable() }
+            claude: { ClaudeLocator.executable() },
+            spending: { [pipeline = composition.pipeline] in await pipeline.spending() }
         )
         let hub = hub
         let settingsWindow = SettingsWindowController(model: model) { hub.report() }
