@@ -41,4 +41,17 @@ struct FileCompatibilityTests {
         #expect(file.incompletePieces == nil)
         #expect(file.pieces == 2)
     }
+
+    @Test func incompletePiecesShowAsMergedRanges() {
+        let file = TranscriptFile(
+            speakers: [], lines: [], languages: [], provider: "fake", audioSeconds: 1_200, pieces: 4, created: Date(),
+            incompletePieces: [
+                IncompletePiece(start: 820, end: 1_109, speechSeconds: 256, words: 60),
+                IncompletePiece(start: 0, end: 288, speechSeconds: 232, words: 8),
+                IncompletePiece(start: 273, end: 562, speechSeconds: 267, words: 0),
+            ]
+        )
+        let expected: [Range<Duration>] = [Duration.seconds(0)..<Duration.seconds(562), Duration.seconds(820)..<Duration.seconds(1_109)]
+        #expect(file.transcript.incomplete == expected)
+    }
 }

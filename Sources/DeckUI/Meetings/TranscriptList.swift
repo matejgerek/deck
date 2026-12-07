@@ -8,6 +8,12 @@ struct TranscriptList: View {
     var body: some View {
         let palette = Palette.current(scheme)
         VStack(alignment: .leading, spacing: Spacing.xl) {
+            if !transcript.incomplete.isEmpty {
+                Text(incompleteNote)
+                    .font(TypeScale.note)
+                    .foregroundStyle(palette.warn)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             ForEach(Array(transcript.lines.enumerated()), id: \.offset) { _, line in
                 HStack(alignment: .top, spacing: Spacing.l) {
                     Text(MeetingFormat.clock(line.start))
@@ -28,5 +34,10 @@ struct TranscriptList: View {
                 }
             }
         }
+    }
+
+    private var incompleteNote: String {
+        let ranges = transcript.incomplete.map { "\(MeetingFormat.clock($0.lowerBound))–\(MeetingFormat.clock($0.upperBound))" }
+        return "Some speech may be missing around \(ranges.joined(separator: ", "))."
     }
 }
