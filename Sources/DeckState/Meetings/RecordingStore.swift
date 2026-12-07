@@ -6,18 +6,20 @@ import Observation
 @Observable
 public final class RecordingStore {
     public internal(set) var phase: RecordingPhase = .idle
-    public private(set) var status: RecordingStatus = .idle
-    public private(set) var levels: [Double]
-    public private(set) var health: Health = .ok
+    public internal(set) var status: RecordingStatus = .idle
+    public internal(set) var levels: [Double]
+    public internal(set) var health: Health = .ok
 
-    private let recorder: any Recorder
+    let recorder: any Recorder
     let pipeline: any MeetingPipeline
     private let focus: FocusModel
     let timeout: Duration
+    let startTimeout: Duration
     private let currentMeeting: @MainActor () -> CalendarEvent?
-    private let now: @Sendable () -> Date
+    let now: @Sendable () -> Date
     @ObservationIgnored private var watches: [Task<Void, Never>] = []
-    @ObservationIgnored private var starting: Task<Void, Never>?
+    @ObservationIgnored var starting: Task<Void, Never>?
+    @ObservationIgnored var lateStart: (session: RecordingSession, task: Task<Void, any Error>)?
     @ObservationIgnored private var promptExpiry: Task<Void, Never>?
     private var isStopping = false
 
@@ -26,6 +28,7 @@ public final class RecordingStore {
         pipeline: any MeetingPipeline,
         focus: FocusModel,
         timeout: Duration = .seconds(5),
+        startTimeout: Duration = .seconds(30),
         levelCount: Int = 18,
         currentMeeting: @escaping @MainActor () -> CalendarEvent? = { nil },
         now: @escaping @Sendable () -> Date = { Date() }
@@ -34,6 +37,7 @@ public final class RecordingStore {
         self.pipeline = pipeline
         self.focus = focus
         self.timeout = timeout
+        self.startTimeout = startTimeout
         self.levels = Array(repeating: 0, count: levelCount)
         self.currentMeeting = currentMeeting
         self.now = now
@@ -126,37 +130,6 @@ public final class RecordingStore {
         }
     }
 
-    public func resumeInterrupted(within window: Duration = .seconds(3 * 3_600)) async {
-        guard case .idle = phase else { return }
-        let pipeline = pipeline
-        guard let meetings = try? await Deadline.run(within: timeout, { try await pipeline.meetings() }) else { return }
-        let interrupted = meetings.filter { $0.state == .recording }.sorted { $0.start > $1.start }
-        let limit = now().addingTimeInterval(-TimeInterval(window.components.seconds))
-        let resumable = interrupted.first { $0.start > limit }
-        for meeting in interrupted where meeting.id != resumable?.id {
-            Task { await pipeline.process(meeting.id) }
-        }
-        guard let meeting = resumable else { return }
-        let session = RecordingSession(
-            title: meeting.title, event: meeting.event, people: meeting.people, meeting: meeting.id, started: meeting.start
-        )
-        phase = .recording(session)
-        status = RecordingStatus(isRecording: true)
-        let recorder = recorder
-        let timeout = timeout
-        starting = Task { [weak self] in
-            do {
-                try await Deadline.run(within: timeout) { try await recorder.start(into: meeting.audioFolder) }
-            } catch {
-                StateLog.state.error("Recording didn't resume: \(String(describing: error), privacy: .public)")
-                Task { await pipeline.process(meeting.id) }
-                let health = await recorder.health
-                self?.health = health
-                self?.failStart(error, health: health)
-            }
-        }
-    }
-
     public func skipPrompt() {
         guard case .prompt = phase else { return }
         leavePrompt()
@@ -223,28 +196,32 @@ public final class RecordingStore {
     }
 
     private func begin(_ session: RecordingSession) {
+        if let lateStart {
+            rejoin(lateStart.session, waitingFor: lateStart.task)
+            return
+        }
         phase = .recording(session)
         status = RecordingStatus(isRecording: true)
         levels = levels.map { _ in 0 }
         let pipeline = pipeline
-        let recorder = recorder
         let timeout = timeout
         let draft = MeetingDraft(title: session.title, start: session.started, event: session.event, people: session.people)
         starting = Task { [weak self] in
+            let meeting: Meeting
             do {
-                let meeting = try await Deadline.run(within: timeout) { try await pipeline.newMeeting(draft) }
-                self?.attach(meeting.id)
-                try await Deadline.run(within: timeout) { try await recorder.start(into: meeting.audioFolder) }
+                meeting = try await Deadline.run(within: timeout) { try await pipeline.newMeeting(draft) }
             } catch {
-                StateLog.state.error("Recording didn't start: \(String(describing: error), privacy: .public)")
-                let health = await recorder.health
-                self?.health = health
-                self?.failStart(error, health: health)
+                await self?.startFailed(error)
+                return
             }
+            self?.attach(meeting.id)
+            var started = session
+            started.meeting = meeting.id
+            await self?.startRecorder(started, into: meeting.audioFolder)
         }
     }
 
-    private func attach(_ meeting: MeetingID) {
+    func attach(_ meeting: MeetingID) {
         switch phase {
         case var .recording(session):
             session.meeting = meeting
@@ -257,7 +234,7 @@ public final class RecordingStore {
         }
     }
 
-    private func failStart(_ error: any Error, health: Health) {
+    func failStart(_ error: any Error, health: Health) {
         guard let session = phase.session else { return }
         let reason: String
         if case let .unavailable(why, _) = health {
@@ -294,7 +271,7 @@ public final class RecordingStore {
         levels.removeFirst()
     }
 
-    private func leavePrompt() {
+    func leavePrompt() {
         promptExpiry?.cancel()
         promptExpiry = nil
         if focus.layer == .recordingPrompt {
