@@ -3,6 +3,9 @@ import Foundation
 struct TranscriptStitcher: Sendable {
     var matcher = SpeakerMatcher()
     var mergeGap = 1.0
+    var minimumCarryWords = 5
+    var levelDisagreement = 0.3
+    var micSide = 0.5
 
     func stitch(_ pieces: [StitchedPiece], envelope: LevelEnvelope? = nil) -> (turns: [PieceTurn], speakers: [String]) {
         var speakers: [String] = []
@@ -15,7 +18,7 @@ struct TranscriptStitcher: Sendable {
                 let overlapStart = piece.start
                 let overlapEnd = pieces[index - 1].end
                 mapping = matcher.mapping(from: matcher.votes(previous: previous, next: shifted, from: overlapStart, to: overlapEnd))
-                carryOver(into: &mapping, piece: shifted, speakers: speakers, earlier: result, envelope: envelope)
+                carryOver(into: &mapping, piece: shifted, previous: previous, envelope: envelope)
             }
             for turn in shifted where mapping[turn.speaker] == nil {
                 let label = "speaker-\(speakers.count + 1)"
@@ -38,25 +41,45 @@ struct TranscriptStitcher: Sendable {
         return (result, speakers)
     }
 
-    // A speaker who stays quiet through the overlap gets no votes. When exactly one label is left on each side,
-    // they are the same person unless the levels say one is the microphone and the other the call.
+    // A speaker who stays quiet through the overlap gets no votes. Speakers of the previous piece who are still
+    // unaccounted for are paired with the new piece's unmatched ones when that is unambiguous: one on each side, or
+    // one on each side once the levels have split them into the microphone and the call. Labels with only a few
+    // words are usually a misattributed "yes" and are left out so they don't block the pairing.
     private func carryOver(
         into mapping: inout [String: String],
         piece: [PieceTurn],
-        speakers: [String],
-        earlier: [PieceTurn],
+        previous: [PieceTurn],
         envelope: LevelEnvelope?
     ) {
-        let unmatched = Set(piece.map(\.speaker)).subtracting(mapping.keys)
-        let unused = Set(speakers).subtracting(mapping.values)
-        guard unmatched.count == 1, unused.count == 1, let raw = unmatched.first, let known = unused.first else { return }
-        if let envelope {
-            let detector = MeDetector()
-            let new = detector.scores(piece.filter { $0.speaker == raw }, envelope: envelope)[raw]
-            let old = detector.scores(earlier.filter { $0.speaker == known }, envelope: envelope)[known]
-            if let new, let old, abs(new - old) > 0.3 { return }
+        let unmatched = speaking(piece).subtracting(mapping.keys)
+        let unused = speaking(previous).subtracting(mapping.values)
+        guard !unmatched.isEmpty, unmatched.count == unused.count else { return }
+        guard let envelope else {
+            if let raw = unmatched.first, let known = unused.first, unmatched.count == 1 { mapping[raw] = known }
+            return
         }
-        mapping[raw] = known
+        let detector = MeDetector()
+        let new = detector.scores(piece.filter { unmatched.contains($0.speaker) }, envelope: envelope)
+        let old = detector.scores(previous.filter { unused.contains($0.speaker) }, envelope: envelope)
+        if unmatched.count == 1, let raw = unmatched.first, let known = unused.first {
+            if let score = new[raw], let earlier = old[known], abs(score - earlier) > levelDisagreement { return }
+            mapping[raw] = known
+            return
+        }
+        for onMic in [true, false] {
+            let raws = unmatched.filter { label in new[label].map { score in (score >= micSide) == onMic } ?? false }
+            let knowns = unused.filter { label in old[label].map { score in (score >= micSide) == onMic } ?? false }
+            guard raws.count == 1, knowns.count == 1, let raw = raws.first, let known = knowns.first else { continue }
+            mapping[raw] = known
+        }
+    }
+
+    private func speaking(_ turns: [PieceTurn]) -> Set<String> {
+        var words: [String: Int] = [:]
+        for turn in turns {
+            words[turn.speaker, default: 0] += max(turn.words.count, turn.text.split(separator: " ").count)
+        }
+        return Set(words.filter { $0.value >= minimumCarryWords }.keys)
     }
 
     private func append(_ turn: PieceTurn, to turns: inout [PieceTurn]) {
