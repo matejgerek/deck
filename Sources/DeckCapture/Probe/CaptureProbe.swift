@@ -41,6 +41,7 @@ public enum CaptureProbe {
             try? await Task.sleep(for: .seconds(seconds))
             let journal = try await recorder.stopRecording()
             report.journalPhase = journal.phase.rawValue
+            report.tracks = journal.tracks ?? []
             for segment in journal.segments {
                 let url = folder.appendingPathComponent(segment.file)
                 report.durations.append(RecordingRecovery.playableDuration(of: url) ?? 0)

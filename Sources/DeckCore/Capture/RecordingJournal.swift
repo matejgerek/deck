@@ -13,6 +13,7 @@ public struct RecordingJournal: Hashable, Sendable, Codable {
     public var segments: [RecordingSegment]
     public var inProgress: String?
     public var inProgressStartedAt: Date?
+    public var tracks: [RecordingTrack]?
 
     public init(startedAt: Date, sampleRate: Double, segmentSeconds: Int) {
         phase = .recording

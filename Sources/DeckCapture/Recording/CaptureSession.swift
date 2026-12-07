@@ -13,6 +13,9 @@ final class CaptureSession: @unchecked Sendable {
     private var microphone: MicrophoneInput?
     private var system: SystemAudioTap?
     private var listeners: [HALListener] = []
+    private var rateListeners: [HALListener] = []
+    private var reportedSystemRate: Double?
+    private var rateCheckPending = false
     private var watchdog: DispatchSourceTimer?
     private var inputRebuildPending = false
     private var outputRebuildPending = false
@@ -62,6 +65,7 @@ final class CaptureSession: @unchecked Sendable {
         watchdog?.cancel()
         watchdog = nil
         listeners = []
+        rateListeners = []
         stopMicrophone()
         stopSystem()
         self.mixer = nil
@@ -136,12 +140,15 @@ final class CaptureSession: @unchecked Sendable {
         }
         system = tap
         if let ring = tap.ring { mixer?.attach(.system, ring: ring) }
+        reportedSystemRate = tap.ring?.sampleRate
+        rateListeners = tap.rateListeners(queue: queue) { [weak self] in self?.scheduleRateCheck() }
         sourceStates.withLock { $0[CaptureSource.system.rawValue] = "processTap" }
         return true
     }
 
     private func stopSystem() {
         guard let system else { return }
+        rateListeners = []
         system.stop()
         mixer?.detach(.system)
         self.system = nil
@@ -186,6 +193,18 @@ final class CaptureSession: @unchecked Sendable {
             CaptureLog.logger.notice("Default output changed; rebuilding the system audio tap")
             stopSystem()
             _ = startSystem()
+        }
+    }
+
+    private func scheduleRateCheck() {
+        guard !rateCheckPending else { return }
+        rateCheckPending = true
+        queue.asyncAfter(deadline: .now() + 0.3) { [self] in
+            rateCheckPending = false
+            guard mixer != nil, let rate = system?.currentRate(), rate != reportedSystemRate else { return }
+            CaptureLog.logger.notice("System audio format changed to \(rate, privacy: .public) Hz")
+            reportedSystemRate = rate
+            mixer?.setRate(rate, of: .system)
         }
     }
 

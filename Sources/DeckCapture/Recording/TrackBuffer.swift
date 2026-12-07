@@ -1,4 +1,5 @@
 import AVFoundation
+import DeckCore
 import Foundation
 
 final class TrackBuffer {
@@ -10,47 +11,58 @@ final class TrackBuffer {
     private(set) var level: Double = 0
     private(set) var lastSound: ContinuousClock.Instant
     private(set) var heardSound = false
+    private(set) var inputRate: Double = 0
     private var ring: SampleRing?
+    private var estimator = RateEstimator(rate: SegmentWriter.sampleRate)
     private var staging: AVAudioPCMBuffer?
     private var converter: AVAudioConverter?
     private var converted: AVAudioPCMBuffer?
     private var fifo: [Float] = []
     private var primed = false
+    private var track: RecordingTrack
+    private var droppedByEarlierRings = 0
 
-    init(now: ContinuousClock.Instant) {
+    init(channel: String, now: ContinuousClock.Instant, previous: RecordingTrack? = nil) {
         lastSound = now
+        track = previous ?? RecordingTrack(channel: channel)
+        droppedByEarlierRings = track.droppedFrames
     }
 
     var isAttached: Bool { ring != nil }
 
+    var diagnostics: RecordingTrack {
+        var current = track
+        current.droppedFrames = droppedByEarlierRings + (ring?.droppedFrames ?? 0)
+        return current
+    }
+
     func attach(_ ring: SampleRing) {
-        _ = pull()
+        detach()
         self.ring = ring
-        let outputRate = SegmentWriter.sampleRate
-        guard
-            let input = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: ring.sampleRate, channels: 1, interleaved: false),
-            let output = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: outputRate, channels: 1, interleaved: false)
-        else { return }
-        staging = AVAudioPCMBuffer(pcmFormat: input, frameCapacity: Self.stagingFrames)
-        if ring.sampleRate == outputRate {
-            converter = nil
-            converted = nil
-        } else {
-            converter = AVAudioConverter(from: input, to: output)
-            let capacity = AVAudioFrameCount(Double(Self.stagingFrames) * outputRate / ring.sampleRate) + 256
-            converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity)
-        }
+        estimator = RateEstimator(rate: ring.sampleRate)
+        apply(rate: ring.sampleRate, reason: .attached)
     }
 
     func detach() {
-        _ = pull()
+        _ = pull(at: nil)
+        droppedByEarlierRings += ring?.droppedFrames ?? 0
         ring = nil
+    }
+
+    func setRate(_ rate: Double) {
+        guard ring != nil, rate > 0, rate != inputRate else { return }
+        estimator.adopt(rate)
+        apply(rate: rate, reason: .device)
     }
 
     var backlog: Int { fifo.count }
 
-    func pull() -> Float {
-        guard let ring, let staging, let samples = staging.floatChannelData?[0] else { return 0 }
+    func pull(at time: Double?) -> Float {
+        guard let ring else { return 0 }
+        if let time, let decided = estimator.observe(frames: ring.deliveredFrames, at: time) {
+            apply(rate: decided, reason: .measured, measured: estimator.measured)
+        }
+        guard let staging, let samples = staging.floatChannelData?[0] else { return 0 }
         var sumOfSquares: Float = 0
         var total = 0
         while true {
@@ -78,6 +90,7 @@ final class TrackBuffer {
         if !primed && !flush {
             guard fifo.count >= Self.primeFrames else {
                 destination.update(repeating: 0, count: count)
+                if ring != nil { track.zeroFilledFrames += count }
                 return
             }
             primed = true
@@ -89,9 +102,43 @@ final class TrackBuffer {
         }
         if available < count {
             (destination + available).update(repeating: 0, count: count - available)
+            if ring != nil && !flush { track.zeroFilledFrames += count - available }
             primed = false
         }
         fifo.removeFirst(available)
+    }
+
+    private func apply(rate: Double, reason: RateChangeReason, measured: Double? = nil) {
+        guard rate > 0 else { return }
+        let previous = inputRate
+        configure(rate: rate)
+        if track.initialSampleRate == nil { track.initialSampleRate = rate }
+        track.rateChanges.append(RecordingRateChange(at: Date(), sampleRate: rate, reason: reason.rawValue, measuredRate: measured))
+        let measuredText = measured.map { String(format: "%.0f", $0) } ?? "-"
+        CaptureLog.logger.notice(
+            """
+            \(self.track.channel, privacy: .public) input rate \(previous, privacy: .public) -> \(rate, privacy: .public) Hz \
+            (\(reason.rawValue, privacy: .public), measured \(measuredText, privacy: .public))
+            """
+        )
+    }
+
+    private func configure(rate: Double) {
+        inputRate = rate
+        let outputRate = SegmentWriter.sampleRate
+        guard
+            let input = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate, channels: 1, interleaved: false),
+            let output = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: outputRate, channels: 1, interleaved: false)
+        else { return }
+        staging = AVAudioPCMBuffer(pcmFormat: input, frameCapacity: Self.stagingFrames)
+        if rate == outputRate {
+            converter = nil
+            converted = nil
+        } else {
+            converter = AVAudioConverter(from: input, to: output)
+            let capacity = AVAudioFrameCount(Double(Self.stagingFrames) * outputRate / rate) + 256
+            converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity)
+        }
     }
 
     private func append(_ input: AVAudioPCMBuffer) {

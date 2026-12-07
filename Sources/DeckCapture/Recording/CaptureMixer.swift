@@ -27,8 +27,9 @@ final class CaptureMixer: @unchecked Sendable {
         writer = try SegmentWriter(folder: folder, startedAt: Date())
         self.status = status
         startedAt = clock.now
-        microphone = TrackBuffer(now: startedAt)
-        system = TrackBuffer(now: startedAt)
+        let previous = writer.journal.tracks ?? []
+        microphone = TrackBuffer(channel: "mic", now: startedAt, previous: previous.first { $0.channel == "mic" })
+        system = TrackBuffer(channel: "system", now: startedAt, previous: previous.first { $0.channel == "system" })
         left = .allocate(capacity: SegmentWriter.chunkFrames)
         right = .allocate(capacity: SegmentWriter.chunkFrames)
     }
@@ -56,6 +57,10 @@ final class CaptureMixer: @unchecked Sendable {
         queue.sync { track(source).detach() }
     }
 
+    func setRate(_ rate: Double, of source: CaptureSource) {
+        queue.async { [self] in track(source).setRate(rate) }
+    }
+
     func noteUnavailable(_ source: CaptureSource) {
         queue.async { [self] in
             unavailable.insert(source == .microphone ? .microphoneUnavailable : .systemAudioUnavailable)
@@ -71,6 +76,7 @@ final class CaptureMixer: @unchecked Sendable {
             timer?.cancel()
             timer = nil
             tick(final: true)
+            writer.record(tracks: [microphone.diagnostics, system.diagnostics])
             status.yield(.idle)
             return Result { () throws(CaptureError) -> CaptureSummary in
                 try writer.finish()
@@ -86,11 +92,13 @@ final class CaptureMixer: @unchecked Sendable {
 
     private func tick(final: Bool) {
         let now = clock.now
-        microphone.meter(rms: microphone.pull(), now: now)
-        system.meter(rms: system.pull(), now: now)
+        let time = seconds(startedAt.duration(to: now))
+        microphone.meter(rms: microphone.pull(at: time), now: now)
+        system.meter(rms: system.pull(at: time), now: now)
         var pending = final
             ? max(microphone.backlog, system.backlog)
-            : Int(seconds(startedAt.duration(to: now)) * SegmentWriter.sampleRate) - writtenFrames
+            : Int(time * SegmentWriter.sampleRate) - writtenFrames
+        writer.record(tracks: [microphone.diagnostics, system.diagnostics])
         while pending > 0, writeFailure == nil {
             let count = min(pending, SegmentWriter.chunkFrames)
             microphone.render(into: left, count: count, flush: final)
