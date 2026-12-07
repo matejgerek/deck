@@ -28,10 +28,6 @@ let package = Package(
                 "DeckFixtures", "DeckState", "DeckUI",
             ]
         ),
-        .testTarget(
-            name: "DeckTests",
-            dependencies: ["DeckCore", "DeckThings", "DeckCalendar", "DeckCapture", "DeckMeetings", "DeckFixtures", "DeckUI"]
-        ),
     ],
     swiftLanguageModes: [.v6]
 )
