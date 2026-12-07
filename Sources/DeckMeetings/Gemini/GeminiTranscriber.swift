@@ -19,9 +19,9 @@ struct GeminiTranscriber: TranscriptionProvider {
 
     var limits: TranscriptionLimits {
         TranscriptionLimits(
-            pieceSeconds: 300,
-            maximumPieceSeconds: 360,
-            overlapSeconds: 15,
+            pieceSeconds: 600,
+            maximumPieceSeconds: 720,
+            overlapSeconds: 30,
             maximumRequestBytes: 70_000_000,
             sampleRate: 16_000,
             bitRate: 32_000
