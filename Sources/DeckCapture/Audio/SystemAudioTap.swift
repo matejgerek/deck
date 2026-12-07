@@ -7,6 +7,7 @@ final class SystemAudioTap {
     private var tapID = HAL.unknown
     private var aggregateID = HAL.unknown
     private var procID: AudioDeviceIOProcID?
+    private var lastReadings: RateReadings?
 
     var isAlive: Bool {
         aggregateID != HAL.unknown && HAL.get(aggregateID, kAudioDevicePropertyDeviceIsAlive, default: UInt32(0)) != 0
@@ -57,8 +58,7 @@ final class SystemAudioTap {
             "Creating the capture device"
         )
         aggregateID = aggregate
-        let rate = HAL.get(aggregate, kAudioDevicePropertyNominalSampleRate, default: Float64(format.mSampleRate))
-        let ring = SampleRing(sampleRate: rate > 0 ? rate : 48_000)
+        let ring = SampleRing(sampleRate: currentRate() ?? 48_000)
         self.ring = ring
 
         var proc: AudioDeviceIOProcID?
@@ -74,6 +74,36 @@ final class SystemAudioTap {
         isolateTapInput(aggregate: aggregate, proc: proc)
         try HAL.check(AudioDeviceStart(aggregate, proc), "Starting system audio capture")
         AudioCaptureAccess.noteTapStarted()
+    }
+
+    // The IOProc reads the tap's stream, so that stream's virtual format is what the buffers really are.
+    // The aggregate's nominal rate follows its clock device and can disagree with it.
+    func currentRate() -> Double? {
+        guard aggregateID != HAL.unknown else { return nil }
+        let rates = RateReadings(
+            stream: tapStream().map { HAL.get($0, kAudioStreamPropertyVirtualFormat, default: AudioStreamBasicDescription()).mSampleRate },
+            tap: tapID == HAL.unknown ? nil : HAL.get(tapID, kAudioTapPropertyFormat, default: AudioStreamBasicDescription()).mSampleRate,
+            nominal: HAL.get(aggregateID, kAudioDevicePropertyNominalSampleRate, default: Float64(0)),
+            actual: HAL.get(aggregateID, kAudioDevicePropertyActualSampleRate, default: Float64(0))
+        )
+        if rates != lastReadings {
+            lastReadings = rates
+            CaptureLog.logger.notice("System audio rates: \(rates.description, privacy: .public)")
+        }
+        return rates.best
+    }
+
+    func rateListeners(queue: DispatchQueue, handler: @escaping @Sendable () -> Void) -> [HALListener] {
+        var targets: [(AudioObjectID, AudioObjectPropertySelector)] = []
+        if aggregateID != HAL.unknown { targets.append((aggregateID, kAudioDevicePropertyNominalSampleRate)) }
+        if tapID != HAL.unknown { targets.append((tapID, kAudioTapPropertyFormat)) }
+        if let stream = tapStream() { targets.append((stream, kAudioStreamPropertyVirtualFormat)) }
+        return targets.compactMap { HALListener(object: $0.0, selector: $0.1, queue: queue, handler: handler) }
+    }
+
+    private func tapStream() -> AudioObjectID? {
+        guard aggregateID != HAL.unknown else { return nil }
+        return HAL.objectList(aggregateID, kAudioDevicePropertyStreams, scope: kAudioObjectPropertyScopeInput).last
     }
 
     private func aggregateConfiguration(tapUID: String) -> [String: Any] {

@@ -68,6 +68,10 @@ final class SegmentWriter {
         }
     }
 
+    func record(tracks: [RecordingTrack]) {
+        journal.tracks = tracks
+    }
+
     func finish() throws(CaptureError) {
         if framesInSegment > 0 {
             try closeSegment()

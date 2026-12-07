@@ -30,7 +30,7 @@ let package = Package(
         ),
         .testTarget(
             name: "DeckTests",
-            dependencies: ["DeckCore", "DeckThings", "DeckCalendar", "DeckFixtures"]
+            dependencies: ["DeckCore", "DeckThings", "DeckCalendar", "DeckCapture", "DeckMeetings", "DeckFixtures"]
         ),
     ],
     swiftLanguageModes: [.v6]

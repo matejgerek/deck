@@ -24,6 +24,8 @@ final class SampleRing: @unchecked Sendable {
 
     var droppedFrames: Int { dropped.load(ordering: .relaxed) }
 
+    var deliveredFrames: Int { writeIndex.load(ordering: .relaxed) + dropped.load(ordering: .relaxed) }
+
     func write(interleaved samples: UnsafePointer<Float>, frames: Int, channels: Int) {
         guard frames > 0, channels > 0 else { return }
         let write = writeIndex.load(ordering: .relaxed)

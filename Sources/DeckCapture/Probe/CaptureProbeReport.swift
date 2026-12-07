@@ -11,6 +11,7 @@ struct CaptureProbeReport: Encodable, Sendable {
     var durations: [Double] = []
     var channelPeaks: [[String: Double]] = []
     var journalPhase: String?
+    var tracks: [RecordingTrack] = []
     var micLevel: [String: Double] = [:]
     var systemLevel: [String: Double] = [:]
     var warnings: [String] = []
