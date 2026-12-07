@@ -1,7 +1,8 @@
 import AVFoundation
 import Foundation
 
-final class MicrophoneInput {
+// Built on the microphone queue, then handed to the control queue; never used from two queues at once.
+final class MicrophoneInput: @unchecked Sendable {
     private(set) var ring: SampleRing?
     private(set) var voiceProcessing = false
     private let engine = AVAudioEngine()
@@ -14,9 +15,13 @@ final class MicrophoneInput {
     var isRunning: Bool { engine.isRunning }
 
     func start() throws(CaptureError) {
+        let clock = ContinuousClock()
         let input = engine.inputNode
         if wantsVoiceProcessing {
+            let began = clock.now
             enableVoiceProcessing(on: input)
+            let elapsed = CaptureSession.milliseconds(began.duration(to: clock.now))
+            CaptureLog.logger.notice("Voice processing setup took \(elapsed) ms (enabled \(self.voiceProcessing))")
         }
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else {
@@ -31,12 +36,15 @@ final class MicrophoneInput {
         engine.connect(input, to: engine.mainMixerNode, format: format)
         engine.mainMixerNode.outputVolume = 0
         engine.prepare()
+        let began = clock.now
         do {
             try engine.start()
         } catch {
             stop()
             throw .microphoneUnavailable(error.localizedDescription)
         }
+        let elapsed = CaptureSession.milliseconds(began.duration(to: clock.now))
+        CaptureLog.logger.notice("Microphone engine started in \(elapsed) ms at \(format.sampleRate, privacy: .public) Hz")
     }
 
     private func enableVoiceProcessing(on input: AVAudioInputNode) {

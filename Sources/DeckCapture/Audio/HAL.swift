@@ -72,6 +72,11 @@ enum HAL {
         get(system, kAudioHardwarePropertyDefaultInputDevice, default: unknown)
     }
 
+    static func isBluetooth(_ device: AudioObjectID) -> Bool {
+        let transport: UInt32 = get(device, kAudioDevicePropertyTransportType, default: 0)
+        return transport == kAudioDeviceTransportTypeBluetooth || transport == kAudioDeviceTransportTypeBluetoothLE
+    }
+
     static func fourCC(_ status: OSStatus) -> String {
         let value = UInt32(bitPattern: status)
         let bytes = [24, 16, 8, 0].map { UInt8((value >> UInt32($0)) & 0xFF) }
