@@ -7,6 +7,7 @@ struct MeetingLibrary: Sendable {
     var meetingsURL: URL { base.appending(path: "Meetings", directoryHint: .isDirectory) }
     var databaseURL: URL { base.appending(path: "deck.sqlite") }
     var cacheURL: URL { base.appending(path: "Cache", directoryHint: .isDirectory) }
+    var spendURL: URL { base.appending(path: "spend.json") }
 
     func folder(_ id: MeetingID) -> MeetingFolder {
         MeetingFolder(url: meetingsURL.appending(path: id.rawValue, directoryHint: .isDirectory))

@@ -2,7 +2,7 @@ import DeckCore
 import Foundation
 
 extension LocalMeetingPipeline {
-    func run(_ step: PipelineStep, of meeting: MeetingID) async -> Bool {
+    func perform(_ step: PipelineStep, of meeting: MeetingID) async -> Bool {
         let folder = library.folder(meeting)
         let attempts = ((try? index().jobs(meeting)) ?? []).first { $0.step == step }?.attempts ?? 0
         do {

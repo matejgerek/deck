@@ -13,4 +13,5 @@ public protocol MeetingPipeline: Sendable {
     func search(_ text: String) async throws -> [MeetingSearchHit]
     func discard(_ meeting: MeetingID) async throws -> URL?
     func restore(_ meeting: MeetingID, from trashed: URL?) async throws
+    func spending() async -> Spending
 }
