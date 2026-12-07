@@ -11,7 +11,7 @@ Native macOS app, Swift 6.2 in Swift 6 language mode, macOS 26, arm64. SwiftPM p
 - DeckState: @Observable stores on the main actor. DeckCore only. No AppKit or SwiftUI.
 - DeckUI: SwiftUI views, Tokens and components. DeckCore and DeckState only. No adapters, no I/O.
 - Deck: composition root only (panels, hotkeys, settings, permissions, URL scheme, probes). No feature logic.
-- Tests/DeckTests: Swift Testing, pure logic only.
+- No unit tests for now: don't add a test target or write tests.
 
 ## Data flow
 - adapter -> store -> view. Views send intents to stores; they never call adapters.
