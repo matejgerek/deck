@@ -14,7 +14,7 @@ struct LevelBars: View {
             }
         }
         .frame(height: Metrics.levelBarsHeight)
-        .animation(.easeOut(duration: Motion.levelUpdate), value: levels)
+        .animation(.linear(duration: Motion.levelUpdate), value: levels)
         .accessibilityHidden(true)
     }
 }

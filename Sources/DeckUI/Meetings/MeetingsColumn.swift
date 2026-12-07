@@ -43,7 +43,7 @@ public struct MeetingsColumn: View {
                 .scrollIndicators(.never)
                 .onChange(of: store.selectedRow) { _, row in
                     guard let row else { return }
-                    withAnimation(.easeOut(duration: Motion.selection)) { proxy.scrollTo(row) }
+                    proxy.scrollTo(row)
                 }
             }
         }
@@ -73,7 +73,7 @@ public struct MeetingsColumn: View {
                 .padding(.horizontal, Spacing.xs)
                 .padding(.top, Spacing.xxs)
                 .padding(.bottom, Spacing.s)
-                .animation(.easeOut(duration: Motion.suggestionFade), value: groups)
+                .animation(Motion.easeOut(Motion.suggestionFade), value: groups)
             }
             if !store.recent.isEmpty {
                 Text("RECENT RECORDINGS")

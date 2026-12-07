@@ -3,6 +3,7 @@ import SwiftUI
 
 public struct ToastView: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let actions: ActionCenter
 
     public init(actions: ActionCenter) {
@@ -26,12 +27,12 @@ public struct ToastView: View {
                 .padding(.horizontal, Spacing.toastHorizontal)
                 .background(palette.primaryBackground, in: RoundedRectangle(cornerRadius: Radius.row, style: .continuous))
                 .shadow(color: palette.shadow, radius: Metrics.shadowRadius, y: Metrics.shadowY)
-                .transition(.opacity)
+                .transition(.opacity.combined(with: .offset(y: reduceMotion ? .zero : Metrics.toastRise)))
                 .id(toast.id)
             }
         }
         .padding(.bottom, Metrics.toastBottom)
-        .animation(.easeOut(duration: Motion.toastFade), value: actions.toast)
+        .animation(Motion.easeOut(Motion.toastFade), value: actions.toast)
     }
 
     private func action(_ title: String, perform: @escaping () -> Void) -> some View {

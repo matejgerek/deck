@@ -72,11 +72,11 @@ public struct ScheduleCard: View {
                                 .padding(.bottom, Spacing.xl)
                         }
                     }
-                    .animation(.easeOut(duration: Motion.rowChange), value: agenda.entries)
+                    .animation(Motion.easeOut(Motion.rowChange), value: agenda.entries)
                 }
                 .onChange(of: store.selection) { _, id in
                     guard let id else { return }
-                    withAnimation(.easeOut(duration: Motion.selection)) { proxy.scrollTo(id) }
+                    proxy.scrollTo(id)
                 }
             }
         }

@@ -24,18 +24,15 @@ struct TodayListView: View {
                         rows(list.done)
                     }
                 }
-                .animation(.easeOut(duration: Motion.rowChange), value: list)
-                .animation(.easeOut(duration: Motion.rowChange), value: store.detail?.todo)
+                .animation(Motion.easeOut(Motion.rowChange), value: list)
             }
             .onChange(of: store.selection) { _, id in
                 guard let id else { return }
-                withAnimation(.easeOut(duration: Motion.selection)) { proxy.scrollTo(id) }
+                proxy.scrollTo(id)
             }
             .onChange(of: store.detail) { _, detail in
                 guard let detail else { return }
-                withAnimation(.easeOut(duration: Motion.selection)) {
-                    proxy.scrollTo(DetailAnchor(todo: detail.todo, field: detail.field))
-                }
+                proxy.scrollTo(DetailAnchor(todo: detail.todo, field: detail.field))
             }
             .onChange(of: store.editing) { _, editing in
                 guard editing == .newTodo else { return }

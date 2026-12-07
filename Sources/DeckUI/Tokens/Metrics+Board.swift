@@ -9,9 +9,9 @@ extension Metrics {
     public static let nowLine: CGFloat = 1
     public static let justDoneTint: Double = 0.10
     public static let freshTint: Double = 0.22
-    public static let checkPopLow: CGFloat = 0.7
     public static let checkPopHigh: CGFloat = 1.18
     public static let toastBottom: CGFloat = 84
+    public static let toastRise: CGFloat = 8
     public static let menuWidth: CGFloat = 420
     public static let menuTop: CGFloat = 210
     public static let editorWidth: CGFloat = 480

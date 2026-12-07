@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CheckBox: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var isOn: Bool
     var action: () -> Void
 
@@ -24,8 +25,7 @@ struct CheckBox: View {
             view.scaleEffect(scale)
         } keyframes: { _ in
             KeyframeTrack {
-                MoveKeyframe(Metrics.checkPopLow)
-                CubicKeyframe(Metrics.checkPopHigh, duration: Motion.checkPopRise)
+                CubicKeyframe(isOn && !reduceMotion ? Metrics.checkPopHigh : 1, duration: Motion.checkPopRise)
                 CubicKeyframe(CGFloat(1), duration: Motion.checkPopSettle)
             }
         }
