@@ -6,6 +6,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
     let transcriptStep: TranscriptStep
     let summaryStep: SummaryStep
     let timeouts: PipelineTimeouts
+    let ledger: SpendLedger?
     let maximumAttempts = 3
     private let broadcaster = Broadcaster<Void>()
     private var openedIndex: MeetingIndex?
@@ -25,18 +26,21 @@ public actor LocalMeetingPipeline: MeetingPipeline {
         timeouts: PipelineTimeouts = PipelineTimeouts()
     ) {
         let library = MeetingLibrary(base: base)
+        let ledger = SpendLedger(url: library.spendURL)
         let transcriber = GeminiTranscriber(
             apiKey: apiKey,
             cache: ResponseCache(directory: library.cacheURL.appending(path: "transcription", directoryHint: .isDirectory)),
+            ledger: ledger,
             languageCodes: languageHints
         )
         self.init(
             library: library,
             transcriber: transcriber,
-            extractor: ClaudeExtractor(executable: claude, model: claudeModel),
+            extractor: ClaudeExtractor(executable: claude, model: claudeModel, ledger: ledger),
             userName: userName,
             timeouts: timeouts,
-            audioLimit: nil
+            audioLimit: nil,
+            ledger: ledger
         )
     }
 
@@ -46,12 +50,14 @@ public actor LocalMeetingPipeline: MeetingPipeline {
         extractor: any Extractor,
         userName: @escaping @Sendable () -> String?,
         timeouts: PipelineTimeouts,
-        audioLimit: Double?
+        audioLimit: Double?,
+        ledger: SpendLedger? = nil
     ) {
         self.library = library
         self.transcriptStep = TranscriptStep(transcriber: transcriber, audioLimit: audioLimit)
         self.summaryStep = SummaryStep(extractor: extractor, userName: userName)
         self.timeouts = timeouts
+        self.ledger = ledger
     }
 
     public nonisolated var changes: AsyncStream<Void> { broadcaster.stream() }
@@ -212,7 +218,8 @@ public actor LocalMeetingPipeline: MeetingPipeline {
             meeting: meeting,
             summary: summary.map { MeetingSummary(points: $0.points) },
             transcript: try folder.readTranscript()?.transcript,
-            suggestions: summary?.suggestions.map(\.suggestion) ?? []
+            suggestions: summary?.suggestions.map(\.suggestion) ?? [],
+            cost: await ledger?.cost(of: id)
         )
     }
 

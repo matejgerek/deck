@@ -2,6 +2,9 @@ import DeckCore
 import Foundation
 
 enum FixtureMeetings {
+    private static let transcriptUSDPerMinute = 0.0021
+    private static let summaryUSD = 0.012
+
     static func make(_ scenario: FixtureScenario, on day: FixtureDay) -> [MeetingDetail] {
         guard scenario != .empty else { return [] }
         let specs = scenario == .busyDay ? busy(base) : base
@@ -28,6 +31,7 @@ enum FixtureMeetings {
         ), on: day)
         result.summary = nil
         result.transcript = nil
+        result.cost = nil
         result.meeting.state = .failed(.transcript, reason: "The transcription service didn't answer in time")
         return result
     }
@@ -58,7 +62,8 @@ enum FixtureMeetings {
             meeting: meeting,
             summary: MeetingSummary(points: spec.summary),
             transcript: transcript(spec.transcript),
-            suggestions: suggestions
+            suggestions: suggestions,
+            cost: CostBreakdown(transcriptUSD: Double(spec.minutes) * transcriptUSDPerMinute, summaryUSD: summaryUSD)
         )
     }
 

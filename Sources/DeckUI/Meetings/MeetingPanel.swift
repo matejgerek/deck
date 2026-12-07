@@ -27,6 +27,12 @@ public struct MeetingPanel: View {
                     Text(MeetingFormat.panelMeta(detail.meeting, now: now))
                         .font(TypeScale.panelMeta)
                         .foregroundStyle(palette.text2)
+                    if let cost = detail.cost.flatMap({ CostFormat.meeting($0) }) {
+                        Text(cost)
+                            .font(TypeScale.panelMeta)
+                            .foregroundStyle(palette.text3)
+                            .help(CostFormat.note)
+                    }
                 }
                 Spacer(minLength: .zero)
                 MeetingButton(title: "Close", key: "esc") { store.close() }

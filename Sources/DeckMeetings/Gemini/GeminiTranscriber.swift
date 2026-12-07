@@ -84,7 +84,11 @@ struct GeminiTranscriber: TranscriptionProvider {
             estimateUSD: estimate,
             costUSD: cost,
             inputTokens: usage.inputTokens,
-            outputTokens: usage.outputTokens
+            outputTokens: usage.outputTokens,
+            meeting: SpendContext.meeting,
+            step: .transcript,
+            provider: .gemini,
+            basis: .pricedFromTokens
         ))
         let seconds = String(format: "%.0f", piece.duration)
         MeetingsLog.logger.notice("Transcribed piece \(piece.index) (\(seconds, privacy: .public) s) in \(Int(elapsed)) s")

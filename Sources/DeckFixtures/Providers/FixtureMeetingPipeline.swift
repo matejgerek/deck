@@ -129,6 +129,16 @@ public actor FixtureMeetingPipeline: MeetingPipeline {
         }
     }
 
+    public func spending() async -> Spending {
+        let costs = details.compactMap(\.cost)
+        guard !costs.isEmpty else { return Spending() }
+        let total = CostBreakdown(
+            transcriptUSD: costs.compactMap(\.transcriptUSD).reduce(0, +),
+            summaryUSD: costs.compactMap(\.summaryUSD).reduce(0, +)
+        )
+        return Spending(thisMonth: total, allTime: total)
+    }
+
     private func check() throws {
         switch failure {
         case .none: return

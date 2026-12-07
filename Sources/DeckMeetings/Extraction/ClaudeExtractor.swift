@@ -4,6 +4,7 @@ struct ClaudeExtractor: Extractor {
     var executable: URL?
     var model = "sonnet"
     var runner = ProcessRunner()
+    var ledger: SpendLedger?
 
     var name: String { "claude \(model)" }
 
@@ -29,11 +30,29 @@ struct ClaudeExtractor: Extractor {
             input: Data(text.utf8),
             directory: FileManager.default.temporaryDirectory
         )
+        await recordSpend(result.output)
         guard result.status == 0 else {
             let detail = String(bytes: result.error.prefix(300), encoding: .utf8) ?? ""
             throw .extractorFailed("claude exited with \(result.status): \(detail)")
         }
         return try Self.decode(result.output)
+    }
+
+    private func recordSpend(_ output: Data) async {
+        guard let ledger, let usage = ClaudeUsage.parse(output) else { return }
+        await ledger.record(SpendEntry(
+            date: Date(),
+            key: "summary",
+            model: usage.model ?? model,
+            audioSeconds: 0,
+            costUSD: usage.costUSD,
+            inputTokens: usage.inputTokens,
+            outputTokens: usage.outputTokens,
+            meeting: SpendContext.meeting,
+            step: .summary,
+            provider: .claude,
+            basis: .reportedAPIEquivalent
+        ))
     }
 
     static func decode(_ output: Data) throws(MeetingsError) -> Extraction {

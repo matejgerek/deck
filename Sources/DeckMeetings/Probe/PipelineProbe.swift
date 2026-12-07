@@ -37,7 +37,8 @@ public enum PipelineProbe {
             extractor: extractor,
             userName: { options.userName },
             timeouts: PipelineTimeouts(),
-            audioLimit: options.excerpt
+            audioLimit: options.excerpt,
+            ledger: ledger
         )
         var report = PipelineProbeReport(health: await pipeline.health)
         report.meeting = id.rawValue
