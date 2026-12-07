@@ -46,7 +46,6 @@ struct SuggestionGroupHeader: View {
         .padding(.trailing, Spacing.groupTrailing)
         .background(isSelected ? palette.selectionBackground : .clear, in: shape)
         .overlay { shape.strokeBorder(isSelected ? palette.selectionBorder : .clear, lineWidth: Spacing.hairline) }
-        .animation(.easeOut(duration: Motion.selection), value: isSelected)
     }
 
     private var subtitle: String {

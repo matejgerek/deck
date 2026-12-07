@@ -42,6 +42,5 @@ struct PanelSuggestionRow: View {
         .background(isSelected ? palette.selectionBackground : .clear, in: shape)
         .overlay { shape.strokeBorder(isSelected ? palette.selectionBorder : palette.divider, lineWidth: Spacing.hairline) }
         .opacity(display == .skipped ? Metrics.skippedOpacity : 1)
-        .animation(.easeOut(duration: Motion.selection), value: isSelected)
     }
 }

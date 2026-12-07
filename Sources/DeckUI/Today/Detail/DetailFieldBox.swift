@@ -17,6 +17,5 @@ struct DetailFieldBox<Content: View>: View {
             .overlay { shape.strokeBorder(isRinged ? palette.selectionBorder : .clear, lineWidth: Spacing.hairline) }
             .contentShape(shape)
             .onTapGesture(perform: action)
-            .animation(.easeOut(duration: Motion.selection), value: isRinged)
     }
 }

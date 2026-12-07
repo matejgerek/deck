@@ -35,7 +35,6 @@ public struct Row<Content: View>: View {
         .background(background(palette), in: shape)
         .overlay { shape.strokeBorder(isSelected ? palette.selectionBorder : .clear, lineWidth: Spacing.hairline) }
         .contentShape(shape)
-        .animation(.easeOut(duration: Motion.selection), value: isSelected)
     }
 
     private func background(_ palette: Palette) -> Color {

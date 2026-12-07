@@ -38,7 +38,6 @@ struct SuggestionRow: View {
         .background(background(palette), in: shape)
         .overlay { shape.strokeBorder(isSelected ? palette.selectionBorder : palette.divider, lineWidth: Spacing.hairline) }
         .opacity(display == .pending ? 1 : Metrics.suggestionMetaOpacity)
-        .animation(.easeOut(duration: Motion.selection), value: isSelected)
     }
 
     private func background(_ palette: Palette) -> Color {
