@@ -4,7 +4,7 @@ struct TranscriptStitcher: Sendable {
     var matcher = SpeakerMatcher()
     var mergeGap = 1.0
 
-    func stitch(_ pieces: [StitchedPiece]) -> (turns: [PieceTurn], speakers: [String]) {
+    func stitch(_ pieces: [StitchedPiece], envelope: LevelEnvelope? = nil) -> (turns: [PieceTurn], speakers: [String]) {
         var speakers: [String] = []
         var result: [PieceTurn] = []
         var previous: [PieceTurn] = []
@@ -15,6 +15,7 @@ struct TranscriptStitcher: Sendable {
                 let overlapStart = piece.start
                 let overlapEnd = pieces[index - 1].end
                 mapping = matcher.mapping(from: matcher.votes(previous: previous, next: shifted, from: overlapStart, to: overlapEnd))
+                carryOver(into: &mapping, piece: shifted, speakers: speakers, earlier: result, envelope: envelope)
             }
             for turn in shifted where mapping[turn.speaker] == nil {
                 let label = "speaker-\(speakers.count + 1)"
@@ -35,6 +36,27 @@ struct TranscriptStitcher: Sendable {
             previous = relabelled
         }
         return (result, speakers)
+    }
+
+    // A speaker who stays quiet through the overlap gets no votes. When exactly one label is left on each side,
+    // they are the same person unless the levels say one is the microphone and the other the call.
+    private func carryOver(
+        into mapping: inout [String: String],
+        piece: [PieceTurn],
+        speakers: [String],
+        earlier: [PieceTurn],
+        envelope: LevelEnvelope?
+    ) {
+        let unmatched = Set(piece.map(\.speaker)).subtracting(mapping.keys)
+        let unused = Set(speakers).subtracting(mapping.values)
+        guard unmatched.count == 1, unused.count == 1, let raw = unmatched.first, let known = unused.first else { return }
+        if let envelope {
+            let detector = MeDetector()
+            let new = detector.scores(piece.filter { $0.speaker == raw }, envelope: envelope)[raw]
+            let old = detector.scores(earlier.filter { $0.speaker == known }, envelope: envelope)[known]
+            if let new, let old, abs(new - old) > 0.3 { return }
+        }
+        mapping[raw] = known
     }
 
     private func append(_ turn: PieceTurn, to turns: inout [PieceTurn]) {
