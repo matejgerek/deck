@@ -73,7 +73,7 @@ public struct MeetingsColumn: View {
                 .padding(.horizontal, Spacing.xs)
                 .padding(.top, Spacing.xxs)
                 .padding(.bottom, Spacing.s)
-                .animation(Motion.easeOut(Motion.suggestionFade), value: groups)
+                .animation(Motion.easeOut(Motion.suggestionFade), value: groups.map(\.suggestions))
             }
             if !store.recent.isEmpty {
                 Text("RECENT RECORDINGS")
