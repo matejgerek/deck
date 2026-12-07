@@ -13,6 +13,7 @@ public struct SettingsView: View {
             SetupSettingsSection(model: model)
             GeneralSettingsSection(model: model)
             CalendarSettingsSection(model: model)
+            SpendingSettingsSection(spending: model.spending)
         }
         .formStyle(.grouped)
         .frame(width: Metrics.settingsWidth, height: Metrics.settingsHeight)

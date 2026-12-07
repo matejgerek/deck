@@ -14,6 +14,7 @@ public final class SettingsModel {
     public private(set) var loginItemProblem: String?
     public private(set) var claudePath: String?
     public private(set) var requesting: PermissionKind?
+    public private(set) var spending: Spending?
     public var hotKeyProblem: String?
     public var secretDrafts: [SecretKind: String] = [:]
 
@@ -23,6 +24,7 @@ public final class SettingsModel {
     private let readPermissions: @MainActor () async -> [Permission]
     private let requestPermission: @MainActor (PermissionKind) async -> Void
     private let locateClaude: @MainActor () -> URL?
+    private let readSpending: @Sendable () async -> Spending?
     private let timeout: Duration
 
     public init(
@@ -33,7 +35,8 @@ public final class SettingsModel {
         timeout: Duration = .seconds(5),
         permissions: @escaping @MainActor () async -> [Permission],
         request: @escaping @MainActor (PermissionKind) async -> Void = { _ in },
-        claude: @escaping @MainActor () -> URL? = { nil }
+        claude: @escaping @MainActor () -> URL? = { nil },
+        spending: @escaping @Sendable () async -> Spending? = { nil }
     ) {
         self.settings = settings
         self.calendar = calendar
@@ -43,6 +46,7 @@ public final class SettingsModel {
         self.readPermissions = permissions
         self.requestPermission = request
         self.locateClaude = claude
+        self.readSpending = spending
     }
 
     public var writableCalendars: [CalendarInfo] {
@@ -55,6 +59,7 @@ public final class SettingsModel {
         loginItem = login.state
         claudePath = locateClaude()?.path(percentEncoded: false)
         permissions = await readPermissions()
+        await refreshSpending()
         let provider = calendar
         let health = await provider.health
         let result: Result<[CalendarInfo], any Error>
@@ -76,6 +81,14 @@ public final class SettingsModel {
         storedSecrets = Set(SecretKind.allCases.filter(secrets.contains))
         claudePath = locateClaude()?.path(percentEncoded: false)
         permissions = await readPermissions()
+        await refreshSpending()
+    }
+
+    private func refreshSpending() async {
+        let read = readSpending
+        if let fresh = try? await Deadline.run(within: timeout, { await read() }) {
+            spending = fresh
+        }
     }
 
     public func request(_ kind: PermissionKind) async {
