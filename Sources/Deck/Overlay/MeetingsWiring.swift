@@ -19,6 +19,8 @@ struct MeetingsWiring {
         focus: FocusModel,
         registry: CommandRegistry,
         present: @escaping @MainActor () -> Void = {},
+        copier: TextCopier = .none,
+        leave: @escaping @MainActor () -> Void = {},
         now: @escaping @Sendable () -> Date
     ) {
         let addTodo: @Sendable (TodoDraft) async throws -> TodoID = { try await todos.create($0) }
@@ -35,7 +37,14 @@ struct MeetingsWiring {
             now: now
         )
         meetings = MeetingsStore(pipeline: pipeline, focus: focus, addTodo: addTodo, now: now)
-        panel = MeetingPanelStore(meetings: meetings, pipeline: pipeline, focus: focus, actions: board.actions)
+        panel = MeetingPanelStore(
+            meetings: meetings,
+            pipeline: pipeline,
+            focus: focus,
+            actions: board.actions,
+            copier: copier,
+            leave: leave
+        )
         let panel = panel
         today.meetingOpener = { panel.open($0) }
         palette = PaletteStore(

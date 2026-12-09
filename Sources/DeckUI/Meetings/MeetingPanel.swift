@@ -35,7 +35,14 @@ public struct MeetingPanel: View {
                     }
                 }
                 Spacer(minLength: .zero)
-                MeetingButton(title: "Close", key: "esc") { store.close() }
+                HStack(spacing: Spacing.m) {
+                    if store.hasTranscript {
+                        MeetingButton(title: store.justCopied ? "Copied" : "Copy transcript", key: "⌘⇧C") {
+                            store.copyTranscript()
+                        }
+                    }
+                    MeetingButton(title: "Close", key: "esc") { store.close() }
+                }
             }
             .padding(.top, Spacing.panelTop)
             .padding(.horizontal, Spacing.panelHorizontal)

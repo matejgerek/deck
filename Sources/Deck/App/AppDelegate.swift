@@ -36,17 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             },
             now: composition.now
         )
-        let meetings = MeetingsWiring(
-            recorder: composition.recorder,
-            pipeline: composition.pipeline,
-            todos: composition.todos,
-            board: board,
-            focus: focus,
-            registry: registry,
-            present: { [weak self] in self?.overlay?.show() },
-            now: composition.now
-        )
-
+        let meetings = makeMeetings(composition: composition, board: board, focus: focus, registry: registry)
         meetingsWiring = meetings
         let overlay = OverlayController(
             focus: focus,
@@ -83,6 +73,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let links = pendingLinks
         pendingLinks = []
         links.forEach(open)
+    }
+
+    private func makeMeetings(
+        composition: Composition,
+        board: Board,
+        focus: FocusModel,
+        registry: CommandRegistry
+    ) -> MeetingsWiring {
+        MeetingsWiring(
+            recorder: composition.recorder,
+            pipeline: composition.pipeline,
+            todos: composition.todos,
+            board: board,
+            focus: focus,
+            registry: registry,
+            present: { [weak self] in self?.overlay?.show() },
+            copier: TextCopier { text in
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+            },
+            leave: { [weak self] in self?.overlay?.hide() },
+            now: composition.now
+        )
     }
 
     private func start(composition: Composition, board: Board, meetings: MeetingsWiring) {

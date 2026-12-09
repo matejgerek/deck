@@ -238,6 +238,14 @@ public final class MeetingsCommandSet {
             panelCommand("panel.addAll", "Add all", KeyShortcut(.character("a"), modifiers: .shift), hint: true) { $0.addAll() },
             tabCommand(),
             Command(
+                id: CommandID("panel.copyTranscript"),
+                title: "Copy transcript",
+                shortcut: KeyShortcut(.character("c"), modifiers: [.command, .shift]),
+                layer: .meeting,
+                isAvailable: { [weak self] in self?.panel.hasTranscript ?? false },
+                perform: { [weak self] in self?.panel.copyTranscript() }
+            ),
+            Command(
                 id: CommandID("panel.retry"),
                 title: "Retry",
                 shortcut: KeyShortcut(.character("r"), modifiers: .shift),

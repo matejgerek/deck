@@ -9,26 +9,37 @@ public final class MeetingPanelStore {
     public internal(set) var problem: String?
     public private(set) var tab: MeetingPanelTab = .summary
     public private(set) var selection = 0
+    public private(set) var justCopied = false
     public let meetings: MeetingsStore
 
     let pipeline: any MeetingPipeline
     let focus: FocusModel
     let timeout: Duration
     let actions: ActionCenter?
+    let copier: TextCopier
+    let leave: @MainActor () -> Void
+    let copiedBeat: Duration
     @ObservationIgnored private var watch: Task<Void, Never>?
+    @ObservationIgnored private var leaving: Task<Void, Never>?
 
     public init(
         meetings: MeetingsStore,
         pipeline: any MeetingPipeline,
         focus: FocusModel,
         actions: ActionCenter? = nil,
-        timeout: Duration = .seconds(5)
+        copier: TextCopier = .none,
+        leave: @escaping @MainActor () -> Void = {},
+        timeout: Duration = .seconds(5),
+        copiedBeat: Duration = .milliseconds(600)
     ) {
         self.meetings = meetings
         self.pipeline = pipeline
         self.focus = focus
         self.actions = actions
+        self.copier = copier
+        self.leave = leave
         self.timeout = timeout
+        self.copiedBeat = copiedBeat
     }
 
     public var isOpen: Bool {
@@ -102,6 +113,8 @@ public final class MeetingPanelStore {
         if focus.layer == .meeting {
             focus.backOut()
         }
+        leaving?.cancel()
+        justCopied = false
         detail = nil
         problem = nil
     }
@@ -120,6 +133,20 @@ public final class MeetingPanelStore {
 
     public func show(_ newTab: MeetingPanelTab) {
         tab = newTab
+    }
+
+    public func copyTranscript() {
+        guard let transcript = detail?.transcript, !transcript.lines.isEmpty else { return }
+        copier.copy(TranscriptText.plain(transcript))
+        justCopied = true
+        leaving?.cancel()
+        let beat = copiedBeat
+        leaving = Task { [weak self] in
+            try? await Task.sleep(for: beat)
+            guard !Task.isCancelled, let self else { return }
+            self.justCopied = false
+            self.leave()
+        }
     }
 
     public func toggleTab() {
