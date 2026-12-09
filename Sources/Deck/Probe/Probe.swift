@@ -10,7 +10,7 @@ enum Probe {
         case .things: await ThingsProbe.run(arguments)
         case .calendar: await CalendarProbe.run(arguments)
         case .capture: await CaptureProbe.run(arguments)
-        case .pipeline: await PipelineProbe.run(arguments) { Keychain.geminiKey() }
+        case .pipeline: await PipelineProbe.run(arguments) { SecretFile.geminiKey() }
         case .shell: await ShellProbe.run(arguments)
         }
     }

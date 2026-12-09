@@ -9,7 +9,7 @@ struct SecretRow: View {
     var body: some View {
         LabeledContent {
             HStack {
-                SecureField(isStored ? "Saved in Keychain" : "Not set", text: draft)
+                SecureField(isStored ? "Saved" : "Not set", text: draft)
                     .labelsHidden()
                     .frame(width: Metrics.secretField)
                     .onSubmit { model.saveDraft(for: kind) }

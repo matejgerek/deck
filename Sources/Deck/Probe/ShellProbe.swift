@@ -6,6 +6,7 @@ enum ShellProbe {
     static func run(_ arguments: [String]) async -> Int32 {
         let settings = AppSettings()
         let keychain = Keychain()
+        let secrets = SecretFile()
         var report: [String: Any] = [
             "bundleID": Bundle.main.bundleIdentifier ?? "none",
             "development": BuildFlavor.isDevelopment,
@@ -15,7 +16,8 @@ enum ShellProbe {
             "shownCalendars": settings.shownCalendarIDs.map { "\($0.count)" } ?? "all",
             "loginItem": "\(LoginItem().state)",
             "permissions": Dictionary(uniqueKeysWithValues: await PermissionReader.current().map { ($0.kind.rawValue, $0.state.rawValue) }),
-            "secretsStored": Dictionary(uniqueKeysWithValues: SecretKind.allCases.map { ($0.rawValue, keychain.contains($0)) }),
+            "secretsReadable": Dictionary(uniqueKeysWithValues: SecretKind.allCases.map { ($0.rawValue, secrets.contains($0)) }),
+            "keychainLeftovers": Dictionary(uniqueKeysWithValues: SecretKind.allCases.map { ($0.rawValue, keychain.contains($0)) }),
         ]
         if arguments.contains("keychain") {
             report["keychainRoundTrip"] = roundTrip(keychain)

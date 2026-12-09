@@ -32,11 +32,11 @@ struct Composition {
         let meetings = paths.folder("Meetings")
         let pipeline = LocalMeetingPipeline(
             base: paths.dataFolder,
-            apiKey: { Keychain.geminiKey() },
+            apiKey: { SecretFile.geminiKey() },
             userName: { AppSettings.storedUserName() }
         )
         return Composition(
-            todos: ThingsTodoProvider(authToken: Keychain().read(.thingsAuthToken)),
+            todos: ThingsTodoProvider(authToken: SecretFile().read(.thingsAuthToken)),
             calendar: calendar,
             recorder: CoreAudioRecorder(),
             pipeline: pipeline,

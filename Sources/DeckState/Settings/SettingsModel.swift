@@ -111,7 +111,7 @@ public final class SettingsModel {
             try secrets.save(trimmed, for: kind)
             secretProblem = nil
         } catch {
-            secretProblem = "Couldn't save the \(kind.title) in the Keychain"
+            secretProblem = "Couldn't save the \(kind.title)"
         }
         storedSecrets = Set(SecretKind.allCases.filter(secrets.contains))
     }
@@ -126,7 +126,7 @@ public final class SettingsModel {
             try secrets.remove(kind)
             secretProblem = nil
         } catch {
-            secretProblem = "Couldn't remove the \(kind.title) from the Keychain"
+            secretProblem = "Couldn't remove the \(kind.title)"
         }
         storedSecrets = Set(SecretKind.allCases.filter(secrets.contains))
     }

@@ -56,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let model = SettingsModel(
             settings: settings,
             calendar: composition.calendar,
-            secrets: Keychain(),
+            secrets: SecretFile(),
             loginItem: LoginItem(),
             permissions: { await PermissionReader.current() },
             request: { await PermissionRequester.request($0) },
