@@ -218,10 +218,15 @@ public final class RecordingStore {
                 await self?.startFailed(error)
                 return
             }
-            self?.attach(meeting.id)
+            guard let self else { return }
+            guard case .recording = phase else {
+                discardEmpty(meeting.id)
+                return
+            }
+            attach(meeting.id)
             var started = session
             started.meeting = meeting.id
-            await self?.startRecorder(started, into: meeting.audioFolder)
+            await startRecorder(started, into: meeting.audioFolder)
         }
     }
 
@@ -252,7 +257,11 @@ public final class RecordingStore {
 
     private func finish(_ session: RecordingSession) async {
         defer { isStopping = false }
-        guard let meeting = session.meeting else { return }
+        guard let meeting = session.meeting else {
+            if case .processing = phase { phase = .idle }
+            status = .idle
+            return
+        }
         let recorder = recorder
         do {
             try await Deadline.run(within: timeout) { try await recorder.stop() }

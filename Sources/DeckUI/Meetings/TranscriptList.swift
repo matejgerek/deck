@@ -8,7 +8,7 @@ struct TranscriptList: View {
     var body: some View {
         let palette = Palette.current(scheme)
         let tint = SpeakerTint(transcript: transcript, palette: palette)
-        VStack(alignment: .leading, spacing: Spacing.xl) {
+        LazyVStack(alignment: .leading, spacing: Spacing.xl) {
             if !transcript.incomplete.isEmpty {
                 Text(incompleteNote)
                     .font(TypeScale.note)

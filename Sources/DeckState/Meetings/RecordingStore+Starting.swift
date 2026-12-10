@@ -41,7 +41,7 @@ extension RecordingStore {
             await startFailed(error)
             Task { [weak self] in
                 let result = await start.result
-                await self?.lateStartFinished(result, session: session, resuming: resuming)
+                self?.lateStartFinished(result, session: session, resuming: resuming)
             }
         } catch {
             await startFailed(error)

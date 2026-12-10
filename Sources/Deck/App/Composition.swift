@@ -43,7 +43,7 @@ struct Composition {
             paths: paths,
             now: { Date() },
             prepare: {
-                _ = await calendar.requestAccess()
+                Task { _ = await calendar.requestAccess() }
                 recoverRecordings(in: meetings)
                 Task { await pipeline.resumePending() }
             }
