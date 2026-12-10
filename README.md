@@ -18,7 +18,7 @@ HUB_VERSION=0.1.1 ./build.sh                     # release build
 Dev builds accept a few extra flags:
 
 ```sh
-build/Deck.app/Contents/MacOS/Deck --fixtures busyDay   # freeNow, inMeeting, quietDay, evening, busyDay, empty, unavailable, failing
+build/Deck.app/Contents/MacOS/Deck --fixtures busyDay   # freeNow, inMeeting, quietDay, evening, busyDay, empty, noMeetings, unavailable, failing
 build/Deck.app/Contents/MacOS/Deck --probe things       # prints today's to-dos as JSON
 open -W --stdout /dev/stdout build/Deck.app --args --probe calendar
 ```

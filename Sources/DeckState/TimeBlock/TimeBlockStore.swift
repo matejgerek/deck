@@ -62,6 +62,26 @@ public final class TimeBlockStore {
         focus.push(.timeBlockMenu)
     }
 
+    public func block(into gap: FreeGap) {
+        guard let item = today.selectedItem, !item.isDone else {
+            actions.say("Select an open to-do in Today first")
+            return
+        }
+        guard let target = target(among: schedule.knownCalendars) else {
+            actions.say("No calendar Deck can add events to")
+            return
+        }
+        let start = FreeSlots.roundUp(gap.start, to: Self.gapStep, calendar: schedule.calendar)
+        let minutes = min(item.estimateMinutes ?? defaultMinutes, Int(gap.end.timeIntervalSince(start) / 60))
+        guard minutes > 0 else { return }
+        let end = start.addingTimeInterval(TimeInterval(minutes * 60))
+        schedule.create(
+            EventDraft(title: item.todo.title, start: start, end: end, calendar: target.id),
+            doneText: "Blocked \(ClockText.range(from: start, to: end)) on your \(target.title) calendar",
+            failureText: "Couldn't block it on your calendar"
+        )
+    }
+
     public func move(by offset: Int) {
         guard let menu, !menu.slots.isEmpty else { return }
         let count = menu.slots.count
@@ -118,7 +138,21 @@ public final class TimeBlockStore {
             isAvailable: { [weak self] in self?.today.detail != nil },
             perform: { [weak self] in self?.begin() }
         )
+        let gapBlock = Command(
+            id: CommandID("schedule.gap.block"),
+            title: "Block the selected to-do in this free time",
+            shortcut: KeyShortcut(.character("b")),
+            area: .schedule,
+            showsInHints: true,
+            hintTitle: "Block a to-do",
+            isAvailable: { [weak self] in self?.schedule.selectedGap != nil },
+            perform: { [weak self] in
+                guard let self, let gap = self.schedule.selectedGap else { return }
+                self.block(into: gap)
+            }
+        )
         registry.register([block], after: TodayStore.deferCommand)
+        registry.register([gapBlock])
         registry.register([detailBlock])
         registry.register(menuCommands)
     }
@@ -128,6 +162,8 @@ public final class TimeBlockStore {
         let preferred = preferredCalendar()
         return writable.first { $0.id == preferred } ?? writable.first
     }
+
+    private static let gapStep = 5
 
     private func close() {
         menu = nil

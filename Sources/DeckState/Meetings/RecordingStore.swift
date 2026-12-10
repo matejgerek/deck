@@ -190,7 +190,7 @@ public final class RecordingStore {
         }
     }
 
-    private func session(for event: CalendarEvent) -> RecordingSession {
+    func session(for event: CalendarEvent) -> RecordingSession {
         RecordingSession(
             title: event.title,
             event: event.id,
@@ -199,7 +199,7 @@ public final class RecordingStore {
         )
     }
 
-    private func begin(_ session: RecordingSession) {
+    func begin(_ session: RecordingSession) {
         if let lateStart {
             rejoin(lateStart.session, waitingFor: lateStart.task)
             return

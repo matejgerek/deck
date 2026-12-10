@@ -12,6 +12,7 @@ extension Palette {
         selectionBackground: Color(hex: 0x6E9BFF, alpha: 0.16),
         selectionBorder: Color(hex: 0x6E9BFF, alpha: 0.45),
         selectionText: Color(hex: 0xECEEF2),
+        selectionDimBackground: Color(hex: 0xFFFFFF, alpha: 0.06),
         keycapBackground: Color(hex: 0xFFFFFF, alpha: 0.12),
         keycapBorder: Color(hex: 0xFFFFFF, alpha: 0.14),
         keycapText: Color(hex: 0xE6E8EE),

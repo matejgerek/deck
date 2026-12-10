@@ -8,9 +8,11 @@ public final class ScheduleStore {
     public private(set) var state: CardState<ScheduleDay> = .empty(reason: "Nothing scheduled today")
     public private(set) var now: Date
     public private(set) var showsEarlier = false
+    public internal(set) var showsTomorrow = false
+    public internal(set) var tomorrow: ScheduleDay?
     public internal(set) var editing: EventEditing?
     public var editTitle = ""
-    var selectedID: EventID?
+    var selectedRow: ScheduleRowID?
     var localEvents: [LocalEvent] = []
     var eventOverrides: [EventID: EventOverride] = [:]
     var hiddenEvents: Set<EventID> = []
@@ -49,6 +51,7 @@ public final class ScheduleStore {
         self.tick = tick
         self.clock = now
         self.now = now()
+        focus.onDismiss { [weak self] in self?.showToday() }
     }
 
     public var agenda: ScheduleAgenda? {
@@ -70,12 +73,6 @@ public final class ScheduleStore {
     }
 
     public var isFocused: Bool { focus.area == .schedule }
-
-    public var selection: EventID? {
-        guard let entries = agenda?.entries, !entries.isEmpty else { return nil }
-        if let selectedID, entries.contains(where: { $0.id == selectedID }) { return selectedID }
-        return (entries.first { $0.phase != .past } ?? entries.first)?.id
-    }
 
     public func start() {
         guard watch == nil else { return }
@@ -108,6 +105,7 @@ public final class ScheduleStore {
         let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
         let day = DateInterval(start: start, end: end)
         let health = await provider.health
+        await loadTomorrow(after: end)
         let result: Result<ScheduleDay, any Error>
         do {
             result = .success(try await Deadline.run(within: timeout) {
@@ -138,14 +136,18 @@ public final class ScheduleStore {
     }
 
     public func select(_ id: EventID) {
-        selectedID = id
+        select(row: .event(id))
+    }
+
+    public func select(row id: ScheduleRowID) {
+        selectedRow = id
         focus.area = .schedule
     }
 
     public func move(by offset: Int) {
-        guard let entries = agenda?.entries, !entries.isEmpty else { return }
-        let index = selection.flatMap { id in entries.firstIndex { $0.id == id } } ?? 0
-        selectedID = entries[max(0, min(entries.count - 1, index + offset))].id
+        guard let rows = shownAgenda?.rows, !rows.isEmpty else { return }
+        let index = selectedRowID.flatMap { id in rows.firstIndex { $0.id == id } } ?? 0
+        selectedRow = rows[max(0, min(rows.count - 1, index + offset))].id
     }
 
     public func join(_ event: CalendarEvent) {
@@ -157,7 +159,7 @@ public final class ScheduleStore {
     }
 
     public func joinSelected() {
-        guard let id = selection, let entry = agenda?.entries.first(where: { $0.id == id }) else { return }
+        guard let entry = selectedEntry else { return }
         join(entry.event)
     }
 }

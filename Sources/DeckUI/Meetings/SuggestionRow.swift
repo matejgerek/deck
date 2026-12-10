@@ -4,6 +4,7 @@ import SwiftUI
 
 struct SuggestionRow: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.columnFocus) private var columnFocus
     var suggestion: SuggestedTodo
     var display: SuggestionDisplay
     var now: Date
@@ -13,6 +14,7 @@ struct SuggestionRow: View {
 
     var body: some View {
         let palette = Palette.current(scheme)
+        let style = SelectionStyle(palette: palette, focus: columnFocus)
         let shape = RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
         HStack(alignment: .top, spacing: Spacing.l) {
             VStack(alignment: .leading, spacing: Spacing.suggestionMetaTop) {
@@ -32,16 +34,16 @@ struct SuggestionRow: View {
                 Text("Skipped").font(TypeScale.note).foregroundStyle(palette.text3).fixedSize()
             }
         }
-        .foregroundStyle(isSelected ? palette.selectionText : palette.text)
+        .foregroundStyle(isSelected ? style.text : palette.text)
         .padding(.vertical, Spacing.suggestionVertical)
         .padding(.horizontal, Spacing.xl)
-        .background(background(palette), in: shape)
-        .overlay { shape.strokeBorder(isSelected ? palette.selectionBorder : palette.divider, lineWidth: Spacing.hairline) }
+        .background(background(palette, style), in: shape)
+        .overlay { shape.strokeBorder(isSelected ? style.border : palette.divider, lineWidth: Spacing.hairline) }
         .opacity(display == .pending ? 1 : Metrics.suggestionMetaOpacity)
     }
 
-    private func background(_ palette: Palette) -> Color {
-        if isSelected { return palette.selectionBackground }
+    private func background(_ palette: Palette, _ style: SelectionStyle) -> Color {
+        if isSelected { return style.background }
         return display == .added ? palette.nowBackground : .clear
     }
 }

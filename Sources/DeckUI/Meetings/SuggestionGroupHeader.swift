@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SuggestionGroupHeader: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.columnFocus) private var columnFocus
     var group: SuggestionGroup
     var now: Date
     var isSelected: Bool
@@ -11,6 +12,7 @@ struct SuggestionGroupHeader: View {
 
     var body: some View {
         let palette = Palette.current(scheme)
+        let style = SelectionStyle(palette: palette, focus: columnFocus)
         let shape = RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
         HStack(spacing: Spacing.m) {
             Button(action: onToggle) {
@@ -40,12 +42,12 @@ struct SuggestionGroupHeader: View {
                     .fixedSize()
             }
         }
-        .foregroundStyle(isSelected ? palette.selectionText : palette.text)
+        .foregroundStyle(isSelected ? style.text : palette.text)
         .padding(.vertical, Spacing.xs)
         .padding(.leading, Spacing.groupLeading)
         .padding(.trailing, Spacing.groupTrailing)
-        .background(isSelected ? palette.selectionBackground : .clear, in: shape)
-        .overlay { shape.strokeBorder(isSelected ? palette.selectionBorder : .clear, lineWidth: Spacing.hairline) }
+        .background(isSelected ? style.background : .clear, in: shape)
+        .overlay { shape.strokeBorder(isSelected ? style.border : .clear, lineWidth: Spacing.hairline) }
     }
 
     private var subtitle: String {

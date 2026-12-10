@@ -6,6 +6,7 @@ struct TodayListView: View {
     let store: TodayStore
     let list: TodayList
     let blockedAt: (TodayItem) -> Date?
+    let linkedTitle: String?
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -20,8 +21,19 @@ struct TodayListView: View {
                         rows(list.evening)
                     }
                     if !list.done.isEmpty {
-                        SectionLabel(title: "Done")
-                        rows(list.done)
+                        DoneRow(
+                            count: list.done.count,
+                            isExpanded: store.showsDone,
+                            isSelected: store.isDoneRowSelected,
+                            showsAction: store.isFocused && store.isDoneRowSelected
+                        ) {
+                            store.selectDoneRow()
+                            store.toggleDone()
+                        }
+                        .id(TodayListView.doneRowID)
+                        if store.showsDone {
+                            rows(list.done)
+                        }
                     }
                 }
                 .animation(Motion.easeOut(Motion.rowChange), value: list)
@@ -29,6 +41,10 @@ struct TodayListView: View {
             .onChange(of: store.selection) { _, id in
                 guard let id else { return }
                 proxy.scrollTo(id)
+            }
+            .onChange(of: store.isDoneRowSelected) { _, isSelected in
+                guard isSelected else { return }
+                proxy.scrollTo(TodayListView.doneRowID)
             }
             .onChange(of: store.detail) { _, detail in
                 guard let detail else { return }
@@ -52,7 +68,8 @@ struct TodayListView: View {
                         item: item,
                         today: list.day,
                         blockedAt: item.isDone ? nil : blockedAt(item),
-                        isSelected: store.isFocused && store.selection == item.id
+                        isSelected: store.selection == item.id,
+                        isLinked: linkedTitle == item.todo.title
                     )
                 }
             }
@@ -61,4 +78,5 @@ struct TodayListView: View {
     }
 
     private static let newRowID = "new-todo"
+    private static let doneRowID = "done-row"
 }

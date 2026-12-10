@@ -43,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let overlay = OverlayController(
             focus: focus,
             registry: registry,
-            content: OverlayContent.make(registry: registry, board: board, meetings: meetings, now: composition.now)
+            content: OverlayContent.make(registry: registry, focus: focus, board: board, meetings: meetings, now: composition.now)
         )
         let model = SettingsModel(
             settings: settings,

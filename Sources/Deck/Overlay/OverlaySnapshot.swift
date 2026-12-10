@@ -40,7 +40,8 @@ enum OverlaySnapshot {
         let desk = isLight
             ? Color(.sRGB, red: 0.788, green: 0.808, blue: 0.839)
             : Color(.sRGB, red: 0.106, green: 0.133, blue: 0.188)
-        let view = NSHostingView(rootView: OverlayContent.make(registry: registry, board: board, meetings: meetings, now: { now })
+        let content = OverlayContent.make(registry: registry, focus: focus, board: board, meetings: meetings, now: { now })
+        let view = NSHostingView(rootView: content
             .frame(width: size.width, height: size.height)
             .background(desk)
             .environment(\.colorScheme, isLight ? .light : .dark))

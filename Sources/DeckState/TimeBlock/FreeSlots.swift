@@ -28,7 +28,7 @@ enum FreeSlots {
         return Array(slots.filter { $0.minutes >= step }.prefix(limit))
     }
 
-    private static func roundUp(_ date: Date, to step: Int, calendar: Calendar) -> Date {
+    static func roundUp(_ date: Date, to step: Int, calendar: Calendar) -> Date {
         let midnight = calendar.startOfDay(for: date)
         let span = TimeInterval(step * 60)
         return midnight.addingTimeInterval((date.timeIntervalSince(midnight) / span).rounded(.up) * span)

@@ -13,7 +13,7 @@ public struct MeetingsColumn: View {
     }
 
     public var body: some View {
-        Card("From meetings") {
+        Card("From meetings", isPrimary: true) {
             if store.pendingTotal > 0 {
                 Text("\(store.pendingTotal) suggested")
             }
@@ -51,7 +51,7 @@ public struct MeetingsColumn: View {
 
     private func list(_ digest: MeetingsDigest) -> some View {
         let palette = Palette.current(scheme)
-        let selected = store.selectedRow
+        let selected = store.cursorRow
         return VStack(alignment: .leading, spacing: .zero) {
             if let failure = store.failure {
                 FailureLine(text: failure) { store.retry() }

@@ -11,6 +11,7 @@ public struct Palette: Sendable {
     public var selectionBackground: Color
     public var selectionBorder: Color
     public var selectionText: Color
+    public var selectionDimBackground: Color
     public var keycapBackground: Color
     public var keycapBorder: Color
     public var keycapText: Color

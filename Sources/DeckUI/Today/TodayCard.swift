@@ -5,24 +5,30 @@ import SwiftUI
 public struct TodayCard: View {
     private let store: TodayStore
     private let blockedAt: (TodayItem) -> Date?
+    private let linkedTitle: () -> String?
 
-    public init(store: TodayStore, blockedAt: @escaping (TodayItem) -> Date? = { _ in nil }) {
+    public init(
+        store: TodayStore,
+        blockedAt: @escaping (TodayItem) -> Date? = { _ in nil },
+        linkedTitle: @escaping () -> String? = { nil }
+    ) {
         self.store = store
         self.blockedAt = blockedAt
+        self.linkedTitle = linkedTitle
     }
 
     public var body: some View {
-        Card("Today") {
+        Card("Today", isPrimary: true) {
             if let list = store.currentList {
                 Text("\(list.openCount) open")
             }
         } content: {
             switch store.list {
             case let .content(list):
-                TodayListView(store: store, list: list, blockedAt: blockedAt)
+                TodayListView(store: store, list: list, blockedAt: blockedAt, linkedTitle: linkedTitle())
             case let .degraded(list, reason):
                 CardMessage(text: reason)
-                TodayListView(store: store, list: list, blockedAt: blockedAt)
+                TodayListView(store: store, list: list, blockedAt: blockedAt, linkedTitle: linkedTitle())
             case let .empty(reason):
                 if store.editing == .newTodo {
                     NewTodoRow(store: store)

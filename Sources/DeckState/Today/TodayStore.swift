@@ -12,9 +12,11 @@ public final class TodayStore {
     public internal(set) var deadlineMenu: DeadlineMenu?
     public internal(set) var unsavedNotes: [TodoID: String] = [:]
     public internal(set) var notesBase: String?
+    public internal(set) var showsDone = false
     public var editText = ""
     @ObservationIgnored public var meetingOpener: (@MainActor (MeetingID) -> Void)?
     var selectedID: TodoID?
+    var picksDoneRow = false
     var overrides: [TodoID: TodoOverride] = [:]
     var created: [LocalTodo] = []
     var hidden: Set<TodoID> = []

@@ -29,6 +29,11 @@ struct Board {
         blocks.register(in: registry)
         schedule.register(in: registry)
         actions.register(in: registry)
+        registry.register(ColumnCommands.make(focus: focus))
+        let today = today
+        let schedule = schedule
+        focus.setSelectable(.today) { today.selection != nil || today.isDoneRowSelected }
+        focus.setSelectable(.schedule) { schedule.selectedRowID != nil }
     }
 
     func start() {
