@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let hub = HubStatus()
     private var pendingLinks: [DeepLink] = []
     private var meetingsWiring: MeetingsWiring?
+    private var pill: PillController?
 
     init(options: LaunchOptions) {
         self.options = options
@@ -56,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let hub = hub
         let settingsWindow = SettingsWindowController(model: model) { hub.report() }
         self.overlay = overlay
+        pill = PillController(recording: meetings.recording, triggers: meetings.triggers, focus: focus, settings: settings)
         overlay.onDeckLink = { [weak self] link in self?.open(link) }
         overlay.onShow = { Self.reloadTodayIfUnavailable(board) }
         self.settingsWindow = settingsWindow
@@ -88,7 +90,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             board: board,
             focus: focus,
             registry: registry,
-            present: { [weak self] in self?.overlay?.show() },
             copier: TextCopier { text in
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(text, forType: .string)

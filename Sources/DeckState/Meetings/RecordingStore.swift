@@ -41,6 +41,7 @@ public final class RecordingStore {
         self.levels = Array(repeating: 0, count: levelCount)
         self.currentMeeting = currentMeeting
         self.now = now
+        focus.onSummon { [weak self] in self?.restorePromptFocus() }
     }
 
     public var warning: RecordingWarning? {
@@ -277,6 +278,12 @@ public final class RecordingStore {
         if focus.layer == .recordingPrompt {
             focus.backOut()
         }
+    }
+
+    // Summoning the overlay resets every focus layer, which would hand R and Esc back to the board.
+    private func restorePromptFocus() {
+        guard case .prompt = phase, focus.layer != .recordingPrompt else { return }
+        focus.push(.recordingPrompt)
     }
 
     private func expirePrompt(_ event: EventID) {

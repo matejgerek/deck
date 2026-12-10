@@ -10,7 +10,7 @@ enum OverlayContent {
         } centre: {
             VStack(spacing: Spacing.centreGap) {
                 ConsoleBar(store: meetings.palette)
-                RecordingBar(store: meetings.recording) { meetings.review() }
+                RecordingBar(store: meetings.recording, triggers: meetings.triggers) { meetings.review() }
                 TodayCard(store: board.today) { board.schedule.blockStart(for: $0.todo.title) }
             }
         } right: {
