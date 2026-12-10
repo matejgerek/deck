@@ -1,7 +1,7 @@
 import Foundation
 
 struct GeminiTranscriber: TranscriptionProvider {
-    var model = "gemini-3.5-transcribe"
+    var model = "gemini-transcribe-1"
     var endpoint = URL(string: "https://generativelanguage.googleapis.com/v1beta/models")
     var apiKey: @Sendable () -> String?
     var cache: ResponseCache?
