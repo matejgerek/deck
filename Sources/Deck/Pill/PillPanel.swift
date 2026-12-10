@@ -8,6 +8,7 @@ final class PillPanel: NSPanel {
         hasShadow = false
         level = .statusBar
         hidesOnDeactivate = false
+        canHide = false
         isReleasedWhenClosed = false
         ignoresMouseEvents = true
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]

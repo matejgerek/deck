@@ -144,7 +144,7 @@ public final class RecordingTriggers {
 
     private func endOfEvent(in session: RecordingSession) -> Date? {
         guard let id = session.event else { return nil }
-        return schedule.agenda?.entries.first { $0.event.id == id }?.event.end
+        return schedule.shownDay?.events.first { $0.id == id }?.end
     }
 
     // Summoning the overlay resets every focus layer, which would hand R and Esc back to the board.

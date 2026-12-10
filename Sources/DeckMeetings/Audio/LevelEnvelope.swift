@@ -3,11 +3,17 @@ import Foundation
 struct LevelEnvelope: Hashable, Sendable {
     static let window = 0.5
 
-    var mic: [Float]
-    var system: [Float]
+    let mic: [Float]
+    let system: [Float]
+    let micSpeechLevel: Float
+    let systemSpeechLevel: Float
 
-    var micSpeechLevel: Float { Self.percentile(mic, 0.9) }
-    var systemSpeechLevel: Float { Self.percentile(system, 0.9) }
+    init(mic: [Float], system: [Float]) {
+        self.mic = mic
+        self.system = system
+        micSpeechLevel = Self.percentile(mic, 0.9)
+        systemSpeechLevel = Self.percentile(system, 0.9)
+    }
 
     func gains(maximum: Float = 4) -> [AudioRole: Float] {
         let micLevel = micSpeechLevel

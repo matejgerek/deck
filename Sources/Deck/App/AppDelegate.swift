@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pendingLinks: [DeepLink] = []
     private var meetingsWiring: MeetingsWiring?
     private var pill: PillController?
+    private var dayObserver: (any NSObjectProtocol)?
 
     init(options: LaunchOptions) {
         self.options = options
@@ -68,7 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         LoginItem().applyDefaultOnce()
         hub.start()
-        start(composition: composition, board: board, meetings: meetings)
+        start(composition: composition, board: board, meetings: meetings, settings: settings)
         if options.fixtures != nil, BuildFlavor.isDevelopment {
             overlay.show()
         }
@@ -99,7 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
     }
 
-    private func start(composition: Composition, board: Board, meetings: MeetingsWiring) {
+    private func start(composition: Composition, board: Board, meetings: MeetingsWiring, settings: AppSettings) {
         let hub = hub
         Task {
             await composition.prepare()
@@ -107,6 +108,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if Self.needsSetupOnFirstLaunch() { open(.settings) }
             board.start()
             meetings.start()
+            Watch.changes(of: { settings.shownCalendarIDs }, perform: { _ in board.schedule.reload() })
+            dayObserver = NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated {
+                    board.today.reload()
+                    board.schedule.reload()
+                }
+            }
             await meetings.recording.resumeInterrupted()
         }
     }
