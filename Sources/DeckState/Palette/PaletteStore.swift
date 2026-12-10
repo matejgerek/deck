@@ -128,7 +128,7 @@ public final class PaletteStore {
         case let .add(text): add(text)
         case let .command(id, _, _): registry.perform(id)
         case let .todo(todo): selectTodo(todo.id)
-        case let .meeting(hit): panel.open(hit.meeting)
+        case let .meeting(hit): panel.open(hit.meeting, at: hit.sentence)
         }
     }
 

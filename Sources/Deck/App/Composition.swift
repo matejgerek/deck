@@ -33,7 +33,8 @@ struct Composition {
         let pipeline = LocalMeetingPipeline(
             base: paths.dataFolder,
             apiKey: { Keychain.geminiKey() },
-            userName: { AppSettings.storedUserName() }
+            userName: { AppSettings.storedUserName() },
+            removeFillers: { AppSettings.storedRemoveFillers() }
         )
         return Composition(
             todos: ThingsTodoProvider(authToken: { Keychain().read(.thingsAuthToken) }),

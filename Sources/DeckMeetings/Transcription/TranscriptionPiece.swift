@@ -6,6 +6,7 @@ struct TranscriptionPiece: Hashable, Sendable {
     var end: Double
     var key: String
     var languages: [String] = []
+    var vocabulary = TranscriptionVocabulary()
 
     var duration: Double { end - start }
 }

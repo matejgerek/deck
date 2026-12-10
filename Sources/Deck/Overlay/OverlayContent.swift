@@ -26,6 +26,7 @@ enum OverlayContent {
                 EventEditor(store: board.schedule)
                 MeetingPanel(store: meetings.panel, now: now)
                 MeetingDeleteConfirm(store: meetings.panel)
+                SpeakerRenameCard(store: meetings.panel)
                 CommandPalette(store: meetings.palette, now: now)
                 VStack {
                     Spacer()

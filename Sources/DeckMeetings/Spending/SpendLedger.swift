@@ -5,6 +5,7 @@ actor SpendLedger {
     private let url: URL
     private let capUSD: Double?
     private var loaded: SpendBook?
+    private var reserved: [UUID: Double] = [:]
 
     init(url: URL, capUSD: Double? = nil) {
         self.url = url
@@ -32,15 +33,24 @@ actor SpendLedger {
         return Double(entries.map(\.outputTokens).reduce(0, +)) / (seconds / 60)
     }
 
-    func check(estimateUSD: Double) throws(MeetingsError) {
-        guard let capUSD else { return }
-        let spent = book().totalUSD
-        guard spent + estimateUSD <= capUSD else {
-            throw .budgetExceeded(estimateUSD: estimateUSD, spentUSD: spent, capUSD: capUSD)
+    func reserve(estimateUSD: Double) throws(MeetingsError) -> UUID {
+        if let capUSD {
+            let spent = book().totalUSD + reserved.values.reduce(0, +)
+            guard spent + estimateUSD <= capUSD else {
+                throw .budgetExceeded(estimateUSD: estimateUSD, spentUSD: spent, capUSD: capUSD)
+            }
         }
+        let id = UUID()
+        reserved[id] = estimateUSD
+        return id
     }
 
-    func record(_ entry: SpendEntry) {
+    func release(_ reservation: UUID) {
+        reserved[reservation] = nil
+    }
+
+    func record(_ entry: SpendEntry, releasing reservation: UUID? = nil) {
+        if let reservation { reserved[reservation] = nil }
         var current = book()
         current.entries.append(entry)
         current.totalUSD = current.entries.map(\.costUSD).reduce(0, +)

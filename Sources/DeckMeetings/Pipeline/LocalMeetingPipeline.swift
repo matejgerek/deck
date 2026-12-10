@@ -23,6 +23,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
         claudeModel: String = "sonnet",
         languageHints: [String] = [],
         userName: @escaping @Sendable () -> String? = { nil },
+        removeFillers: @escaping @Sendable () -> Bool = { true },
         timeouts: PipelineTimeouts = PipelineTimeouts()
     ) {
         let library = MeetingLibrary(base: base)
@@ -38,6 +39,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
             transcriber: transcriber,
             extractor: ClaudeExtractor(executable: claude, model: claudeModel, ledger: ledger),
             userName: userName,
+            removeFillers: removeFillers,
             timeouts: timeouts,
             audioLimit: nil,
             ledger: ledger
@@ -49,12 +51,13 @@ public actor LocalMeetingPipeline: MeetingPipeline {
         transcriber: any TranscriptionProvider,
         extractor: any Extractor,
         userName: @escaping @Sendable () -> String?,
+        removeFillers: @escaping @Sendable () -> Bool = { true },
         timeouts: PipelineTimeouts,
         audioLimit: Double?,
         ledger: SpendLedger? = nil
     ) {
         self.library = library
-        self.transcriptStep = TranscriptStep(transcriber: transcriber, audioLimit: audioLimit)
+        self.transcriptStep = TranscriptStep(transcriber: transcriber, audioLimit: audioLimit, removeFillers: removeFillers)
         self.summaryStep = SummaryStep(extractor: extractor, userName: userName)
         self.timeouts = timeouts
         self.ledger = ledger
@@ -233,6 +236,17 @@ public actor LocalMeetingPipeline: MeetingPipeline {
         summary.suggestions[position].state = state
         try folder.write(summary)
         try index().replaceSuggestions(meeting, with: summary.suggestions)
+        changed()
+    }
+
+    public func renameSpeaker(_ name: String, to newName: String, in meeting: MeetingID) async throws {
+        let folder = library.folder(meeting)
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, var transcript = try folder.readTranscript() else { throw MeetingsError.missingTranscript }
+        for index in transcript.speakers.indices where transcript.speakers[index].name == name {
+            transcript.speakers[index].name = trimmed
+        }
+        try folder.write(transcript)
         changed()
     }
 

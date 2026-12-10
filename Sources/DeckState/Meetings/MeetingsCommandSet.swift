@@ -25,7 +25,10 @@ public final class MeetingsCommandSet {
     }
 
     public func install() {
-        registry.register(boardCommands() + columnCommands() + promptCommands() + panelCommands() + deleteCommands() + paletteCommands())
+        registry.register(
+            boardCommands() + columnCommands() + promptCommands() + panelCommands() + deleteCommands() + transcriptCommands()
+                + paletteCommands()
+        )
         observeTitles()
     }
 
@@ -239,6 +242,14 @@ public final class MeetingsCommandSet {
                 perform: { [weak self] in self?.panel.copyTranscript() }
             ),
             Command(
+                id: CommandID("panel.copySummary"),
+                title: "Copy summary as Markdown",
+                shortcut: KeyShortcut(.character("c"), modifiers: [.command, .option]),
+                layer: .meeting,
+                isAvailable: { [weak self] in self?.panel.hasSummary ?? false },
+                perform: { [weak self] in self?.panel.copySummary() }
+            ),
+            Command(
                 id: CommandID("panel.retry"),
                 title: "Retry",
                 shortcut: KeyShortcut(.character("r"), modifiers: .shift),
@@ -247,7 +258,7 @@ public final class MeetingsCommandSet {
                 isAvailable: { [weak self] in self?.panel.canRetry ?? false },
                 perform: { [weak self] in self?.panel.retry() }
             ),
-            panelCommand("panel.close", "Close", KeyShortcut(.escape), hint: true) { $0.close() },
+            panelCommand("panel.close", "Close", KeyShortcut(.escape), hint: true) { $0.backOutOrClose() },
         ]
     }
 
