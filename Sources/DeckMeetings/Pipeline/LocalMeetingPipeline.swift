@@ -291,7 +291,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
 
     private func stopped(_ step: PipelineStep, in jobs: [JobRow]) -> Bool {
         guard let job = jobs.first(where: { $0.step == step }) else { return false }
-        return job.status == .failed && job.nextRetry == nil
+        return job.status == .failed && (job.nextRetry.map { $0 > Date() } ?? true)
     }
 
     private func attempts(_ step: PipelineStep, in jobs: [JobRow]) -> Int {

@@ -6,6 +6,7 @@ public actor CoreAudioRecorder: Recorder {
     private nonisolated let activityMonitor = MicActivityMonitor()
     private var session: CaptureSession?
     private var stopping: CaptureSession?
+    private var isStopping = false
     private var systemFailure: CaptureError?
     private var systemStayedSilent = false
     private(set) var lastProblems: [CaptureError] = []
@@ -25,13 +26,19 @@ public actor CoreAudioRecorder: Recorder {
     }
 
     public func start(into folder: URL) async throws {
-        guard session == nil, stopping == nil else { throw CaptureError.alreadyRecording }
+        guard session == nil, !isStopping else { throw CaptureError.alreadyRecording }
+        if let unstopped = stopping {
+            // A stop failed and was dismissed instead of retried: try once more, then let it go.
+            stopping = nil
+            _ = try? await unstopped.stop()
+            guard session == nil, !isStopping else { throw CaptureError.alreadyRecording }
+        }
         let session = CaptureSession(status: statusBroadcaster)
         self.session = session
         do {
             try await session.start(into: folder)
         } catch {
-            self.session = nil
+            if self.session === session { self.session = nil }
             remember(session)
             throw error
         }
@@ -41,8 +48,11 @@ public actor CoreAudioRecorder: Recorder {
     @discardableResult
     func stopRecording() async throws(CaptureError) -> RecordingJournal {
         guard let session = stopping ?? session else { throw .notRecording }
+        guard !isStopping else { throw .notRecording }
         stopping = session
         self.session = nil
+        isStopping = true
+        defer { isStopping = false }
         let summary: CaptureSummary
         do {
             summary = try await session.stop()
