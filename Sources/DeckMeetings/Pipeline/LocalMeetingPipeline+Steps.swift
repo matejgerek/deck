@@ -16,8 +16,9 @@ extension LocalMeetingPipeline {
                 let audio = folder.audioFolder(for: file)
                 let transcriptStep = transcriptStep
                 let hints = LanguageHints(meeting: file.languages, recent: recentLanguages(excluding: meeting))
+                let vocabulary = TranscriptionVocabulary(people: file.people, userName: summaryStep.userName(), title: file.title)
                 let (transcript, report) = try await Deadline.run(seconds: seconds, step: step) {
-                    try await transcriptStep.run(audioFolder: audio, hints: hints)
+                    try await transcriptStep.run(audioFolder: audio, hints: hints, vocabulary: vocabulary)
                 }
                 guard !deleted.contains(meeting) else { return false }
                 try saveTranscript(transcript, report: report, of: meeting)

@@ -36,6 +36,7 @@ public enum PipelineProbe {
             transcriber: transcriber,
             extractor: extractor,
             userName: { options.userName },
+            removeFillers: { !options.keepFillers },
             timeouts: PipelineTimeouts(),
             audioLimit: options.excerpt,
             ledger: ledger
@@ -89,11 +90,15 @@ public enum PipelineProbe {
         let suffix = options.excerpt.map { "-excerpt\(Int($0))" } ?? ""
         let id = MeetingID("probe-\(digest)\(suffix)")
         let target = library.folder(id)
-        if try target.readMeeting() == nil {
+        if var existing = try target.readMeeting() {
+            existing.title = options.title ?? existing.title
+            existing.people = options.people.isEmpty ? existing.people : options.people
+            try target.write(existing)
+        } else {
             let modified = (try? folder.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date()
             try target.write(MeetingFile(
-                id: id, title: folder.lastPathComponent, start: modified, event: nil, people: [], languages: [],
-                durationSeconds: nil, audioFolder: folder.path, recording: false, created: Date()
+                id: id, title: options.title ?? folder.lastPathComponent, start: modified, event: nil, people: options.people,
+                languages: [], durationSeconds: nil, audioFolder: folder.path, recording: false, created: Date()
             ))
         }
         return (library, id)

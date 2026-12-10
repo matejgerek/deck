@@ -36,6 +36,11 @@ public struct MeetingPanel: View {
                 }
                 Spacer(minLength: .zero)
                 HStack(spacing: Spacing.m) {
+                    if store.hasSummary {
+                        MeetingButton(title: store.justCopiedSummary ? "Copied" : "Copy summary", key: "⌥⌘C") {
+                            store.copySummary()
+                        }
+                    }
                     if store.hasTranscript {
                         MeetingButton(title: store.justCopied ? "Copied" : "Copy transcript", key: "⌘⇧C") {
                             store.copyTranscript()
@@ -60,6 +65,16 @@ public struct MeetingPanel: View {
     }
 
     private func main(_ detail: MeetingDetail) -> some View {
+        ScrollViewReader { reader in
+            scroller(detail)
+                .onChange(of: store.highlightedLine) { _, line in
+                    guard let line else { return }
+                    withAnimation(.easeOut(duration: Motion.lineHighlight)) { reader.scrollTo(line, anchor: .center) }
+                }
+        }
+    }
+
+    private func scroller(_ detail: MeetingDetail) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xxl) {
                 if detail.meeting.state == .ready {
@@ -83,7 +98,7 @@ public struct MeetingPanel: View {
                         }
                     case .transcript:
                         if let transcript = detail.transcript {
-                            TranscriptList(transcript: transcript)
+                            TranscriptList(transcript: transcript, highlighted: store.highlightedLine)
                         }
                     }
                 } else {

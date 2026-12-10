@@ -14,9 +14,15 @@ enum PieceKey {
         return hex(hasher.finalize())
     }
 
-    static func hinted(_ key: String, languages: [String]) -> String {
-        guard !languages.isEmpty else { return key }
-        return hex(SHA256.hash(data: Data("\(key)|languages=\(languages.joined(separator: ","))".utf8)))
+    static func hinted(_ key: String, languages: [String], vocabulary: TranscriptionVocabulary = TranscriptionVocabulary()) -> String {
+        var hinted = key
+        if !languages.isEmpty {
+            hinted = hex(SHA256.hash(data: Data("\(hinted)|languages=\(languages.joined(separator: ","))".utf8)))
+        }
+        if !vocabulary.isEmpty {
+            hinted = hex(SHA256.hash(data: Data("\(hinted)|vocabulary=\(vocabulary.keyText)".utf8)))
+        }
+        return hinted
     }
 
     private static func hex(_ digest: SHA256.Digest) -> String {

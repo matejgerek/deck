@@ -17,4 +17,5 @@ extension Spacing {
     public static let indicatorTrailing: CGFloat = 14
     public static let summaryLine: CGFloat = 7
     public static let transcriptLine: CGFloat = 6
+    public static let highlightInset: CGFloat = 6
 }

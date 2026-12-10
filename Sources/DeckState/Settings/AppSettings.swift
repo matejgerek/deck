@@ -20,6 +20,9 @@ public final class AppSettings {
     public var appearance: Appearance {
         didSet { defaults.set(appearance.rawValue, forKey: Keys.appearance) }
     }
+    public var removeFillers: Bool {
+        didSet { defaults.set(removeFillers, forKey: Keys.removeFillers) }
+    }
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -31,6 +34,10 @@ public final class AppSettings {
         UserDefaults.standard.string(forKey: Keys.userName)
     }
 
+    public nonisolated static func storedRemoveFillers() -> Bool {
+        UserDefaults.standard.object(forKey: Keys.removeFillers) as? Bool ?? true
+    }
+
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         hotKey = defaults.data(forKey: Keys.hotKey).flatMap { try? JSONDecoder().decode(HotKey.self, from: $0) } ?? .standard
@@ -38,6 +45,7 @@ public final class AppSettings {
         timeBlockCalendarID = defaults.string(forKey: Keys.timeBlockCalendar).map(CalendarID.init(rawValue:))
         userName = defaults.string(forKey: Keys.userName) ?? ""
         appearance = defaults.string(forKey: Keys.appearance).flatMap(Appearance.init(rawValue:)) ?? .system
+        removeFillers = defaults.object(forKey: Keys.removeFillers) as? Bool ?? true
     }
 
     public func isShown(_ calendar: CalendarID) -> Bool {
@@ -64,5 +72,6 @@ public final class AppSettings {
         static let timeBlockCalendar = "timeBlockCalendar"
         static let appearance = "appearance"
         static let userName = "userName"
+        static let removeFillers = "removeFillers"
     }
 }

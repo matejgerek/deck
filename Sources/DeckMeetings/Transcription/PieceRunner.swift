@@ -7,9 +7,10 @@ struct PieceRunner: Sendable {
     func first(
         _ plan: PiecePlan,
         languages: [String],
+        vocabulary: TranscriptionVocabulary = TranscriptionVocabulary(),
         audio: () throws(MeetingsError) -> URL
     ) async throws(MeetingsError) -> PieceAttempt {
-        let piece = plan.piece(languages: languages)
+        let piece = plan.piece(languages: languages, vocabulary: vocabulary)
         if let cached = await transcriber.cached(piece) {
             let coverage = check.evaluate(cached, speechSeconds: plan.speechSeconds)
             return PieceAttempt(plan: plan, piece: piece, transcript: cached, coverage: coverage, usage: cached.usage, cachedHits: 1)
@@ -22,12 +23,13 @@ struct PieceRunner: Sendable {
     func retry(
         _ attempt: PieceAttempt,
         languages: [String],
+        vocabulary: TranscriptionVocabulary = TranscriptionVocabulary(),
         audio: () throws(MeetingsError) -> URL
     ) async throws(MeetingsError) -> PieceAttempt {
         guard attempt.coverage.isThin, !attempt.retried else { return attempt }
         var result = attempt
         result.retried = true
-        let piece = attempt.plan.piece(languages: languages)
+        let piece = attempt.plan.piece(languages: languages, vocabulary: vocabulary)
         if piece.key != attempt.piece.key, let cached = await transcriber.cached(piece) {
             let coverage = check.evaluate(cached, speechSeconds: attempt.plan.speechSeconds)
             if !coverage.isThin {

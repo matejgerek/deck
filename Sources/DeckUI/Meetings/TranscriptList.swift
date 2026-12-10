@@ -4,6 +4,7 @@ import SwiftUI
 struct TranscriptList: View {
     @Environment(\.colorScheme) private var scheme
     var transcript: Transcript
+    var highlighted: Int?
 
     var body: some View {
         let palette = Palette.current(scheme)
@@ -15,7 +16,7 @@ struct TranscriptList: View {
                     .foregroundStyle(palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(Array(transcript.lines.enumerated()), id: \.offset) { _, line in
+            ForEach(Array(transcript.lines.enumerated()), id: \.offset) { index, line in
                 HStack(alignment: .top, spacing: Spacing.l) {
                     Text(MeetingFormat.clock(line.start))
                         .font(TypeScale.stamp)
@@ -33,6 +34,14 @@ struct TranscriptList: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                .padding(Spacing.highlightInset)
+                .background(
+                    index == highlighted ? palette.selectionBackground : .clear,
+                    in: RoundedRectangle(cornerRadius: Radius.button, style: .continuous)
+                )
+                .padding(-Spacing.highlightInset)
+                .animation(.easeOut(duration: Motion.lineHighlight), value: highlighted)
+                .id(index)
             }
         }
     }

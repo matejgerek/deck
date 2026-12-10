@@ -2,7 +2,11 @@ import Foundation
 
 struct TranscriptStitcher: Sendable {
     var matcher = SpeakerMatcher()
-    var mergeGap = 1.0
+    static let sameSpeakerGap = 3.0
+    static let longestMergedTurn = 60.0
+
+    var mergeGap = sameSpeakerGap
+    var longestTurn = longestMergedTurn
     var minimumCarryWords = 5
     var minimumCarryShare = 0.03
     var levelDisagreement = 0.3
@@ -86,9 +90,15 @@ struct TranscriptStitcher: Sendable {
         return Set(words.filter { Double($0.value) >= floor }.keys)
     }
 
+    func merged(_ turns: [PieceTurn]) -> [PieceTurn] {
+        var result: [PieceTurn] = []
+        for turn in turns { append(turn, to: &result) }
+        return result
+    }
+
     private func append(_ turn: PieceTurn, to turns: inout [PieceTurn]) {
         guard var last = turns.last, last.speaker == turn.speaker, turn.start - last.end <= mergeGap,
-              !last.words.isEmpty || !turn.words.isEmpty else {
+              turn.end - last.start <= longestTurn, !last.words.isEmpty || !turn.words.isEmpty else {
             turns.append(turn)
             return
         }

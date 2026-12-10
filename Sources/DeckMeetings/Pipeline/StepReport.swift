@@ -12,6 +12,10 @@ struct StepReport: Codable, Hashable, Sendable {
     var incompletePieces: [IncompletePiece]?
     var languageHint: [String]?
     var usage: TranscriptionUsage?
+    var pieceTurns: Int?
+    var stitchedLines: Int?
+    var fillersRemoved: Int?
+    var vocabularyTerms: Int?
     var lines: Int?
     var words: Int?
     var speakers: Int?

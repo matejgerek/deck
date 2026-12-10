@@ -10,8 +10,11 @@ struct ProbeArguments: Sendable {
     var budget = 1.0
     var languages: [String] = []
     var userName: String?
+    var title: String?
+    var people: [String] = []
     var search: String?
     var rebuild = false
+    var keepFillers = false
 
     init(_ arguments: [String]) {
         var index = 0
@@ -25,7 +28,13 @@ struct ProbeArguments: Sendable {
             case "--base": base = value.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath, isDirectory: true) }
             case "--budget": budget = value.flatMap(Double.init) ?? budget
             case "--user": userName = value
+            case "--title": title = value
+            case "--people": people = value.map { $0.split(separator: ",").map(String.init) } ?? []
             case "--search": search = value
+            case "--keep-fillers":
+                keepFillers = true
+                index += 1
+                continue
             case "--rebuild":
                 rebuild = true
                 index += 1

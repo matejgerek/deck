@@ -10,6 +10,8 @@ public final class MeetingPanelStore {
     public private(set) var tab: MeetingPanelTab = .summary
     public private(set) var selection = 0
     public private(set) var justCopied = false
+    public private(set) var justCopiedSummary = false
+    public private(set) var highlightedLine: Int?
     public let meetings: MeetingsStore
 
     let pipeline: any MeetingPipeline
@@ -19,8 +21,11 @@ public final class MeetingPanelStore {
     let copier: TextCopier
     let leave: @MainActor () -> Void
     let copiedBeat: Duration
+    let highlightBeat: Duration
     @ObservationIgnored private var watch: Task<Void, Never>?
     @ObservationIgnored private var leaving: Task<Void, Never>?
+    @ObservationIgnored private var fading: Task<Void, Never>?
+    @ObservationIgnored private var pendingSentence: String?
 
     public init(
         meetings: MeetingsStore,
@@ -30,7 +35,8 @@ public final class MeetingPanelStore {
         copier: TextCopier = .none,
         leave: @escaping @MainActor () -> Void = {},
         timeout: Duration = .seconds(5),
-        copiedBeat: Duration = .milliseconds(600)
+        copiedBeat: Duration = .milliseconds(600),
+        highlightBeat: Duration = .milliseconds(2400)
     ) {
         self.meetings = meetings
         self.pipeline = pipeline
@@ -40,6 +46,7 @@ public final class MeetingPanelStore {
         self.leave = leave
         self.timeout = timeout
         self.copiedBeat = copiedBeat
+        self.highlightBeat = highlightBeat
     }
 
     public var isOpen: Bool {
@@ -62,6 +69,10 @@ public final class MeetingPanelStore {
 
     public var hasTranscript: Bool {
         !(detail?.transcript?.lines.isEmpty ?? true)
+    }
+
+    public var hasSummary: Bool {
+        !(detail?.summary?.points.isEmpty ?? true)
     }
 
     public var retryStep: PipelineStep? {
@@ -102,8 +113,8 @@ public final class MeetingPanelStore {
         }
     }
 
-    public func open(_ meeting: Meeting) {
-        show(meetings.detail(for: meeting.id) ?? MeetingDetail(meeting: meeting))
+    public func open(_ meeting: Meeting, at sentence: String? = nil) {
+        show(meetings.detail(for: meeting.id) ?? MeetingDetail(meeting: meeting), at: sentence)
     }
 
     public func close() {
@@ -114,7 +125,11 @@ public final class MeetingPanelStore {
             focus.backOut()
         }
         leaving?.cancel()
+        fading?.cancel()
         justCopied = false
+        justCopiedSummary = false
+        highlightedLine = nil
+        pendingSentence = nil
         detail = nil
         problem = nil
     }
@@ -139,12 +154,25 @@ public final class MeetingPanelStore {
         guard let transcript = detail?.transcript, !transcript.lines.isEmpty else { return }
         copier.copy(TranscriptText.plain(transcript))
         justCopied = true
+        leaveAfterCopy()
+    }
+
+    public func copySummary() {
+        guard let detail, hasSummary else { return }
+        let accepted = detail.suggestions.filter { meetings.display($0) == .added }
+        copier.copy(SummaryText.markdown(detail, accepted: accepted))
+        justCopiedSummary = true
+        leaveAfterCopy()
+    }
+
+    private func leaveAfterCopy() {
         leaving?.cancel()
         let beat = copiedBeat
         leaving = Task { [weak self] in
             try? await Task.sleep(for: beat)
             guard !Task.isCancelled, let self else { return }
             self.justCopied = false
+            self.justCopiedSummary = false
             self.leave()
         }
     }
@@ -200,15 +228,33 @@ public final class MeetingPanelStore {
         detail != nil
     }
 
-    private func show(_ detail: MeetingDetail) {
+    private func show(_ detail: MeetingDetail, at sentence: String? = nil) {
         self.detail = detail
         problem = nil
         tab = .summary
+        highlightedLine = nil
+        pendingSentence = sentence
         selection = max(0, detail.suggestions.firstIndex { meetings.display($0) == .pending } ?? 0)
         if focus.layer != .meeting {
             focus.push(.meeting)
         }
+        reveal()
         Task { [weak self] in await self?.reload() }
+    }
+
+    private func reveal() {
+        guard let sentence = pendingSentence, let transcript = detail?.transcript else { return }
+        pendingSentence = nil
+        guard detail?.meeting.state == .ready, let line = TranscriptText.line(matching: sentence, in: transcript) else { return }
+        tab = .transcript
+        highlightedLine = line
+        fading?.cancel()
+        let beat = highlightBeat
+        fading = Task { [weak self] in
+            try? await Task.sleep(for: beat)
+            guard !Task.isCancelled else { return }
+            self?.highlightedLine = nil
+        }
     }
 
     private func reload() async {
@@ -219,6 +265,7 @@ public final class MeetingPanelStore {
             guard detail?.meeting.id == id else { return }
             detail = fresh
             problem = nil
+            reveal()
         } catch {
             guard detail?.meeting.id == id else { return }
             problem = error is TimeoutError ? "This meeting took too long to load" : "Couldn't load this meeting"

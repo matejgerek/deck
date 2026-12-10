@@ -18,6 +18,8 @@ struct GeneralSettingsSection: View {
             }
             .pickerStyle(.segmented)
             TextField("Your name in transcripts", text: Bindable(model.settings).userName, prompt: Text("Me"))
+            Toggle("Remove filler words from transcripts", isOn: Bindable(model.settings).removeFillers)
+                .help("Drops “ehm”, “hm”, “uh” and similar sounds from new transcripts")
             Toggle("Open Deck when you log in", isOn: launchAtLogin)
                 .disabled(model.loginItem == .developmentBuild)
             if model.loginItem == .developmentBuild {

@@ -239,6 +239,14 @@ public final class MeetingsCommandSet {
                 perform: { [weak self] in self?.panel.copyTranscript() }
             ),
             Command(
+                id: CommandID("panel.copySummary"),
+                title: "Copy summary as Markdown",
+                shortcut: KeyShortcut(.character("c"), modifiers: [.command, .option]),
+                layer: .meeting,
+                isAvailable: { [weak self] in self?.panel.hasSummary ?? false },
+                perform: { [weak self] in self?.panel.copySummary() }
+            ),
+            Command(
                 id: CommandID("panel.retry"),
                 title: "Retry",
                 shortcut: KeyShortcut(.character("r"), modifiers: .shift),

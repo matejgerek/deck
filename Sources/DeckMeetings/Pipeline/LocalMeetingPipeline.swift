@@ -23,6 +23,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
         claudeModel: String = "sonnet",
         languageHints: [String] = [],
         userName: @escaping @Sendable () -> String? = { nil },
+        removeFillers: @escaping @Sendable () -> Bool = { true },
         timeouts: PipelineTimeouts = PipelineTimeouts()
     ) {
         let library = MeetingLibrary(base: base)
@@ -38,6 +39,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
             transcriber: transcriber,
             extractor: ClaudeExtractor(executable: claude, model: claudeModel, ledger: ledger),
             userName: userName,
+            removeFillers: removeFillers,
             timeouts: timeouts,
             audioLimit: nil,
             ledger: ledger
@@ -49,12 +51,13 @@ public actor LocalMeetingPipeline: MeetingPipeline {
         transcriber: any TranscriptionProvider,
         extractor: any Extractor,
         userName: @escaping @Sendable () -> String?,
+        removeFillers: @escaping @Sendable () -> Bool = { true },
         timeouts: PipelineTimeouts,
         audioLimit: Double?,
         ledger: SpendLedger? = nil
     ) {
         self.library = library
-        self.transcriptStep = TranscriptStep(transcriber: transcriber, audioLimit: audioLimit)
+        self.transcriptStep = TranscriptStep(transcriber: transcriber, audioLimit: audioLimit, removeFillers: removeFillers)
         self.summaryStep = SummaryStep(extractor: extractor, userName: userName)
         self.timeouts = timeouts
         self.ledger = ledger

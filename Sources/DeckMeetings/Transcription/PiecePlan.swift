@@ -7,7 +7,14 @@ struct PiecePlan: Hashable, Sendable {
     var baseKey: String
     var speechSeconds: Double?
 
-    func piece(languages: [String]) -> TranscriptionPiece {
-        TranscriptionPiece(index: index, start: start, end: end, key: PieceKey.hinted(baseKey, languages: languages), languages: languages)
+    func piece(languages: [String], vocabulary: TranscriptionVocabulary = TranscriptionVocabulary()) -> TranscriptionPiece {
+        TranscriptionPiece(
+            index: index,
+            start: start,
+            end: end,
+            key: PieceKey.hinted(baseKey, languages: languages, vocabulary: vocabulary),
+            languages: languages,
+            vocabulary: vocabulary
+        )
     }
 }
