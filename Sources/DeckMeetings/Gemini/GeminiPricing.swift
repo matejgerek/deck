@@ -1,9 +1,9 @@
 import Foundation
 
 struct GeminiPricing: Hashable, Sendable {
-    var inputUSDPerMillion = 2.0
-    var outputUSDPerMillion = 12.0
-    var audioTokensPerSecond = 32.0
+    var inputUSDPerMillion = 1.25
+    var outputUSDPerMillion = 7.5
+    var audioTokensPerSecond = 25.0
     var defaultOutputTokensPerMinute = 600.0
     var minimumOutputTokensPerMinute = 250.0
 
