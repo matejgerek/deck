@@ -23,6 +23,13 @@ enum RecordingText {
         }
     }
 
+    static func ending(_ reason: RecordingEndingReason) -> String {
+        switch reason {
+        case .callEnded: "Call ended?"
+        case .meetingOver: "Meeting ended?"
+        }
+    }
+
     static func suggestions(_ count: Int) -> String {
         count == 1 ? "1 suggested to-do" : "\(count) suggested to-dos"
     }

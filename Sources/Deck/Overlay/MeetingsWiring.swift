@@ -18,7 +18,6 @@ struct MeetingsWiring {
         board: Board,
         focus: FocusModel,
         registry: CommandRegistry,
-        present: @escaping @MainActor () -> Void = {},
         copier: TextCopier = .none,
         leave: @escaping @MainActor () -> Void = {},
         now: @escaping @Sendable () -> Date
@@ -62,7 +61,13 @@ struct MeetingsWiring {
                 focus.area = .today
             }
         )
-        triggers = RecordingTriggers(schedule: schedule, recording: recording, present: present, now: now)
+        triggers = RecordingTriggers(
+            schedule: schedule,
+            recording: recording,
+            focus: focus,
+            micActivity: recorder.micActivity,
+            now: now
+        )
         commands = MeetingsCommandSet(
             registry: registry,
             meetings: meetings,
@@ -71,18 +76,19 @@ struct MeetingsWiring {
             palette: palette
         )
         commands.install()
-        let meetings = meetings
-        registry.register([
-            Command(
-                id: CommandID("board.refresh"),
-                title: "Refresh Today, Schedule and meetings",
-                shortcut: KeyShortcut(.character("r"), modifiers: .command)
-            ) {
-                today.reload()
-                schedule.reload()
-                meetings.reload()
-            },
-        ])
+        registry.register(triggers.commands() + [Self.refreshCommand(today: today, schedule: schedule, meetings: meetings)])
+    }
+
+    private static func refreshCommand(today: TodayStore, schedule: ScheduleStore, meetings: MeetingsStore) -> Command {
+        Command(
+            id: CommandID("board.refresh"),
+            title: "Refresh Today, Schedule and meetings",
+            shortcut: KeyShortcut(.character("r"), modifiers: .command)
+        ) {
+            today.reload()
+            schedule.reload()
+            meetings.reload()
+        }
     }
 
     func start() {
