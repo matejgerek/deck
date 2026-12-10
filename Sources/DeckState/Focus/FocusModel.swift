@@ -10,6 +10,8 @@ public final class FocusModel {
     public private(set) var summonCount = 0
     @ObservationIgnored private var summonHandlers: [@MainActor () -> Void] = []
     @ObservationIgnored private var dismissHandlers: [@MainActor () -> Void] = []
+    @ObservationIgnored var selectable: [FocusArea: @MainActor () -> Bool] = [:]
+    @ObservationIgnored var watchesSelectable = false
 
     public init() {}
 
@@ -38,6 +40,11 @@ public final class FocusModel {
 
     public func summon() {
         reset()
+        settle()
+        if !watchesSelectable {
+            watchesSelectable = true
+            watchSelectable()
+        }
         isPresented = true
         summonCount += 1
         for handler in summonHandlers {

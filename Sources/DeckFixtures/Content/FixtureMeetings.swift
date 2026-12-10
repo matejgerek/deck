@@ -6,7 +6,7 @@ enum FixtureMeetings {
     private static let summaryUSD = 0.012
 
     static func make(_ scenario: FixtureScenario, on day: FixtureDay) -> [MeetingDetail] {
-        guard scenario != .empty else { return [] }
+        guard scenario != .empty, scenario != .noMeetings else { return [] }
         let specs = scenario == .busyDay ? busy(base) : base
         let details = specs.map { detail($0, on: day) }
         return scenario == .evening ? [failed(on: day)] + details : details

@@ -7,6 +7,7 @@ public enum FixtureScenario: String, Sendable, CaseIterable {
     case evening
     case busyDay
     case empty
+    case noMeetings
     case unavailable
     case failing
 
