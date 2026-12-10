@@ -115,6 +115,7 @@ extension TodayStore {
         let local = Todo(id: TodoID("local-\(UUID().uuidString)"), title: draft.title, tags: draft.tags)
         created.append(LocalTodo(todo: local, draft: draft))
         selectedID = local.id
+        picksDoneRow = false
         markFresh(local.id)
         actions.done("Added to Today") { [weak self] in self?.undoCreate(local.id) }
         let provider = provider

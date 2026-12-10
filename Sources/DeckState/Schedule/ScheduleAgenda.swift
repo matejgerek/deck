@@ -3,9 +3,10 @@ import Foundation
 
 public struct ScheduleAgenda: Hashable, Sendable {
     public var entries: [ScheduleEntry]
+    public var rows: [ScheduleRow]
     public var earlierCount: Int
     public var hasPast: Bool
-    public var nowLineBefore: EventID?
+    public var nowLineBefore: ScheduleRowID?
     public var showsNowLineAtEnd: Bool
     public var current: ScheduleEntry?
     public var next: ScheduleEntry?
@@ -25,19 +26,26 @@ public struct ScheduleAgenda: Hashable, Sendable {
         return .clear
     }
 
-    public init(day: ScheduleDay, now: Date, showsEarlier: Bool) {
+    public init(day: ScheduleDay, now: Date, showsEarlier: Bool, isToday: Bool = true) {
         let sorted = day.events.sorted { lhs, rhs in
             lhs.isAllDay != rhs.isAllDay ? lhs.isAllDay : (lhs.start, lhs.end) < (rhs.start, rhs.end)
         }
         var all = sorted.map { event in
-            ScheduleEntry(event: event, color: day.calendars[event.calendar]?.color, phase: Self.phase(of: event, at: now))
+            ScheduleEntry(
+                event: event,
+                color: day.calendars[event.calendar]?.color,
+                phase: isToday ? Self.phase(of: event, at: now) : (event.isAllDay ? .allDay : .upcoming)
+            )
         }
-        let nextIndex = all.firstIndex { $0.phase == .upcoming && !$0.isDeclined }
+        let nextIndex = isToday ? all.firstIndex { $0.phase == .upcoming && !$0.isDeclined } : nil
         if let nextIndex {
             all[nextIndex].minutesUntil = Self.minutes(from: now, to: all[nextIndex].event.start)
         }
-        let visible = all.filter { showsEarlier || $0.phase != .past }
+        let isVisible: (ScheduleEntry) -> Bool = { showsEarlier || $0.phase != .past }
+        let visible = all.filter(isVisible)
+        let rows = Self.rows(all, isVisible: isVisible, from: isToday ? now : nil)
         self.entries = visible
+        self.rows = rows
         self.earlierCount = all.count - visible.count
         self.hasPast = all.contains { $0.phase == .past }
         self.current = all.first { $0.phase == .now && !$0.isDeclined }
@@ -45,8 +53,38 @@ public struct ScheduleAgenda: Hashable, Sendable {
         self.now = now
         let inEvent = all.contains { $0.phase == .now }
         let firstLater = visible.first { $0.phase == .upcoming }
-        self.nowLineBefore = inEvent ? nil : firstLater?.id
-        self.showsNowLineAtEnd = !inEvent && firstLater == nil && visible.contains { $0.phase == .past }
+        let laterIndex = firstLater.flatMap { later in rows.firstIndex { $0.id == .event(later.id) } }
+        if isToday, !inEvent, let laterIndex {
+            let before = laterIndex > 0 ? rows[laterIndex - 1] : nil
+            if case .gap? = before, let before { self.nowLineBefore = before.id } else { self.nowLineBefore = rows[laterIndex].id }
+        } else {
+            self.nowLineBefore = nil
+        }
+        self.showsNowLineAtEnd = isToday && !inEvent && firstLater == nil && visible.contains { $0.phase == .past }
+    }
+
+    private static func rows(_ entries: [ScheduleEntry], isVisible: (ScheduleEntry) -> Bool, from now: Date?) -> [ScheduleRow] {
+        var gaps: [FreeGap] = []
+        var busyUntil: Date?
+        for entry in entries where !entry.event.isAllDay && !entry.isDeclined {
+            let event = entry.event
+            if let busy = busyUntil {
+                let start = max(busy, now ?? busy)
+                if event.start.timeIntervalSince(start) >= FreeGap.minimum {
+                    gaps.append(FreeGap(start: start, end: event.start))
+                }
+            }
+            busyUntil = max(busyUntil ?? event.end, event.end)
+        }
+        var rows: [ScheduleRow] = []
+        for entry in entries where isVisible(entry) {
+            while let gap = gaps.first, !entry.event.isAllDay, gap.start <= entry.event.start {
+                rows.append(.gap(gap))
+                gaps.removeFirst()
+            }
+            rows.append(.event(entry))
+        }
+        return rows + gaps.map(ScheduleRow.gap)
     }
 
     private static func phase(of event: CalendarEvent, at now: Date) -> EventPhase {

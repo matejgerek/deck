@@ -8,6 +8,8 @@ extension TypeScale {
     public static var button: Font { .system(size: 13, weight: .medium) }
     public static var toast: Font { .system(size: 13, weight: .medium) }
     public static var toastAction: Font { .system(size: 13, weight: .semibold) }
+    public static var segment: Font { .system(size: 11.5, weight: .medium) }
+    public static var gap: Font { .system(size: 12.5) }
     public static var link: Font { .system(size: 12, weight: .medium) }
     public static var checkmark: Font { .system(size: 9, weight: .heavy) }
     public static var menuOption: Font { .system(size: 14) }

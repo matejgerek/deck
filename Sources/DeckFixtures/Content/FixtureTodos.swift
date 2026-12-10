@@ -44,6 +44,8 @@ enum FixtureTodos {
                 tags: ["family", "15m"], reminder: day.at(18, 0)
             ),
             Todo(id: TodoID("t0"), title: "Renew deck.dev domain", status: .completed, area: "Admin", tags: ["admin"]),
+            Todo(id: TodoID("t9"), title: "Update Xcode", status: .completed, project: "Deck", tags: ["admin"]),
+            Todo(id: TodoID("t10"), title: "Expense receipts", status: .completed, area: "Admin", tags: ["admin"]),
         ]
     }
 

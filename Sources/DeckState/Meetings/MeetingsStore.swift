@@ -148,8 +148,12 @@ public final class MeetingsStore {
     }
 
     public var selectedRow: MeetingsColumnRow? {
+        isFocused ? cursorRow : nil
+    }
+
+    public var cursorRow: MeetingsColumnRow? {
         let rows = rows
-        guard isFocused, !rows.isEmpty else { return nil }
+        guard !rows.isEmpty else { return nil }
         return rows[min(selection, rows.count - 1)]
     }
 

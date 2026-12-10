@@ -6,21 +6,28 @@ public struct NowCard: View {
     @Environment(\.colorScheme) private var scheme
     private let schedule: ScheduleStore
     private let today: TodayStore?
+    private let joiner: MeetingJoiner?
 
-    public init(schedule: ScheduleStore, today: TodayStore? = nil) {
+    public init(schedule: ScheduleStore, today: TodayStore? = nil, joiner: MeetingJoiner? = nil) {
         self.schedule = schedule
         self.today = today
+        self.joiner = joiner
     }
 
     public var body: some View {
         if let status = schedule.nowStatus {
-            Card(title(status)) {
+            Card(title(status), isPrimary: true) {
                 Text(accessory(status))
             } content: {
                 HStack(alignment: .center, spacing: Spacing.ringGap) {
                     ring(status)
-                    NowDetails(status: status, openCount: today?.currentList?.openCount, joinKey: joinKey(status)) {
-                        schedule.join($0)
+                    NowDetails(status: status, openCount: today?.currentList?.openCount, joinHint: joinHint(status)) {
+                        JoinHintLine(
+                            hint: $0,
+                            join: { joiner?.join() },
+                            joinAndRecord: { joiner?.joinAndRecord() },
+                            stop: { joiner?.stopRecording() }
+                        )
                     }
                 }
                 .padding(.horizontal, Spacing.l)
@@ -30,13 +37,21 @@ public struct NowCard: View {
         }
     }
 
-    private func joinKey(_ status: NowStatus) -> String? {
-        let id: EventID? = switch status {
-        case let .inMeeting(entry, _, _): entry.id
-        case let .free(next, _): next.id
-        case .clear: nil
+    private func joinHint(_ status: NowStatus) -> JoinHint? {
+        let shown: ScheduleEntry
+        let isSoon: Bool
+        switch status {
+        case let .inMeeting(entry, _, _):
+            shown = entry
+            isSoon = true
+        case let .free(next, minutes):
+            shown = next
+            isSoon = minutes <= Metrics.joinSoonMinutes
+        case .clear:
+            return nil
         }
-        return schedule.isFocused && id != nil && schedule.selection == id ? "O" : nil
+        guard let joiner, joiner.target?.id == shown.id else { return nil }
+        return joiner.isRecording(shown.id) ? .recording : .join(isSoon: isSoon)
     }
 
     private func title(_ status: NowStatus) -> String {

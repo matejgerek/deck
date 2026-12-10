@@ -3,7 +3,7 @@ import Foundation
 
 enum FixtureEvents {
     static func make(_ scenario: FixtureScenario, on day: FixtureDay) -> [CalendarEvent] {
-        let all = base(day)
+        let all = base(day) + tomorrow(day)
         switch scenario {
         case .quietDay: return all.filter { ["b3", "e6"].contains($0.id.rawValue) }
         case .empty: return []
@@ -48,6 +48,28 @@ enum FixtureEvents {
             CalendarEvent(
                 id: EventID("e6"), title: "Climbing", start: day.at(18, 30), end: day.at(19, 30),
                 calendar: FixtureCalendars.personal, location: "Boulder Bar"
+            ),
+        ]
+    }
+
+    private static func tomorrow(_ day: FixtureDay) -> [CalendarEvent] {
+        let meet = URL(string: "https://meet.google.com/abc-defg-hij").map { CallLink(url: $0, service: .googleMeet) }
+        return [
+            CalendarEvent(
+                id: EventID("f1"), title: "Daily standup", start: day.at(9, 0, daysFromToday: 1), end: day.at(9, 15, daysFromToday: 1),
+                calendar: FixtureCalendars.work, attendees: people(["Petra", "Tomáš", "Jana"]), callLink: meet, isRecurring: true
+            ),
+            CalendarEvent(
+                id: EventID("f2"), title: "Hub review", start: day.at(10, 0, daysFromToday: 1), end: day.at(11, 0, daysFromToday: 1),
+                calendar: FixtureCalendars.work, attendees: people(["Martin K."]), callLink: meet
+            ),
+            CalendarEvent(
+                id: EventID("f3"), title: "Draft investor update", start: day.at(13, 0, daysFromToday: 1),
+                end: day.at(14, 30, daysFromToday: 1), calendar: FixtureCalendars.work
+            ),
+            CalendarEvent(
+                id: EventID("f4"), title: "Dentist", start: day.at(16, 0, daysFromToday: 1), end: day.at(17, 0, daysFromToday: 1),
+                calendar: FixtureCalendars.personal, location: "Obchodná 12"
             ),
         ]
     }

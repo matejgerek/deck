@@ -27,6 +27,19 @@ extension RecordingStore {
         }
     }
 
+    public func record(_ event: CalendarEvent) {
+        guard canRecord else { return }
+        if case .prompt = phase {
+            leavePrompt()
+        }
+        begin(session(for: event))
+    }
+
+    public var recordingEvent: EventID? {
+        guard case let .recording(session) = phase else { return nil }
+        return session.event
+    }
+
     func startRecorder(_ session: RecordingSession, into folder: URL, resuming: Bool = false) async {
         guard let meeting = session.meeting else { return }
         let recorder = recorder

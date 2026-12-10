@@ -9,6 +9,7 @@ struct MeetingsWiring {
     let panel: MeetingPanelStore
     let palette: PaletteStore
     let triggers: RecordingTriggers
+    let joiner: MeetingJoiner
     private let commands: MeetingsCommandSet
 
     init(
@@ -76,6 +77,8 @@ struct MeetingsWiring {
             palette: palette
         )
         commands.install()
+        joiner = MeetingJoiner(schedule: schedule, recording: recording, actions: board.actions)
+        registry.register(joiner.commands)
         registry.register(triggers.commands() + [Self.refreshCommand(today: today, schedule: schedule, meetings: meetings)])
     }
 

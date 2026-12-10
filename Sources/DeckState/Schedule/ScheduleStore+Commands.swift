@@ -7,18 +7,28 @@ extension ScheduleStore {
         let canEdit: @MainActor () -> Bool = { [weak self] in self?.canEditSelection ?? false }
         registry.register(editorCommands + [
             command("schedule.down", "Next event", .down) { [weak self] in self?.move(by: 1) },
-            command("schedule.down.j", "Next event", .character("j")) { [weak self] in self?.move(by: 1) },
             command("schedule.up", "Previous event", .up) { [weak self] in self?.move(by: -1) },
             command("schedule.up.k", "Previous event", .character("k")) { [weak self] in self?.move(by: -1) },
             command("schedule.edit", "Edit", .character("e"), hints: true, when: canEdit) { [weak self] in self?.beginEdit() },
             command("schedule.join", "Join", .character("o"), hints: true, when: hasSelection) { [weak self] in self?.joinSelected() },
+            dayCommand(id: "schedule.day", area: .schedule),
+            dayCommand(id: "board.day", area: nil),
             command("schedule.earlier", "Show or hide earlier events", nil) { [weak self] in
                 self?.toggleEarlier()
             },
-            command("schedule.next", "From meetings", .tab, hints: true) { [weak self] in self?.focus.area = .meetings },
-            command("schedule.previous", "Today", .tab, modifiers: .shift) { [weak self] in self?.focus.area = .today },
-            command("schedule.left", "Today", .left) { [weak self] in self?.focus.area = .today },
         ])
+    }
+
+    private func dayCommand(id: String, area: FocusArea?) -> Command {
+        Command(
+            id: CommandID(id),
+            title: "Show today or tomorrow in Schedule",
+            shortcut: KeyShortcut(.character(".")),
+            area: area,
+            showsInHints: area != nil,
+            liveHintTitle: { [weak self] in self?.showsTomorrow == true ? "Today" : "Tomorrow" },
+            perform: { [weak self] in self?.toggleDay() }
+        )
     }
 
     private var editorCommands: [Command] {

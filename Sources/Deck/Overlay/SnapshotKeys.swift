@@ -33,6 +33,8 @@ enum SnapshotKeys {
         case "space": .space
         case "delete": .delete
         case "tab": .tab
+        case "left": .left
+        case "right": .right
         default: name.count == 1 ? name.first.map(Key.character) : nil
         }
         return key.map { KeyShortcut($0, modifiers: modifiers) }

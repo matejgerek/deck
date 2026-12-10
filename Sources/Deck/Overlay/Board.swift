@@ -29,6 +29,7 @@ struct Board {
         blocks.register(in: registry)
         schedule.register(in: registry)
         actions.register(in: registry)
+        registry.register(ColumnCommands.make(focus: focus))
     }
 
     func start() {

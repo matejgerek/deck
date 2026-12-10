@@ -2,12 +2,12 @@ import DeckCore
 import DeckState
 import SwiftUI
 
-struct NowDetails: View {
+struct NowDetails<Hints: View>: View {
     @Environment(\.colorScheme) private var scheme
     let status: NowStatus
     let openCount: Int?
-    let joinKey: String?
-    let join: (CalendarEvent) -> Void
+    let joinHint: JoinHint?
+    @ViewBuilder let hints: (JoinHint) -> Hints
 
     var body: some View {
         let palette = Palette.current(scheme)
@@ -16,13 +16,16 @@ struct NowDetails: View {
             case let .inMeeting(entry, left, _):
                 title(entry.event.title)
                 detail(([BoardFormat.minutes(left) + " left"] + [entry.people.joined(separator: ", ")]).filter { !$0.isEmpty })
-                joinButton(entry.event)
+                if let joinHint { hints(joinHint) }
             case let .free(next, _):
-                Text("Next").font(TypeScale.nowDetail).foregroundStyle(palette.text2)
-                title(next.event.title)
-                detail([BoardFormat.range(next.event), place(next.event)].compactMap(\.self))
-                if next.event.isMeeting {
-                    joinButton(next.event)
+                if let joinHint {
+                    detail(["Next", BoardFormat.range(next.event)])
+                    title(next.event.title)
+                    hints(joinHint)
+                } else {
+                    Text("Next").font(TypeScale.nowDetail).foregroundStyle(palette.text2)
+                    title(next.event.title)
+                    detail([BoardFormat.range(next.event), place(next.event)].compactMap(\.self))
                 }
             case .clear:
                 title("Nothing else on the calendar")
@@ -46,14 +49,6 @@ struct NowDetails: View {
             .font(TypeScale.nowDetail)
             .foregroundStyle(Palette.current(scheme).text2)
             .lineLimit(2)
-    }
-
-    @ViewBuilder
-    private func joinButton(_ event: CalendarEvent) -> some View {
-        if event.callLink != nil {
-            KeyButton(title: "Join", key: joinKey) { join(event) }
-                .padding(.top, Spacing.s)
-        }
     }
 
     private func place(_ event: CalendarEvent) -> String? {

@@ -4,19 +4,29 @@ import SwiftUI
 
 @MainActor
 enum OverlayContent {
-    static func make(registry: CommandRegistry, board: Board, meetings: MeetingsWiring, now: @escaping () -> Date) -> some View {
-        OverlayView(registry: registry) {
+    static func make(
+        registry: CommandRegistry,
+        focus: FocusModel,
+        board: Board,
+        meetings: MeetingsWiring,
+        now: @escaping () -> Date
+    ) -> some View {
+        OverlayView(registry: registry, focus: focus) {
             MeetingsColumn(store: meetings.meetings, panel: meetings.panel)
         } centre: {
             VStack(spacing: Spacing.centreGap) {
                 ConsoleBar(store: meetings.palette)
                 RecordingBar(store: meetings.recording, triggers: meetings.triggers) { meetings.review() }
-                TodayCard(store: board.today) { board.schedule.blockStart(for: $0.todo.title) }
+                TodayCard(
+                    store: board.today,
+                    blockedAt: { board.schedule.blockStart(for: $0.todo.title) },
+                    linkedTitle: { board.schedule.focusedBlockTitle }
+                )
             }
         } right: {
             VStack(spacing: Spacing.xxl) {
-                NowCard(schedule: board.schedule, today: board.today)
-                ScheduleCard(store: board.schedule)
+                NowCard(schedule: board.schedule, today: board.today, joiner: meetings.joiner)
+                ScheduleCard(store: board.schedule) { board.today.focusedTodoTitle }
             }
         } floating: {
             ZStack {

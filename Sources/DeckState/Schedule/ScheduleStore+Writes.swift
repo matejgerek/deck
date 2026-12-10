@@ -89,7 +89,7 @@ extension ScheduleStore {
         guard let index = localEvents.firstIndex(where: { $0.event.id == localID }) else { return }
         localEvents[index].realID = realID
         localEvents[index].createdAt = clock()
-        if selectedID == localID { selectedID = realID }
+        if selectedRow == .event(localID) { selectedRow = .event(realID) }
         if localEvents[index].isUndone {
             remove(realID)
         }

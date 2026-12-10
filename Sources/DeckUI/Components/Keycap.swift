@@ -3,9 +3,11 @@ import SwiftUI
 public struct Keycap: View {
     @Environment(\.colorScheme) private var scheme
     private let key: String
+    private let tint: Color?
 
-    public init(_ key: String) {
+    public init(_ key: String, tint: Color? = nil) {
         self.key = key
+        self.tint = tint
     }
 
     public var body: some View {
@@ -16,7 +18,9 @@ public struct Keycap: View {
             .foregroundStyle(palette.keycapText)
             .padding(.horizontal, Spacing.keycapHorizontal)
             .frame(minWidth: Metrics.keycapMinWidth, minHeight: Metrics.keycapHeight)
-            .background(palette.keycapBackground, in: shape)
-            .overlay { shape.strokeBorder(palette.keycapBorder, lineWidth: Spacing.hairline) }
+            .background(tint.map { $0.opacity(Metrics.joinKeyTint) } ?? palette.keycapBackground, in: shape)
+            .overlay {
+                shape.strokeBorder(tint.map { $0.opacity(Metrics.joinKeyBorder) } ?? palette.keycapBorder, lineWidth: Spacing.hairline)
+            }
     }
 }

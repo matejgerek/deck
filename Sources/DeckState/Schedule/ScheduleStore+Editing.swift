@@ -3,7 +3,7 @@ import Foundation
 
 extension ScheduleStore {
     public var canEditSelection: Bool {
-        guard let entry = selectedEntry else { return false }
+        guard !showsTomorrow, let entry = selectedEntry else { return false }
         return entry.event.isEditable && !entry.isDeclined && !entry.event.isAllDay
     }
 
@@ -59,11 +59,6 @@ extension ScheduleStore {
             .filter { !$0.isAllDay && !$0.isDeclined && $0.title == title }
             .map(\.start)
             .min()
-    }
-
-    var selectedEntry: ScheduleEntry? {
-        guard let id = selection else { return nil }
-        return agenda?.entries.first { $0.id == id }
     }
 
     private func endEdit() {

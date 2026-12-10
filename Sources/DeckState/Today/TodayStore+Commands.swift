@@ -20,7 +20,6 @@ extension TodayStore {
         let open = onSelection { $0.openInThings($1) }
         return [
             command("today.down", "Next to-do", .down) { [weak self] in self?.move(by: 1) },
-            command("today.down.j", "Next to-do", .character("j")) { [weak self] in self?.move(by: 1) },
             command("today.up", "Previous to-do", .up) { [weak self] in self?.move(by: -1) },
             command("today.up.k", "Previous to-do", .character("k")) { [weak self] in self?.move(by: -1) },
             command("today.complete", "Done", .character("."), modifiers: .command, hints: true, when: hasSelection, complete),
@@ -28,24 +27,23 @@ extension TodayStore {
             command(TodayStore.deferCommand.rawValue, "Defer", .character("d"), hints: true, when: hasSelection, postpone),
             command("today.evening", "This Evening", .character("e"), hints: true, when: hasSelection, evening),
             command("today.detail", "Open", .enter, hints: true, when: hasSelection) { [weak self] in self?.openDetail() },
+            Command(
+                id: CommandID("today.done.toggle"),
+                title: "Expand or collapse Done",
+                shortcut: KeyShortcut(.enter),
+                area: .today,
+                showsInHints: true,
+                liveHintTitle: { [weak self] in self?.showsDone == true ? "Collapse Done" : "Expand Done" },
+                isAvailable: { [weak self] in self?.isDoneRowSelected ?? false },
+                perform: { [weak self] in self?.toggleDone() }
+            ),
             command("today.open", "Open in app", .character("o"), when: hasSelection, open),
-            command("today.next", "Schedule", .tab, hints: true) { [weak self] in self?.focus.area = .schedule },
-            command("today.previous", "From meetings", .tab, modifiers: .shift) { [weak self] in self?.focus.area = .meetings },
-            command("today.right", "Schedule", .right) { [weak self] in self?.focus.area = .schedule },
-            command("today.left", "From meetings", .left) { [weak self] in self?.focus.area = .meetings },
             Command(
                 id: CommandID("board.new"),
                 title: "New to-do",
                 shortcut: KeyShortcut(.character("n")),
                 showsInHints: true,
                 perform: { [weak self] in self?.beginNewTodo() }
-            ),
-            Command(
-                id: CommandID("board.focusToday"),
-                title: "Go to Today",
-                shortcut: KeyShortcut(.tab),
-                isAvailable: { [weak self] in self?.isFocused == false },
-                perform: { [weak self] in self?.focus.area = .today }
             ),
         ]
     }
