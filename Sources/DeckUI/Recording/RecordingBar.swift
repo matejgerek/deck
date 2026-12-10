@@ -32,7 +32,7 @@ public struct RecordingBar: View {
         case let .prompt(event):
             RecordDot(color: palette.record, pulses: true)
             line(event.title, " is starting. Record mic and system audio?")
-            MeetingButton(title: "Record ↵", style: .record) { store.record() }
+            MeetingButton(title: "Record", key: "R", style: .record) { store.record() }
             MeetingButton(title: "Skip", key: "esc") { store.skipPrompt() }
         case let .recording(session):
             RecordDot(color: palette.record, pulses: true)

@@ -280,7 +280,7 @@ public final class RecordingStore {
         }
     }
 
-    // Summoning the overlay resets every focus layer, which would leave Enter with the to-do list.
+    // Summoning the overlay resets every focus layer, which would hand R and Esc back to the board.
     private func restorePromptFocus() {
         guard case .prompt = phase, focus.layer != .recordingPrompt else { return }
         focus.push(.recordingPrompt)

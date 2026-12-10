@@ -205,16 +205,9 @@ public final class MeetingsCommandSet {
             Command(
                 id: CommandID("recording.prompt.record"),
                 title: "Record",
-                shortcut: KeyShortcut(.enter),
-                layer: .recordingPrompt,
-                showsInHints: true,
-                perform: { [weak self] in self?.recording.record() }
-            ),
-            Command(
-                id: CommandID("recording.prompt.recordKey"),
-                title: "Record",
                 shortcut: KeyShortcut(.character("r")),
                 layer: .recordingPrompt,
+                showsInHints: true,
                 perform: { [weak self] in self?.recording.record() }
             ),
             Command(
