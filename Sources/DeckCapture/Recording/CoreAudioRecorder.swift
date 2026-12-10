@@ -5,6 +5,7 @@ public actor CoreAudioRecorder: Recorder {
     private nonisolated let statusBroadcaster = Broadcaster(initial: RecordingStatus.idle)
     private nonisolated let activityMonitor = MicActivityMonitor()
     private var session: CaptureSession?
+    private var stopping: CaptureSession?
     private var systemFailure: CaptureError?
     private var systemStayedSilent = false
     private(set) var lastProblems: [CaptureError] = []
@@ -24,7 +25,7 @@ public actor CoreAudioRecorder: Recorder {
     }
 
     public func start(into folder: URL) async throws {
-        guard session == nil else { throw CaptureError.alreadyRecording }
+        guard session == nil, stopping == nil else { throw CaptureError.alreadyRecording }
         let session = CaptureSession(status: statusBroadcaster)
         self.session = session
         do {
@@ -39,9 +40,18 @@ public actor CoreAudioRecorder: Recorder {
 
     @discardableResult
     func stopRecording() async throws(CaptureError) -> RecordingJournal {
-        guard let session else { throw .notRecording }
+        guard let session = stopping ?? session else { throw .notRecording }
+        stopping = session
         self.session = nil
-        let summary = try await session.stop()
+        let summary: CaptureSummary
+        do {
+            summary = try await session.stop()
+        } catch {
+            if case .notRecording = error, stopping === session { stopping = nil }
+            remember(session)
+            throw error
+        }
+        stopping = nil
         remember(session)
         systemStayedSilent = lastSources[CaptureSource.system.rawValue] == "processTap"
             && !summary.systemHeardSound

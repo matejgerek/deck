@@ -70,8 +70,8 @@ final class CaptureSession: @unchecked Sendable {
         rateListeners = []
         stopMicrophone()
         stopSystem()
-        self.mixer = nil
         let summary = try mixer.finish()
+        self.mixer = nil
         CaptureLog.logger.notice("Recording stopped with \(summary.journal.segments.count) segments")
         return summary
     }

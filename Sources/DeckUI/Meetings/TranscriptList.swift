@@ -7,6 +7,7 @@ struct TranscriptList: View {
 
     var body: some View {
         let palette = Palette.current(scheme)
+        let tint = SpeakerTint(transcript: transcript, palette: palette)
         VStack(alignment: .leading, spacing: Spacing.xl) {
             if !transcript.incomplete.isEmpty {
                 Text(incompleteNote)
@@ -24,7 +25,7 @@ struct TranscriptList: View {
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(line.speaker.name)
                             .font(TypeScale.speaker)
-                            .foregroundStyle(SpeakerTint.color(for: line.speaker, in: transcript, palette: palette))
+                            .foregroundStyle(tint.color(for: line.speaker))
                         Text(line.text)
                             .font(TypeScale.transcript)
                             .lineSpacing(Spacing.transcriptLine)

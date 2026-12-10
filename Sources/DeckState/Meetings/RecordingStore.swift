@@ -153,7 +153,10 @@ public final class RecordingStore {
         let starting = starting
         Task { [weak self] in
             await starting?.value
-            await self?.finish(session)
+            guard let self else { return }
+            var current = session
+            if current.meeting == nil, case let .processing(live, _) = phase { current.meeting = live.meeting }
+            await finish(current)
         }
     }
 

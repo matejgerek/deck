@@ -36,7 +36,7 @@ struct Composition {
             userName: { AppSettings.storedUserName() }
         )
         return Composition(
-            todos: ThingsTodoProvider(authToken: Keychain().read(.thingsAuthToken)),
+            todos: ThingsTodoProvider(authToken: { Keychain().read(.thingsAuthToken) }),
             calendar: calendar,
             recorder: CoreAudioRecorder(),
             pipeline: pipeline,
@@ -45,7 +45,7 @@ struct Composition {
             prepare: {
                 _ = await calendar.requestAccess()
                 recoverRecordings(in: meetings)
-                await pipeline.resumePending()
+                Task { await pipeline.resumePending() }
             }
         )
     }

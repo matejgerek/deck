@@ -7,7 +7,7 @@ public actor ThingsTodoProvider: TodoProvider {
     let locator: ThingsDatabaseLocator
     let calendar: Calendar
     let now: @Sendable () -> Date
-    let tokenOverride: String?
+    let tokenSource: @Sendable () -> String?
     let log = Logger(subsystem: "com.matejgerek.deck", category: "Things")
     private let broadcaster = Broadcaster<Void>()
     private var watcher: FolderWatcher?
@@ -15,14 +15,14 @@ public actor ThingsTodoProvider: TodoProvider {
 
     public init(
         locator: ThingsDatabaseLocator = ThingsDatabaseLocator(),
-        authToken: String? = nil,
+        authToken: @escaping @Sendable () -> String? = { nil },
         calendar: Calendar = .current,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.locator = locator
         self.calendar = calendar
         self.now = now
-        tokenOverride = authToken.flatMap { $0.isEmpty ? nil : $0 }
+        tokenSource = authToken
         watcher = Self.makeWatcher(locator: locator, broadcaster: broadcaster)
     }
 
@@ -104,6 +104,10 @@ public actor ThingsTodoProvider: TodoProvider {
             order: ThingsTodayOrder(groupedByParent: grouped)
         )
         return TodaySnapshot(day: day, todos: rule.todos(from: rows))
+    }
+
+    var tokenOverride: String? {
+        tokenSource().flatMap { $0.isEmpty ? nil : $0 }
     }
 
     func authToken() async throws -> String? {

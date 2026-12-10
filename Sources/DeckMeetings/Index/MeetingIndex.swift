@@ -78,6 +78,12 @@ final class MeetingIndex: Sendable {
         }
     }
 
+    func runningJobs() throws(MeetingsError) -> [JobRow] {
+        try read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM job WHERE status = 'running'").compactMap(Self.job)
+        }
+    }
+
     func nextRetry() throws(MeetingsError) -> Date? {
         try read { db in
             try Double.fetchOne(db, sql: "SELECT MIN(nextRetry) FROM job WHERE status = 'failed' AND nextRetry IS NOT NULL")

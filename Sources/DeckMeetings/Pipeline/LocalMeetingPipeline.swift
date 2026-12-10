@@ -114,8 +114,8 @@ public actor LocalMeetingPipeline: MeetingPipeline {
                 try folder.write(file)
             }
             try index().upsert(file, audioFolder: folder.audioFolder(for: file))
-            let steps = try pendingSteps(folder)
             let jobs = try index().jobs(meeting)
+            let steps = try pendingSteps(folder).prefix { !stopped($0, in: jobs) }
             for step in steps {
                 let row = JobRow(meeting: meeting, step: step, status: .pending, attempts: attempts(step, in: jobs), lastError: nil)
                 try index().setJob(row)
@@ -142,6 +142,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
     }
 
     public func resumePending() async {
+        resetInterrupted()
         let due = (try? index().dueJobs(at: Date())) ?? []
         for meeting in Set(due.map(\.meeting)).sorted(by: { $0.rawValue < $1.rawValue }) {
             await process(meeting)
@@ -270,6 +271,27 @@ public actor LocalMeetingPipeline: MeetingPipeline {
         if !FileManager.default.fileExists(atPath: folder.transcriptURL.path) { steps.append(.transcript) }
         if !FileManager.default.fileExists(atPath: folder.summaryURL.path) { steps.append(.summary) }
         return steps
+    }
+
+    private func resetInterrupted() {
+        let interrupted = ((try? index().runningJobs()) ?? []).filter { !running.contains($0.meeting) }
+        for job in interrupted {
+            var reset = job
+            if job.attempts >= maximumAttempts {
+                reset.status = .failed
+                reset.lastError = "Stopped when Deck quit"
+            } else {
+                reset.status = .pending
+            }
+            reset.nextRetry = nil
+            try? index().setJob(reset)
+        }
+        if !interrupted.isEmpty { changed() }
+    }
+
+    private func stopped(_ step: PipelineStep, in jobs: [JobRow]) -> Bool {
+        guard let job = jobs.first(where: { $0.step == step }) else { return false }
+        return job.status == .failed && job.nextRetry == nil
     }
 
     private func attempts(_ step: PipelineStep, in jobs: [JobRow]) -> Int {
