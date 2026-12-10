@@ -239,6 +239,17 @@ public actor LocalMeetingPipeline: MeetingPipeline {
         changed()
     }
 
+    public func renameSpeaker(_ name: String, to newName: String, in meeting: MeetingID) async throws {
+        let folder = library.folder(meeting)
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, var transcript = try folder.readTranscript() else { throw MeetingsError.missingTranscript }
+        for index in transcript.speakers.indices where transcript.speakers[index].name == name {
+            transcript.speakers[index].name = trimmed
+        }
+        try folder.write(transcript)
+        changed()
+    }
+
     public func search(_ text: String) async throws -> [MeetingSearchHit] {
         guard let match = SearchQuery.match(text) else { return [] }
         var meetings: [MeetingID: Meeting] = [:]

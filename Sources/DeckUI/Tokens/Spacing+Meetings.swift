@@ -18,4 +18,6 @@ extension Spacing {
     public static let summaryLine: CGFloat = 7
     public static let transcriptLine: CGFloat = 6
     public static let highlightInset: CGFloat = 6
+    public static let chipHorizontal: CGFloat = 9
+    public static let chipVertical: CGFloat = 4
 }

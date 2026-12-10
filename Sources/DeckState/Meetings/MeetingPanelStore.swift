@@ -5,13 +5,23 @@ import Observation
 @MainActor
 @Observable
 public final class MeetingPanelStore {
-    public private(set) var detail: MeetingDetail?
+    public internal(set) var detail: MeetingDetail?
     public internal(set) var problem: String?
     public private(set) var tab: MeetingPanelTab = .summary
     public private(set) var selection = 0
     public private(set) var justCopied = false
     public private(set) var justCopiedSummary = false
     public private(set) var highlightedLine: Int?
+    public var findQuery = "" {
+        didSet { findMatch = 0 }
+    }
+    public internal(set) var findMatch = 0
+    public internal(set) var speakerFilter: String?
+    public internal(set) var renamingSpeaker: String?
+    public var renameText = "" {
+        didSet { renameChoice = 0 }
+    }
+    public internal(set) var renameChoice = 0
     public let meetings: MeetingsStore
 
     let pipeline: any MeetingPipeline
@@ -118,7 +128,7 @@ public final class MeetingPanelStore {
     }
 
     public func close() {
-        if focus.layer == .meetingDelete {
+        if [.meetingDelete, .transcriptFind, .speakerRename].contains(focus.layer) {
             focus.backOut()
         }
         if focus.layer == .meeting {
@@ -130,6 +140,7 @@ public final class MeetingPanelStore {
         justCopiedSummary = false
         highlightedLine = nil
         pendingSentence = nil
+        resetTranscriptTools()
         detail = nil
         problem = nil
     }
@@ -234,6 +245,7 @@ public final class MeetingPanelStore {
         tab = .summary
         highlightedLine = nil
         pendingSentence = sentence
+        resetTranscriptTools()
         selection = max(0, detail.suggestions.firstIndex { meetings.display($0) == .pending } ?? 0)
         if focus.layer != .meeting {
             focus.push(.meeting)
@@ -257,7 +269,14 @@ public final class MeetingPanelStore {
         }
     }
 
-    private func reload() async {
+    func resetTranscriptTools() {
+        findQuery = ""
+        speakerFilter = nil
+        renamingSpeaker = nil
+        renameText = ""
+    }
+
+    func reload() async {
         guard isOpen, let id = detail?.meeting.id else { return }
         let pipeline = pipeline
         do {

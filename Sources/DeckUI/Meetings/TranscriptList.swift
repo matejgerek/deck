@@ -1,22 +1,31 @@
 import DeckCore
+import DeckState
 import SwiftUI
 
 struct TranscriptList: View {
     @Environment(\.colorScheme) private var scheme
     var transcript: Transcript
-    var highlighted: Int?
+    var store: MeetingPanelStore
 
     var body: some View {
         let palette = Palette.current(scheme)
         let tint = SpeakerTint(transcript: transcript, palette: palette)
+        let matches = Set(store.findMatches)
+        let current = store.currentMatch
+        let needle = store.findNeedle
         LazyVStack(alignment: .leading, spacing: Spacing.xl) {
+            if store.speakerShares.count > 1 {
+                SpeakerChips(store: store, tint: tint)
+            }
             if !transcript.incomplete.isEmpty {
                 Text(incompleteNote)
                     .font(TypeScale.note)
                     .foregroundStyle(palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(Array(transcript.lines.enumerated()), id: \.offset) { index, line in
+            ForEach(store.visibleLines, id: \.self) { index in
+                let line = transcript.lines[index]
+                let isLit = index == current || index == store.highlightedLine
                 HStack(alignment: .top, spacing: Spacing.l) {
                     Text(MeetingFormat.clock(line.start))
                         .font(TypeScale.stamp)
@@ -24,10 +33,14 @@ struct TranscriptList: View {
                         .frame(width: Metrics.timeColumn, alignment: .leading)
                         .padding(.top, Spacing.xxs)
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Text(line.speaker.name)
-                            .font(TypeScale.speaker)
-                            .foregroundStyle(tint.color(for: line.speaker))
-                        Text(line.text)
+                        Button { store.startRename(line.speaker.name) } label: {
+                            Text(line.speaker.name)
+                                .font(TypeScale.speaker)
+                                .foregroundStyle(tint.color(for: line.speaker))
+                        }
+                        .buttonStyle(.plain)
+                        .help("Rename \(line.speaker.name)")
+                        Text(text(line.text, needle: matches.contains(index) ? needle : "", palette: palette))
                             .font(TypeScale.transcript)
                             .lineSpacing(Spacing.transcriptLine)
                             .foregroundStyle(palette.text)
@@ -36,14 +49,27 @@ struct TranscriptList: View {
                 }
                 .padding(Spacing.highlightInset)
                 .background(
-                    index == highlighted ? palette.selectionBackground : .clear,
+                    isLit ? palette.selectionBackground : .clear,
                     in: RoundedRectangle(cornerRadius: Radius.button, style: .continuous)
                 )
                 .padding(-Spacing.highlightInset)
-                .animation(.easeOut(duration: Motion.lineHighlight), value: highlighted)
+                .animation(.easeOut(duration: Motion.lineHighlight), value: isLit)
                 .id(index)
             }
         }
+    }
+
+    private func text(_ text: String, needle: String, palette: Palette) -> AttributedString {
+        var attributed = AttributedString(text)
+        guard !needle.isEmpty else { return attributed }
+        var searchStart = attributed.startIndex
+        while searchStart < attributed.endIndex,
+              let range = attributed[searchStart...].range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) {
+            attributed[range].backgroundColor = palette.selectionBorder
+            attributed[range].foregroundColor = palette.selectionText
+            searchStart = range.upperBound
+        }
+        return attributed
     }
 
     private var incompleteNote: String {

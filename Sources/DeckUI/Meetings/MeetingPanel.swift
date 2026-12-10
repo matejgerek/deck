@@ -65,13 +65,23 @@ public struct MeetingPanel: View {
     }
 
     private func main(_ detail: MeetingDetail) -> some View {
-        ScrollViewReader { reader in
-            scroller(detail)
-                .onChange(of: store.highlightedLine) { _, line in
-                    guard let line else { return }
-                    withAnimation(.easeOut(duration: Motion.lineHighlight)) { reader.scrollTo(line, anchor: .center) }
-                }
+        VStack(spacing: .zero) {
+            if store.isFinding {
+                TranscriptFindBar(store: store)
+                    .padding(.top, Spacing.l)
+                    .padding(.horizontal, Spacing.panelHorizontal)
+            }
+            ScrollViewReader { reader in
+                scroller(detail)
+                    .onChange(of: store.highlightedLine) { _, line in scroll(to: line, with: reader) }
+                    .onChange(of: store.currentMatch) { _, line in scroll(to: line, with: reader) }
+            }
         }
+    }
+
+    private func scroll(to line: Int?, with reader: ScrollViewProxy) {
+        guard let line else { return }
+        withAnimation(.easeOut(duration: Motion.lineHighlight)) { reader.scrollTo(line, anchor: .center) }
     }
 
     private func scroller(_ detail: MeetingDetail) -> some View {
@@ -98,7 +108,7 @@ public struct MeetingPanel: View {
                         }
                     case .transcript:
                         if let transcript = detail.transcript {
-                            TranscriptList(transcript: transcript, highlighted: store.highlightedLine)
+                            TranscriptList(transcript: transcript, store: store)
                         }
                     }
                 } else {

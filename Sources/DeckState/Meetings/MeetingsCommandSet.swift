@@ -25,7 +25,10 @@ public final class MeetingsCommandSet {
     }
 
     public func install() {
-        registry.register(boardCommands() + columnCommands() + promptCommands() + panelCommands() + deleteCommands() + paletteCommands())
+        registry.register(
+            boardCommands() + columnCommands() + promptCommands() + panelCommands() + deleteCommands() + transcriptCommands()
+                + paletteCommands()
+        )
         observeTitles()
     }
 
@@ -255,7 +258,7 @@ public final class MeetingsCommandSet {
                 isAvailable: { [weak self] in self?.panel.canRetry ?? false },
                 perform: { [weak self] in self?.panel.retry() }
             ),
-            panelCommand("panel.close", "Close", KeyShortcut(.escape), hint: true) { $0.close() },
+            panelCommand("panel.close", "Close", KeyShortcut(.escape), hint: true) { $0.backOutOrClose() },
         ]
     }
 

@@ -116,6 +116,18 @@ public actor FixtureMeetingPipeline: MeetingPipeline {
         broadcaster.send(())
     }
 
+    public func renameSpeaker(_ name: String, to newName: String, in meeting: MeetingID) async throws {
+        try check()
+        guard let index = details.firstIndex(where: { $0.meeting.id == meeting }), var transcript = details[index].transcript else {
+            throw FixtureError.notFound
+        }
+        for line in transcript.lines.indices where transcript.lines[line].speaker.name == name {
+            transcript.lines[line].speaker.name = newName
+        }
+        details[index].transcript = transcript
+        broadcaster.send(())
+    }
+
     public func search(_ text: String) async throws -> [MeetingSearchHit] {
         try check()
         let words = text.lowercased().split(separator: " ").map(String.init)

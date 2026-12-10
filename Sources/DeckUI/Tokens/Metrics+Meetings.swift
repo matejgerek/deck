@@ -2,6 +2,9 @@ import CoreGraphics
 
 extension Metrics {
     public static let confirmWidth: CGFloat = 400
+    public static let speakerDot: CGFloat = 7
+    public static let findField: CGFloat = 34
+    public static let renameChoicesMax: CGFloat = 180
     public static let panelWidth: CGFloat = 940
     public static let panelHeight: CGFloat = 560
     public static let panelTop: CGFloat = 48
