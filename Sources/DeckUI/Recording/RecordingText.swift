@@ -26,7 +26,7 @@ enum RecordingText {
     static func ending(_ reason: RecordingEndingReason) -> String {
         switch reason {
         case .callEnded: "Call ended?"
-        case .meetingOver: "Meeting ended?"
+        case .quiet: "Gone quiet?"
         }
     }
 
