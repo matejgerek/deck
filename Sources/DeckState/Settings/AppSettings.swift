@@ -31,7 +31,13 @@ public final class AppSettings {
     }
 
     public nonisolated static func storedUserName() -> String? {
-        UserDefaults.standard.string(forKey: Keys.userName)
+        let stored = UserDefaults.standard.string(forKey: Keys.userName)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return stored.isEmpty ? defaultUserName : stored
+    }
+
+    public nonisolated static var defaultUserName: String? {
+        let name = NSFullUserName().trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? nil : name
     }
 
     public nonisolated static func storedRemoveFillers() -> Bool {

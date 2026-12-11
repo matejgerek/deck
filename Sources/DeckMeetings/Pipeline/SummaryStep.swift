@@ -26,12 +26,11 @@ struct SummaryStep: Sendable {
             let title = todo.title.trimmingCharacters(in: .whitespacesAndNewlines)
             let id = Self.id(meeting: meeting.id, title: title)
             guard !title.isEmpty, seen.insert(id).inserted else { return nil }
-            let owner = todo.ownerName?.trimmingCharacters(in: .whitespacesAndNewlines)
             return SummaryFileSuggestion(
                 id: id,
                 title: title,
-                ownerIsMe: todo.ownerIsMe,
-                ownerName: todo.ownerIsMe ? nil : owner,
+                ownerIsMe: true,
+                ownerName: nil,
                 due: todo.due.flatMap(Self.day),
                 state: states[id] ?? .pending
             )

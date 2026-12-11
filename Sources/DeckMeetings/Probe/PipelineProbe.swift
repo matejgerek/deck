@@ -24,13 +24,14 @@ public enum PipelineProbe {
         let cache = options.cache ?? defaultCache()
         let (library, id) = try prepare(folder, options: options, cache: cache)
         let ledger = SpendLedger(url: cache.appending(path: "spend.json"), capUSD: options.budget)
+        let needsKey = options.step != .summary
         let transcriber = GeminiTranscriber(
-            apiKey: { apiKey() },
+            apiKey: { needsKey ? apiKey() : nil },
             cache: ResponseCache(directory: cache.appending(path: "transcription", directoryHint: .isDirectory)),
             ledger: ledger,
             languageCodes: options.languages
         )
-        let extractor = ClaudeExtractor()
+        let extractor = options.model.map { ClaudeExtractor(model: $0, ledger: ledger) } ?? ClaudeExtractor(ledger: ledger)
         let pipeline = LocalMeetingPipeline(
             library: library,
             transcriber: transcriber,
