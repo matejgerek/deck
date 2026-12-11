@@ -20,6 +20,7 @@ Dev builds accept a few extra flags:
 ```sh
 build/Deck.app/Contents/MacOS/Deck --fixtures busyDay   # freeNow, inMeeting, quietDay, evening, busyDay, empty, noMeetings, unavailable, failing
 build/Deck.app/Contents/MacOS/Deck --probe things       # prints today's to-dos as JSON
+build/Deck.app/Contents/MacOS/Deck --probe quiet <meetingFolder>   # replays a recording through the quiet auto-stop rule
 open -W --stdout /dev/stdout build/Deck.app --args --probe calendar
 ```
 

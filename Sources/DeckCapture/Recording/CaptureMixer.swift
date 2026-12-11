@@ -22,6 +22,7 @@ final class CaptureMixer: @unchecked Sendable {
     private var inputChangedAt: ContinuousClock.Instant?
     private var writeFailure: CaptureError?
     private var unavailable = Set<RecordingWarning>()
+    private var conversation = ConversationDetector()
 
     init(folder: URL, status: Broadcaster<RecordingStatus>) throws(CaptureError) {
         writer = try SegmentWriter(folder: folder, startedAt: Date())
@@ -42,7 +43,8 @@ final class CaptureMixer: @unchecked Sendable {
     func begin() {
         queue.async { [self] in
             let timer = DispatchSource.makeTimerSource(queue: queue)
-            timer.schedule(deadline: .now() + .milliseconds(100), repeating: .milliseconds(100), leeway: .milliseconds(10))
+            let interval = DispatchTimeInterval.milliseconds(Int(VoiceActivity.tick * 1_000))
+            timer.schedule(deadline: .now() + interval, repeating: interval, leeway: .milliseconds(10))
             timer.setEventHandler { [weak self] in self?.tick(final: false) }
             timer.resume()
             self.timer = timer
@@ -93,8 +95,11 @@ final class CaptureMixer: @unchecked Sendable {
     private func tick(final: Bool) {
         let now = clock.now
         let time = seconds(startedAt.duration(to: now))
-        microphone.meter(rms: microphone.pull(at: time), now: now)
-        system.meter(rms: system.pull(at: time), now: now)
+        let micRMS = microphone.pull(at: time)
+        let systemRMS = system.pull(at: time)
+        microphone.meter(rms: micRMS, now: now)
+        system.meter(rms: systemRMS, now: now)
+        conversation.observe(microphone: micRMS, system: systemRMS)
         var pending = final
             ? max(microphone.backlog, system.backlog)
             : Int(time * SegmentWriter.sampleRate) - writtenFrames
@@ -129,7 +134,8 @@ final class CaptureMixer: @unchecked Sendable {
             elapsed: startedAt.duration(to: now),
             micLevel: microphone.level,
             systemLevel: system.level,
-            warnings: warnings
+            warnings: warnings,
+            inConversation: conversation.inConversation
         )
     }
 

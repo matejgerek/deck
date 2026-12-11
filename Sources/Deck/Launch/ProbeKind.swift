@@ -6,4 +6,5 @@ enum ProbeKind: String {
     case capture
     case pipeline
     case shell
+    case quiet
 }
