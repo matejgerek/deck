@@ -17,7 +17,7 @@ struct GeneralSettingsSection: View {
                 ForEach(Appearance.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
-            TextField("Your name in transcripts", text: Bindable(model.settings).userName, prompt: Text("Me"))
+            TextField("Your name in transcripts", text: Bindable(model.settings).userName, prompt: Text(AppSettings.defaultUserName ?? "Me"))
             Toggle("Remove filler words from transcripts", isOn: Bindable(model.settings).removeFillers)
                 .help("Drops “ehm”, “hm”, “uh” and similar sounds from new transcripts")
             Toggle("Open Deck when you log in", isOn: launchAtLogin)
