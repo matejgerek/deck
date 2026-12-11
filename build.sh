@@ -47,8 +47,12 @@ if [[ -n ${HUB_SIGN_IDENTITY:-} ]]; then
   IDENTITY="$HUB_SIGN_IDENTITY" LABEL="$HUB_SIGN_IDENTITY"
 else
   VALID=$(security find-identity -v -p codesigning 2>/dev/null || true)
-  IDENTITY=$(awk '/"Hub Personal Signing"/ {print $2; exit}' <<<"$VALID")
-  LABEL="Hub Personal Signing"
+  # An Apple-issued certificate keeps keychain access across rebuilds; a self-signed one prompts every time.
+  read -r IDENTITY LABEL < <(awk -F'"' '/"Apple Development: / {split($1, a, " "); print a[2], $2; exit}' <<<"$VALID") || true
+  if [[ -z ${IDENTITY:-} ]]; then
+    IDENTITY=$(awk '/"Hub Personal Signing"/ {print $2; exit}' <<<"$VALID")
+    LABEL="Hub Personal Signing"
+  fi
   if [[ -z $IDENTITY ]]; then
     read -r IDENTITY LABEL < <(awk -F'"' '/Local Signing"/ {split($1, a, " "); print a[2], $2; exit}' <<<"$VALID") || true
   fi
