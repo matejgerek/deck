@@ -100,8 +100,12 @@ public final class SettingsModel {
     }
 
     public func setShown(_ shown: Bool, calendar id: CalendarID) {
-        guard case let .content(all) = calendars else { return }
-        settings.setShown(shown, calendar: id, among: all.map(\.id))
+        switch calendars {
+        case let .content(all), let .degraded(all, _):
+            settings.setShown(shown, calendar: id, among: all.map(\.id))
+        case .empty, .unavailable:
+            return
+        }
     }
 
     public func save(_ value: String, for kind: SecretKind) {
