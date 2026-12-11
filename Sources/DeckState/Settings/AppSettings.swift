@@ -59,7 +59,7 @@ public final class AppSettings {
     }
 
     public func setShown(_ shown: Bool, calendar: CalendarID, among all: [CalendarID]) {
-        var ids = shownCalendarIDs ?? Set(all)
+        var ids = (shownCalendarIDs ?? Set(all)).intersection(all)
         if shown {
             ids.insert(calendar)
         } else {
