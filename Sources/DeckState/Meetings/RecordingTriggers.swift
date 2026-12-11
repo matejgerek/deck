@@ -18,6 +18,7 @@ public final class RecordingTriggers {
     @ObservationIgnored private var micSeen = false
     @ObservationIgnored private var micReleased: Date?
     @ObservationIgnored private var keptUntil: Date?
+    @ObservationIgnored private var quietSince: Date?
     @ObservationIgnored private var loops: [Task<Void, Never>] = []
 
     public init(
@@ -75,8 +76,8 @@ public final class RecordingTriggers {
         case .idle, .ready, .failed:
             reset()
             promptIfStarting(at: moment)
-        case let .recording(session):
-            watch(session, at: moment)
+        case .recording:
+            watch(at: moment)
         case .prompt, .processing:
             reset()
         }
@@ -99,7 +100,7 @@ public final class RecordingTriggers {
         recording.prompt(for: event)
     }
 
-    private func watch(_ session: RecordingSession, at moment: Date) {
+    private func watch(at moment: Date) {
         if callAppUsesMic {
             micSeen = true
             micReleased = nil
@@ -107,18 +108,27 @@ public final class RecordingTriggers {
         } else if micSeen, micReleased == nil {
             micReleased = moment
         }
+        trackQuiet(at: moment)
         if let ending {
             if moment >= ending.deadline { stopNow() }
             return
         }
-        // A call app still on the mic means the meeting is running late, not that the recording was forgotten.
-        let overrun = micSeen ? timing.liveOverrun : timing.overrun
         if let released = micReleased, moment.timeIntervalSince(released) >= timing.micRelease.timeInterval {
             begin(.callEnded, at: moment)
-        } else if let meetingEnd = endOfEvent(in: session),
-                  moment >= meetingEnd.addingTimeInterval(overrun.timeInterval),
+        } else if let quietSince,
+                  moment.timeIntervalSince(quietSince) >= timing.quietLimit.timeInterval,
                   moment >= keptUntil ?? .distantPast {
-            begin(.meetingOver, at: moment)
+            begin(.quiet, at: moment)
+        }
+    }
+
+    private func trackQuiet(at moment: Date) {
+        let warnings = recording.status.warnings
+        if warnings.contains(.micSilent), warnings.contains(.systemAudioSilent) {
+            if quietSince == nil { quietSince = moment }
+        } else {
+            quietSince = nil
+            if ending?.reason == .quiet { endCountdown() }
         }
     }
 
@@ -142,11 +152,7 @@ public final class RecordingTriggers {
         micSeen = false
         micReleased = nil
         keptUntil = nil
-    }
-
-    private func endOfEvent(in session: RecordingSession) -> Date? {
-        guard let id = session.event else { return nil }
-        return schedule.shownDay?.events.first { $0.id == id }?.end
+        quietSince = nil
     }
 
     // Summoning the overlay resets every focus layer, which would hand R and Esc back to the board.
