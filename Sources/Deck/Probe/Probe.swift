@@ -12,6 +12,7 @@ enum Probe {
         case .capture: await CaptureProbe.run(arguments)
         case .pipeline: await PipelineProbe.run(arguments) { Keychain.geminiKey() }
         case .shell: await ShellProbe.run(arguments)
+        case .quiet: QuietProbe.run(arguments)
         }
     }
 }

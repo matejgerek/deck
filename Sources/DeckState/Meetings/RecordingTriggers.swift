@@ -18,7 +18,7 @@ public final class RecordingTriggers {
     @ObservationIgnored private var micSeen = false
     @ObservationIgnored private var micReleased: Date?
     @ObservationIgnored private var keptUntil: Date?
-    @ObservationIgnored private var quietSince: Date?
+    @ObservationIgnored private var quiet: QuietTracker
     @ObservationIgnored private var loops: [Task<Void, Never>] = []
 
     public init(
@@ -35,6 +35,7 @@ public final class RecordingTriggers {
         self.micActivity = micActivity
         self.timing = timing
         self.now = now
+        quiet = QuietTracker(timing: timing)
         focus.onSummon { [weak self] in self?.restoreEndingFocus() }
     }
 
@@ -115,21 +116,15 @@ public final class RecordingTriggers {
         }
         if let released = micReleased, moment.timeIntervalSince(released) >= timing.micRelease.timeInterval {
             begin(.callEnded, at: moment)
-        } else if let quietSince,
-                  moment.timeIntervalSince(quietSince) >= timing.quietLimit.timeInterval,
-                  moment >= keptUntil ?? .distantPast {
+        } else if quiet.isDue(at: moment), moment >= keptUntil ?? .distantPast {
             begin(.quiet, at: moment)
         }
     }
 
     private func trackQuiet(at moment: Date) {
-        let warnings = recording.status.warnings
-        if warnings.contains(.micSilent), warnings.contains(.systemAudioSilent) {
-            if quietSince == nil { quietSince = moment }
-        } else {
-            quietSince = nil
-            if ending?.reason == .quiet { endCountdown() }
-        }
+        let inConversation = recording.status.inConversation
+        quiet.observe(inConversation: inConversation, at: moment)
+        if inConversation, ending?.reason == .quiet { endCountdown() }
     }
 
     private func begin(_ reason: RecordingEndingReason, at moment: Date) {
@@ -152,7 +147,7 @@ public final class RecordingTriggers {
         micSeen = false
         micReleased = nil
         keptUntil = nil
-        quietSince = nil
+        quiet = QuietTracker(timing: timing)
     }
 
     // Summoning the overlay resets every focus layer, which would hand R and Esc back to the board.
