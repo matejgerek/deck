@@ -111,10 +111,12 @@ public final class RecordingTriggers {
             if moment >= ending.deadline { stopNow() }
             return
         }
+        // A call app still on the mic means the meeting is running late, not that the recording was forgotten.
+        let overrun = micSeen ? timing.liveOverrun : timing.overrun
         if let released = micReleased, moment.timeIntervalSince(released) >= timing.micRelease.timeInterval {
             begin(.callEnded, at: moment)
         } else if let meetingEnd = endOfEvent(in: session),
-                  moment >= meetingEnd.addingTimeInterval(timing.overrun.timeInterval),
+                  moment >= meetingEnd.addingTimeInterval(overrun.timeInterval),
                   moment >= keptUntil ?? .distantPast {
             begin(.meetingOver, at: moment)
         }
