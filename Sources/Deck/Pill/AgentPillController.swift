@@ -1,28 +1,41 @@
 import AppKit
 import DeckState
 import DeckUI
+import Observation
 import SwiftUI
 
 @MainActor
 final class AgentPillController {
     private let panel = PillPanel()
+    private let agent: AgentStore
+    private let recording: RecordingStore
+    private let focus: FocusModel
     private var size = CGSize.zero
     private var belowRecording = false
 
     init(agent: AgentStore, recording: RecordingStore, focus: FocusModel, open: @escaping @MainActor () -> Void) {
+        self.agent = agent
+        self.recording = recording
+        self.focus = focus
         let content = AgentPillContent(store: agent, open: open) { [weak self] size in self?.resize(size) }
         let hosting = FirstClickHostingView(rootView: content)
         hosting.sizingOptions = []
         panel.contentView = hosting
         panel.ignoresMouseEvents = false
-        Watch.changes(
-            of: { !focus.isPresented && AgentPill.shows(agent.shownPhase) },
-            perform: { [weak self] visible in self?.show(visible, belowRecording: self?.belowRecording ?? false) }
-        )
-        Watch.changes(
-            of: { !focus.isPresented && Self.recordingPillShows(recording.phase) },
-            perform: { [weak self] below in self?.moveBelowRecording(below) }
-        )
+        track()
+    }
+
+    // Observed by hand: the release machine's compiler crashes on Watch.changes for this pair of stores.
+    private func track() {
+        let state = withObservationTracking {
+            (
+                visible: !focus.isPresented && AgentPill.shows(agent.shownPhase),
+                below: !focus.isPresented && Self.recordingPillShows(recording.phase)
+            )
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.track() }
+        }
+        show(state.visible, belowRecording: state.below)
     }
 
     private func show(_ visible: Bool, belowRecording: Bool) {
@@ -33,11 +46,6 @@ final class AgentPillController {
         }
         place()
         panel.orderFrontRegardless()
-    }
-
-    private func moveBelowRecording(_ below: Bool) {
-        belowRecording = below
-        if panel.isVisible { place() }
     }
 
     private func resize(_ size: CGSize) {
