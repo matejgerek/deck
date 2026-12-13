@@ -33,6 +33,11 @@ struct ThingsTodoRow: Hashable, Sendable {
     var modified: Date?
     var repeats = false
     var headingTitle: String?
+    var projectID: String?
+    var areaID: String?
+    var headingID: String?
+    var isTemplate = false
+    var nextInstanceStart: Int?
     var tags: [String] = []
     var checklistItems: [ChecklistItem] = []
 }

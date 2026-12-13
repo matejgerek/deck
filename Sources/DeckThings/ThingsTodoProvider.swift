@@ -12,6 +12,8 @@ public actor ThingsTodoProvider: TodoProvider {
     private let broadcaster = Broadcaster<Void>()
     private var watcher: FolderWatcher?
     private var queue: DatabaseQueue?
+    var createChain: Task<Void, Never>?
+    var claimedIDs: Set<String> = []
 
     public init(
         locator: ThingsDatabaseLocator = ThingsDatabaseLocator(),
@@ -79,22 +81,7 @@ public actor ThingsTodoProvider: TodoProvider {
             let grouped = try Bool.fetchOne(db, sql: ThingsSQL.groupTodayByParent) ?? false
             let arguments: StatementArguments = ["dayStart": dayStart.timeIntervalSince1970]
             var rows = try ThingsTodoRow.fetchAll(db, sql: ThingsSQL.todayCandidates, arguments: arguments)
-            let ids = rows.map(\.uuid)
-            guard !ids.isEmpty else { return (rows, grouped) }
-            var tags: [String: [String]] = [:]
-            for row in try Row.fetchAll(db, sql: ThingsSQL.tags(forTodoCount: ids.count), arguments: StatementArguments(ids)) {
-                tags[row["todo"], default: []].append(row["title"])
-            }
-            var items: [String: [ChecklistItem]] = [:]
-            let checklistSQL = ThingsSQL.checklistItems(forTodoCount: ids.count)
-            for row in try Row.fetchAll(db, sql: checklistSQL, arguments: StatementArguments(ids)) {
-                let item = ChecklistItem(title: row["title"] ?? "", isDone: (row["status"] as Int? ?? 0) != 0)
-                items[row["todo"], default: []].append(item)
-            }
-            for index in rows.indices {
-                rows[index].tags = tags[rows[index].uuid] ?? []
-                rows[index].checklistItems = items[rows[index].uuid] ?? []
-            }
+            try Self.attachDetails(to: &rows, in: db)
             return (rows, grouped)
         }
         let rule = ThingsTodayRule(
@@ -129,8 +116,18 @@ public actor ThingsTodoProvider: TodoProvider {
         }
     }
 
-    func todoIDs(titled title: String) async throws -> [String] {
-        try await database().read { try String.fetchAll($0, sql: ThingsSQL.todosTitled, arguments: [title]) }
+    func ids(titled title: String, isProject: Bool = false) async throws -> [String] {
+        try await database().read {
+            try String.fetchAll($0, sql: ThingsSQL.itemsTitled, arguments: [title, isProject ? 1 : 0])
+        }
+    }
+
+    func openTodoCount(inProject id: String) async throws -> Int {
+        try await database().read { try Int.fetchOne($0, sql: ThingsLibrarySQL.openTodoCount, arguments: [id]) ?? 0 }
+    }
+
+    func headingIDs(ofProject id: String) async throws -> [String] {
+        try await database().read { try String.fetchAll($0, sql: ThingsLibrarySQL.headingsOfProject, arguments: [id]) }
     }
 
     func tagTitles() async throws -> [String] {
@@ -141,13 +138,17 @@ public actor ThingsTodoProvider: TodoProvider {
         try await database().read { try String.fetchOne($0, sql: ThingsSQL.firstTagTitle) }
     }
 
+    func untrashedIDs(titlePrefix: String) async throws -> [String] {
+        try await database().read { try String.fetchAll($0, sql: ThingsSQL.untrashedWithTitlePrefix, arguments: [titlePrefix]) }
+    }
+
     func untrashedCount(titlePrefix: String) async throws -> Int {
         try await database().read {
             try Int.fetchOne($0, sql: ThingsSQL.untrashedTodosWithTitlePrefix, arguments: [titlePrefix]) ?? 0
         }
     }
 
-    private func database() throws -> DatabaseQueue {
+    func database() throws -> DatabaseQueue {
         if let queue { return queue }
         guard let file = locator.databaseFile() else { throw ThingsError.databaseNotFound }
         var configuration = Configuration()
@@ -161,6 +162,25 @@ public actor ThingsTodoProvider: TodoProvider {
         } catch {
             log.error("Couldn't open the Things database: \(String(describing: error), privacy: .public)")
             throw ThingsError.databaseUnreadable
+        }
+    }
+
+    static func attachDetails(to rows: inout [ThingsTodoRow], in db: Database) throws {
+        let ids = rows.map(\.uuid)
+        guard !ids.isEmpty else { return }
+        var tags: [String: [String]] = [:]
+        for row in try Row.fetchAll(db, sql: ThingsSQL.tags(forTodoCount: ids.count), arguments: StatementArguments(ids)) {
+            tags[row["todo"], default: []].append(row["title"])
+        }
+        var items: [String: [ChecklistItem]] = [:]
+        let checklistSQL = ThingsSQL.checklistItems(forTodoCount: ids.count)
+        for row in try Row.fetchAll(db, sql: checklistSQL, arguments: StatementArguments(ids)) {
+            let item = ChecklistItem(title: row["title"] ?? "", isDone: (row["status"] as Int? ?? 0) != 0)
+            items[row["todo"], default: []].append(item)
+        }
+        for index in rows.indices {
+            rows[index].tags = tags[rows[index].uuid] ?? []
+            rows[index].checklistItems = items[rows[index].uuid] ?? []
         }
     }
 }

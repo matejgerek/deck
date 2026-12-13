@@ -31,20 +31,39 @@ struct ThingsAppleScript: Sendable {
         ThingsAppleScript(name: "make tag", lines: ["make new tag with properties {name:item 1 of argv}"], arguments: [name])
     }
 
-    static func fallback(for mutation: TodoMutation, of id: String, today: Day) -> ThingsAppleScript? {
+    static func fallback(for mutation: TodoMutation, of state: ThingsTodoState, today: Day) -> ThingsAppleScript? {
         let todo = "to do id (item 1 of argv)"
+        let id = state.uuid
         switch mutation {
         case .complete: return ThingsAppleScript(name: "complete", lines: ["set status of \(todo) to completed"], arguments: [id])
         case .reopen: return ThingsAppleScript(name: "reopen", lines: ["set status of \(todo) to open"], arguments: [id])
         case .cancel: return ThingsAppleScript(name: "cancel", lines: ["set status of \(todo) to canceled"], arguments: [id])
         case .trash: return trash(id)
-        case .move: return nil
+        case let .move(place): return move(state, to: place)
         case let .schedule(when, reminder):
             guard reminder == nil || when == .someday else { return nil }
             return schedule(when, of: id, today: today)
         case let .edit(edit):
-            guard edit.appendChecklist == nil, edit.appendNotes == nil else { return nil }
+            guard edit.appendChecklist == nil else { return nil }
             return self.edit(edit, of: id)
+        }
+    }
+
+    private static func move(_ state: ThingsTodoState, to place: TodoPlace) -> ThingsAppleScript? {
+        let todo = "to do id (item 1 of argv)"
+        let detach = state.project != nil || state.heading != nil ? ["delete project of \(todo)"] : []
+        switch place {
+        case .noProjectOrArea:
+            let lines = detach + (state.area != nil ? ["delete area of \(todo)"] : [])
+            return ThingsAppleScript(name: "move out", lines: lines, arguments: [state.uuid])
+        case let .area(area):
+            let lines = detach + ["set area of \(todo) to area id (item 2 of argv)"]
+            return ThingsAppleScript(name: "move to area", lines: lines, arguments: [state.uuid, area.rawValue])
+        case let .project(project, nil) where !state.isProject:
+            let lines = ["set project of \(todo) to project id (item 2 of argv)"]
+            return ThingsAppleScript(name: "move to project", lines: lines, arguments: [state.uuid, project.rawValue])
+        case .project:
+            return nil
         }
     }
 
@@ -77,6 +96,18 @@ struct ThingsAppleScript: Sendable {
         if let notes = edit.notes {
             arguments.append(notes)
             lines.append("set notes of \(todo) to item \(arguments.count) of argv")
+        }
+        if let more = edit.appendNotes {
+            arguments.append(more)
+            let item = "item \(arguments.count) of argv"
+            lines += [
+                "set n to notes of \(todo)",
+                "if n is \"\" then",
+                "set notes of \(todo) to \(item)",
+                "else",
+                "set notes of \(todo) to n & linefeed & \(item)",
+                "end if",
+            ]
         }
         if let tags = edit.tags {
             arguments.append(tags.joined(separator: ", "))

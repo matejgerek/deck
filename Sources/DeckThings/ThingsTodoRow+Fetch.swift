@@ -4,6 +4,7 @@ import GRDB
 extension ThingsTodoRow: FetchableRecord {
     init(row: Row) {
         let projectExists = row["projectStatus"] as Int? != nil
+        let isTemplate = (row["isTemplate"] as Int?) == 1
         self.init(
             uuid: row["uuid"],
             title: row["title"] ?? "",
@@ -28,8 +29,13 @@ extension ThingsTodoRow: FetchableRecord {
             areaPosition: row["areaPosition"],
             created: (row["creationDate"] as Double?).map(Date.init(timeIntervalSince1970:)),
             modified: (row["userModificationDate"] as Double?).map(Date.init(timeIntervalSince1970:)),
-            repeats: (row["repeats"] as Int?) == 1,
-            headingTitle: row["headingTitle"]
+            repeats: (row["repeats"] as Int?) == 1 || isTemplate,
+            headingTitle: row["headingTitle"],
+            projectID: row["projectID"],
+            areaID: row["areaID"],
+            headingID: row["headingID"],
+            isTemplate: isTemplate,
+            nextInstanceStart: row["nextInstanceStart"]
         )
     }
 }

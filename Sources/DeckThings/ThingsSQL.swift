@@ -1,21 +1,27 @@
 import Foundation
 
 enum ThingsSQL {
-    static let todayCandidates = """
+    static let todoSelect = """
         SELECT t.uuid, t.title, t.notes, t.type, t.status, t.start, t.startDate, t.startBucket, t.deadline,
                t.reminderTime, t.todayIndex, t.todayIndexReferenceDate, t."index" AS position, t.stopDate,
                t.checklistItemsCount, t.openChecklistItemsCount, t.creationDate, t.userModificationDate,
-               t.rt1_repeatingTemplate IS NOT NULL AS repeats, h.title AS headingTitle,
-               p.title AS projectTitle, p."index" AS projectPosition, p.status AS projectStatus, p.trashed AS projectTrashed,
-               COALESCE(a.title, pa.title) AS areaTitle,
+               t.rt1_repeatingTemplate IS NOT NULL AS repeats, t.rt1_recurrenceRule IS NOT NULL AS isTemplate,
+               t.rt1_nextInstanceStartDate AS nextInstanceStart, h.title AS headingTitle, t.heading AS headingID,
+               p.uuid AS projectID, p.title AS projectTitle, p."index" AS projectPosition, p.status AS projectStatus,
+               p.trashed AS projectTrashed, COALESCE(a.uuid, pa.uuid) AS areaID, COALESCE(a.title, pa.title) AS areaTitle,
                CASE WHEN a.uuid IS NOT NULL THEN a."index" ELSE pa."index" END AS areaPosition
         FROM TMTask t
         LEFT JOIN TMTask h ON h.uuid = t.heading
         LEFT JOIN TMTask p ON p.uuid = COALESCE(t.project, h.project)
         LEFT JOIN TMArea a ON a.uuid = t.area
         LEFT JOIN TMArea pa ON pa.uuid = p.area
+        """
+
+    static let todayCandidates = todoSelect + """
+
         WHERE t.trashed = 0
           AND t.type IN (0, 1)
+          AND t.rt1_recurrenceRule IS NULL
           AND (t.startDate IS NOT NULL OR t.deadline IS NOT NULL)
           AND (t.status = 0 OR (t.status IN (2, 3) AND t.stopDate >= :dayStart))
         """
@@ -25,7 +31,8 @@ enum ThingsSQL {
     static let authToken = "SELECT uriSchemeAuthenticationToken FROM TMSettings LIMIT 1"
 
     static let todoState = """
-        SELECT uuid, type, title, notes, status, trashed, start, startDate, startBucket, deadline, reminderTime
+        SELECT uuid, type, title, notes, status, trashed, start, startDate, startBucket, deadline, reminderTime,
+               project, area, heading
         FROM TMTask
         WHERE uuid = ?
         """
@@ -43,14 +50,18 @@ enum ThingsSQL {
         SELECT title FROM TMChecklistItem WHERE task = ? ORDER BY "index"
         """
 
-    static let todosTitled = """
+    static let itemsTitled = """
         SELECT uuid FROM TMTask
-        WHERE title = ? AND type = 0 AND trashed = 0
+        WHERE title = ? AND type = ? AND trashed = 0
         ORDER BY creationDate DESC
         """
 
     static let untrashedTodosWithTitlePrefix = """
-        SELECT COUNT(*) FROM TMTask WHERE trashed = 0 AND substr(title, 1, length(?1)) = ?1
+        SELECT COUNT(*) FROM TMTask WHERE trashed = 0 AND type IN (0, 1) AND substr(title, 1, length(?1)) = ?1
+        """
+
+    static let untrashedWithTitlePrefix = """
+        SELECT uuid FROM TMTask WHERE trashed = 0 AND type IN (0, 1) AND substr(title, 1, length(?1)) = ?1 ORDER BY type
         """
 
     static let firstTagTitle = "SELECT title FROM TMTag ORDER BY \"index\" LIMIT 1"

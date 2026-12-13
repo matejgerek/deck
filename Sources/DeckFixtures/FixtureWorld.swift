@@ -15,7 +15,9 @@ public struct FixtureWorld: Sendable {
         self.scenario = scenario
         self.now = day.at(scenario.clock.hour, scenario.clock.minute)
         self.todos = FixtureTodoProvider(
-            snapshot: TodaySnapshot(day: day.day, todos: FixtureTodos.make(scenario, on: day)),
+            content: FixtureTodos.make(scenario, on: day),
+            day: day.day,
+            calendar: calendar,
             failure: failure
         )
         self.calendar = FixtureCalendarProvider(
