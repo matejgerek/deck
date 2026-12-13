@@ -128,11 +128,8 @@ public final class MeetingPanelStore {
     }
 
     public func close() {
-        if [.meetingDelete, .transcriptFind, .speakerRename].contains(focus.layer) {
-            focus.backOut()
-        }
-        if focus.layer == .meeting {
-            focus.backOut()
+        for layer in [FocusLayer.meetingDelete, .transcriptFind, .speakerRename, .meeting] {
+            focus.remove(layer)
         }
         leaving?.cancel()
         fading?.cancel()

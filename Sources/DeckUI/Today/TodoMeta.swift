@@ -32,7 +32,7 @@ struct TodoMeta: View {
             }
             if isUnsaved {
                 Text("¶ Not saved").foregroundStyle(palette.warn)
-            } else if !MeetingReference.split(todo.notes).notes.isEmpty {
+            } else if item.hasNotes {
                 Text("¶")
             }
             if let reminder = todo.reminder, todo.isEvening {

@@ -41,21 +41,29 @@ public final class RecordingTriggers {
 
     public func start() {
         guard loops.isEmpty else { return }
-        let interval = timing.interval
         let activity = micActivity
         loops = [
             Task { [weak self] in
                 for await active in activity {
                     self?.callAppUsesMic = active
+                    self?.check()
                 }
             },
             Task { [weak self] in
                 while !Task.isCancelled {
                     self?.check()
-                    try? await Task.sleep(for: interval)
+                    guard let wait = self?.checkInterval else { return }
+                    try? await Task.sleep(for: wait)
                 }
             },
         ]
+    }
+
+    private var checkInterval: Duration {
+        switch recording.phase {
+        case .recording, .prompt: timing.interval
+        case .idle, .processing, .ready, .failed: timing.idleInterval
+        }
     }
 
     public func keepRecording() {

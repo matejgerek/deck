@@ -50,12 +50,10 @@ extension FocusModel {
     }
 
     func watchSelectable() {
-        withObservationTracking {
-            _ = Self.columns.map(hasRows)
-        } onChange: { [weak self] in
-            Task { @MainActor [weak self] in
+        let rows = Observations { [weak self] in Self.columns.map { self?.hasRows($0) ?? true } }
+        Task { [weak self] in
+            for await _ in rows {
                 self?.settle()
-                self?.watchSelectable()
             }
         }
     }

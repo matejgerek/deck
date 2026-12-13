@@ -110,7 +110,7 @@ extension MeetingsStore {
                 todo = known
             } else {
                 let draft = Self.draft(for: suggestion, from: meeting)
-                todo = try await Deadline.run(within: timeout) { try await addTodo(draft) }
+                todo = try await Deadline.run(within: writeTimeout) { try await addTodo(draft) }
                 created[suggestion.id] = todo
             }
             try await Deadline.run(within: timeout) {
@@ -159,7 +159,7 @@ extension MeetingsStore {
         case .me: title = suggestion.title
         case let .other(name): title = "\(name): \(suggestion.title)"
         }
-        let link = "deck://meeting/\(meeting.id.rawValue)"
-        return TodoDraft(title: title, notes: "From \(meeting.title)\n\(link)", when: .today, deadline: suggestion.due)
+        let reference = MeetingReference(title: meeting.title, id: meeting.id)
+        return TodoDraft(title: title, notes: reference.block, when: .today, deadline: suggestion.due)
     }
 }

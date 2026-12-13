@@ -14,9 +14,7 @@ extension TodayStore {
     }
 
     public func moveDeadlineSelection(by offset: Int) {
-        guard let menu = deadlineMenu else { return }
-        let count = menu.options.count
-        deadlineMenu?.selected = (menu.selected + offset + count) % count
+        deadlineMenu?.move(by: offset)
     }
 
     public func pickDeadline(at index: Int) {
@@ -28,11 +26,6 @@ extension TodayStore {
             return
         }
         perform(.deadline(day), on: menu.todo)
-    }
-
-    public func confirmDeadline() {
-        guard let menu = deadlineMenu else { return }
-        pickDeadline(at: menu.selected)
     }
 
     public func clearDeadline() {

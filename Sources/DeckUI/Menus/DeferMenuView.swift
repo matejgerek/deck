@@ -11,18 +11,14 @@ public struct DeferMenuView: View {
 
     public var body: some View {
         if let menu = store.deferMenu {
-            VStack(alignment: .leading, spacing: .zero) {
-                MenuHeader(text: "Defer “\(menu.title)”")
-                ForEach(Array(menu.options.enumerated()), id: \.element) { index, option in
-                    MenuOptionRow(
-                        number: index + 1,
-                        title: option.title,
-                        hint: hint(option, today: menu.today),
-                        isSelected: index == menu.selected
-                    ) { store.pickDefer(at: index) }
-                }
-            }
-            .modifier(FloatingCard(width: Metrics.menuWidth, top: Metrics.menuTop, padding: Spacing.menuPadding))
+            OptionMenuView(
+                header: "Defer “\(menu.title)”",
+                options: menu.options,
+                selected: menu.selected,
+                title: \.title,
+                hint: { hint($0, today: menu.today) },
+                pick: { store.pickDefer(at: $0) }
+            )
         }
     }
 

@@ -28,8 +28,6 @@ final class TrackBuffer {
         droppedByEarlierRings = track.droppedFrames
     }
 
-    var isAttached: Bool { ring != nil }
-
     var diagnostics: RecordingTrack {
         var current = track
         current.droppedFrames = droppedByEarlierRings + (ring?.droppedFrames ?? 0)

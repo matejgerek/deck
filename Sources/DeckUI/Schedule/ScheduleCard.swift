@@ -13,30 +13,36 @@ public struct ScheduleCard: View {
     }
 
     public var body: some View {
-        Card("Schedule", isPrimary: store.nowStatus == nil) {
+        let agenda = store.shownAgenda
+        Card("Schedule", isPrimary: isUnavailable) {
             HStack(spacing: Spacing.m) {
-                earlierToggle
+                earlierToggle(agenda)
                 DaySwitch(showsTomorrow: store.showsTomorrow) { tomorrow in
                     if store.showsTomorrow != tomorrow { store.toggleDay() }
                 }
             }
         } content: {
             if store.showsTomorrow {
-                tomorrow
+                tomorrow(agenda)
             } else {
-                today
+                today(agenda)
             }
         }
     }
 
+    private var isUnavailable: Bool {
+        if case .unavailable = store.state { return true }
+        return false
+    }
+
     @ViewBuilder
-    private var today: some View {
+    private func today(_ agenda: ScheduleAgenda?) -> some View {
         switch store.state {
         case .content:
-            list
+            list(agenda)
         case let .degraded(_, reason):
             CardMessage(text: reason)
-            list
+            list(agenda)
         case let .empty(reason):
             CardMessage(text: reason)
         case let .unavailable(reason, fix):
@@ -45,12 +51,12 @@ public struct ScheduleCard: View {
     }
 
     @ViewBuilder
-    private var tomorrow: some View {
+    private func tomorrow(_ agenda: ScheduleAgenda?) -> some View {
         if let day = store.tomorrow {
             if day.events.isEmpty {
                 CardMessage(text: "Nothing scheduled tomorrow")
             } else {
-                list
+                list(agenda)
             }
         } else {
             CardMessage(text: "Couldn't load tomorrow")
@@ -58,8 +64,8 @@ public struct ScheduleCard: View {
     }
 
     @ViewBuilder
-    private var earlierToggle: some View {
-        if !store.showsTomorrow, let agenda = store.agenda {
+    private func earlierToggle(_ agenda: ScheduleAgenda?) -> some View {
+        if !store.showsTomorrow, let agenda {
             if agenda.earlierCount > 0 {
                 link("\(agenda.earlierCount) earlier")
             } else if store.showsEarlier, agenda.hasPast {
@@ -76,9 +82,9 @@ public struct ScheduleCard: View {
     }
 
     @ViewBuilder
-    private var list: some View {
-        if let agenda = store.shownAgenda {
-            let selected = store.selectedRowID
+    private func list(_ agenda: ScheduleAgenda?) -> some View {
+        if let agenda {
+            let selected = store.selectedRowID(in: agenda)
             let linked = store.showsTomorrow ? nil : linkedTitle()
             ScrollViewReader { proxy in
                 FitScrollView {
@@ -105,7 +111,7 @@ public struct ScheduleCard: View {
                     }
                     .animation(Motion.easeOut(Motion.rowChange), value: agenda.rows)
                 }
-                .onChange(of: store.selectedRowID) { _, id in
+                .onChange(of: selected) { _, id in
                     guard let id else { return }
                     proxy.scrollTo(id)
                 }

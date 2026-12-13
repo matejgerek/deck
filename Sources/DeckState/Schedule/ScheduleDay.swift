@@ -13,4 +13,13 @@ public struct ScheduleDay: Hashable, Sendable {
         self.now = now
         self.calendarOrder = calendarOrder
     }
+
+    init(events: [CalendarEvent], calendars: [CalendarInfo], now: Date) {
+        self.init(
+            events: events,
+            calendars: Dictionary(calendars.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
+            now: now,
+            calendarOrder: calendars.map(\.id)
+        )
+    }
 }

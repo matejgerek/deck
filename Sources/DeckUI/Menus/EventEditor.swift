@@ -28,7 +28,7 @@ public struct EventEditor: View {
                 .onAppear { isTitleFocused = true }
             HStack(spacing: Spacing.m) {
                 let range = Text("\(DeckFormat.time(editing.start)) – \(DeckFormat.time(editing.end))")
-                let length = Text("· \(BoardFormat.minutes(editing.minutes))").foregroundStyle(palette.text3)
+                let length = Text("· \(DeckFormat.length(minutes: editing.minutes))").foregroundStyle(palette.text3)
                 Text("\(range) \(length)")
                     .font(TypeScale.editorRange)
                     .foregroundStyle(palette.text)

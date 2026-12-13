@@ -15,7 +15,6 @@ struct TranscriptFindBar: View {
                 .textFieldStyle(.plain)
                 .foregroundStyle(palette.text)
                 .focused($isFocused)
-                .onExitCommand { store.closeFind() }
             Text(count).foregroundStyle(palette.text3).monospacedDigit()
             Keycap("↵")
             Keycap("⇧↵")

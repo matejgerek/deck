@@ -54,19 +54,15 @@ extension ScheduleStore {
         endEdit()
     }
 
-    public func blockStart(for title: String) -> Date? {
-        shownDay?.events
-            .filter { !$0.isAllDay && !$0.isDeclined && $0.title == title }
-            .map(\.start)
-            .min()
+    public var blockStarts: [String: Date] {
+        let events = shownDay?.events.filter { !$0.isAllDay && !$0.isDeclined } ?? []
+        return Dictionary(events.map { ($0.title, $0.start) }, uniquingKeysWith: min)
     }
 
     private func endEdit() {
         editing = nil
         editTitle = ""
-        if focus.layer == .eventEditor {
-            focus.backOut()
-        }
+        focus.remove(.eventEditor)
     }
 
     public static let editStep = 15

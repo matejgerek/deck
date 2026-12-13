@@ -14,8 +14,6 @@ struct TodoTitleField: View {
             .font(font)
             .foregroundStyle(Palette.current(scheme).text)
             .focused($isFocused)
-            .onSubmit { store.commitEdit() }
-            .onExitCommand { store.cancelEdit() }
             .onAppear { isFocused = true }
     }
 }

@@ -48,7 +48,7 @@ struct PaletteRow: View {
     private var key: String? {
         switch item.kind {
         case .add: "↵"
-        case let .command(_, _, shortcut): shortcut.map(ShortcutLabel.text)
+        case let .command(_, _, shortcut): shortcut?.label
         case .todo, .meeting: nil
         }
     }

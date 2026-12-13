@@ -35,7 +35,14 @@ public struct TodayList: Hashable, Sendable {
         let todos = (local.reversed() + snapshot.todos)
             .filter { !hidden.contains($0.id) }
             .map { overrides[$0.id]?.todo ?? $0 }
-        let items = todos.map { TodayItem(todo: $0, isLingering: lingering.contains($0.id), isFresh: fresh.contains($0.id)) }
+        let items = todos.map { todo in
+            TodayItem(
+                todo: todo,
+                isLingering: lingering.contains(todo.id),
+                isFresh: fresh.contains(todo.id),
+                hasNotes: !MeetingReference.split(todo.notes).notes.isEmpty
+            )
+        }
         let active = items.filter { !$0.isDone || $0.isLingering }
         return TodayList(
             day: snapshot.day,

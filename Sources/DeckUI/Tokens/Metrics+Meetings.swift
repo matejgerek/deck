@@ -25,7 +25,6 @@ extension Metrics {
     public static let itemButton: CGFloat = 26
     public static let panelButton: CGFloat = 28
     public static let recentHeader: CGFloat = 30
-    public static let indicatorHeight: CGFloat = 30
     public static let tabUnderline: CGFloat = 2
     public static let popoverShadowRadius: CGFloat = 45
     public static let popoverShadowY: CGFloat = 30

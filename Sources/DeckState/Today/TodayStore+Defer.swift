@@ -18,9 +18,7 @@ extension TodayStore {
     }
 
     public func moveDeferSelection(by offset: Int) {
-        guard let menu = deferMenu else { return }
-        let count = menu.options.count
-        deferMenu?.selected = (menu.selected + offset + count) % count
+        deferMenu?.move(by: offset)
     }
 
     public func pickDefer(at index: Int) {
@@ -30,11 +28,6 @@ extension TodayStore {
         closeDetailIfGone()
     }
 
-    public func confirmDefer() {
-        guard let menu = deferMenu else { return }
-        pickDefer(at: menu.selected)
-    }
-
     public func cancelDefer() {
         guard deferMenu != nil else { return }
         closeDeferMenu()
@@ -42,9 +35,7 @@ extension TodayStore {
 
     private func closeDeferMenu() {
         deferMenu = nil
-        if focus.layer == .deferMenu {
-            focus.backOut()
-        }
+        focus.remove(.deferMenu)
     }
 
     private func deferTodo(_ id: TodoID, to option: DeferOption, today: Day) {
@@ -79,7 +70,7 @@ extension TodayStore {
         Task { [weak self] in
             guard let self else { return }
             do {
-                try await Deadline.run(within: self.timeout) { try await provider.apply(.schedule(schedule), to: id) }
+                try await Deadline.run(within: self.writeTimeout) { try await provider.apply(.schedule(schedule), to: id) }
                 await self.refresh()
             } catch {
                 StateLog.state.error("Moving a to-do failed: \(String(describing: error), privacy: .public)")

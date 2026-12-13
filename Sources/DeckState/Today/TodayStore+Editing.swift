@@ -53,8 +53,7 @@ extension TodayStore {
             guard !text.isEmpty, currentList?.item(id)?.todo.title != text else { return }
             perform(.rename(text), on: id)
         case .newTodo:
-            guard !text.isEmpty else { return }
-            create(TodayStore.draft(from: text))
+            capture(text)
         case let .tags(id):
             let tags = TodayStore.tags(from: text)
             guard let current = currentList?.item(id)?.todo.tags, current != tags else { return }
@@ -111,6 +110,13 @@ extension TodayStore {
         focus.remove(.todoEditor)
     }
 
+    public func capture(_ text: String) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        focus.area = .today
+        create(TodayStore.draft(from: text))
+    }
+
     func create(_ draft: TodoDraft) {
         let local = Todo(id: TodoID("local-\(UUID().uuidString)"), title: draft.title, tags: draft.tags)
         created.append(LocalTodo(todo: local, draft: draft))
@@ -122,7 +128,7 @@ extension TodayStore {
         Task { [weak self] in
             guard let self else { return }
             do {
-                let realID = try await Deadline.run(within: self.timeout) { try await provider.create(draft) }
+                let realID = try await Deadline.run(within: self.writeTimeout) { try await provider.create(draft) }
                 self.confirmCreate(local.id, as: realID)
                 await self.refresh()
             } catch {
@@ -160,7 +166,7 @@ extension TodayStore {
         Task { [weak self] in
             guard let self else { return }
             do {
-                try await Deadline.run(within: self.timeout) { try await provider.apply(.trash, to: id) }
+                try await Deadline.run(within: self.writeTimeout) { try await provider.apply(.trash, to: id) }
             } catch {
                 StateLog.state.error("Removing a to-do failed: \(String(describing: error), privacy: .public)")
                 self.hidden.remove(id)

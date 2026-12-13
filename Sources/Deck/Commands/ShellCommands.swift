@@ -4,7 +4,6 @@ import DeckState
 enum ShellCommands {
     static func register(
         in registry: CommandRegistry,
-        focus: FocusModel,
         hide: @escaping @MainActor () -> Void,
         openSettings: @escaping @MainActor () -> Void,
         quit: @escaping @MainActor () -> Void
@@ -15,12 +14,9 @@ enum ShellCommands {
                 title: "Hide Deck",
                 shortcut: KeyShortcut(.escape),
                 showsInHints: true,
-                hintTitle: "Hide"
-            ) {
-                if !focus.backOut() {
-                    hide()
-                }
-            },
+                hintTitle: "Hide",
+                perform: hide
+            ),
             Command(
                 id: .openSettings,
                 title: "Open settings",

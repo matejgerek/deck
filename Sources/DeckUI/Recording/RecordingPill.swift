@@ -35,7 +35,7 @@ public struct RecordingPill: View {
                 capsule(trailing: Spacing.pillLeading) {
                     RecordDot(color: palette.record)
                     Text(session.title).fontWeight(.semibold).lineLimit(1)
-                    Text(MeetingFormat.clock(recording.status.elapsed)).foregroundStyle(MeetingsPalette.dark.indicatorSubtle)
+                    RecordingClock(store: recording).foregroundStyle(MeetingsPalette.dark.indicatorSubtle)
                 }
                 .accessibilityLabel("Recording \(session.title)")
             }

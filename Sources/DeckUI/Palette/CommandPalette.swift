@@ -36,8 +36,6 @@ public struct CommandPalette: View {
                 .font(TypeScale.paletteField)
                 .foregroundStyle(palette.text)
                 .focused($isFieldFocused)
-                .onSubmit { store.run() }
-                .onExitCommand { store.close() }
                 Keycap("esc")
             }
             .padding(.horizontal, Spacing.paletteHorizontal)
@@ -59,9 +57,6 @@ public struct CommandPalette: View {
         return ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    if let failure = store.failure {
-                        note(failure, color: palette.warn)
-                    }
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         if index == 0 || items[index - 1].group != item.group {
                             header(item.group.title, palette: palette)

@@ -14,14 +14,13 @@ public final class PaletteStore {
     public private(set) var selection = 0
     public private(set) var meetingHits: [MeetingSearchHit] = []
     public private(set) var searchProblem: String?
-    public private(set) var failure: String?
 
     private let registry: CommandRegistry
     private let focus: FocusModel
     private let pipeline: any MeetingPipeline
     private let panel: MeetingPanelStore
     private let todos: @MainActor () -> [Todo]
-    private let addTodo: @Sendable (TodoDraft) async throws -> TodoID
+    private let addTodo: @MainActor (String) -> Void
     private let selectTodo: @MainActor (TodoID) -> Void
     private let debounce: Duration
     private let timeout: Duration
@@ -35,7 +34,7 @@ public final class PaletteStore {
         pipeline: any MeetingPipeline,
         panel: MeetingPanelStore,
         todos: @escaping @MainActor () -> [Todo],
-        addTodo: @escaping @Sendable (TodoDraft) async throws -> TodoID,
+        addTodo: @escaping @MainActor (String) -> Void,
         selectTodo: @escaping @MainActor (TodoID) -> Void,
         debounce: Duration = .milliseconds(150),
         timeout: Duration = .seconds(3)
@@ -49,6 +48,7 @@ public final class PaletteStore {
         self.selectTodo = selectTodo
         self.debounce = debounce
         self.timeout = timeout
+        focus.onDismiss { [weak self] in self?.close() }
     }
 
     public var isOpen: Bool {
@@ -82,16 +82,13 @@ public final class PaletteStore {
         commands = registry.available
             .filter { $0.id != Self.openCommand && !Self.isNavigation($0.shortcut) }
             .map { PaletteItem(.command($0.id, title: $0.title, shortcut: $0.shortcut)) }
-        failure = nil
         query = ""
         focus.push(.palette)
     }
 
     public func close() {
         guard isOpen else { return }
-        if focus.layer == .palette {
-            focus.backOut()
-        }
+        focus.remove(.palette)
         search?.cancel()
         query = ""
     }
@@ -125,33 +122,11 @@ public final class PaletteStore {
         guard isOpen else { return }
         close()
         switch item.kind {
-        case let .add(text): add(text)
+        case let .add(text): addTodo(text)
         case let .command(id, _, _): registry.perform(id)
         case let .todo(todo): selectTodo(todo.id)
         case let .meeting(hit): panel.open(hit.meeting, at: hit.sentence)
         }
-    }
-
-    private func add(_ text: String) {
-        let tags = text.split(separator: " ").filter { $0.count > 1 && $0.hasPrefix("#") }.map { String($0.dropFirst()) }
-        let plain = text.split(separator: " ").filter { !($0.count > 1 && $0.hasPrefix("#")) }.joined(separator: " ")
-        let draft = TodoDraft(title: plain.isEmpty ? text : plain, when: .today, tags: tags)
-        let addTodo = addTodo
-        let timeout = timeout
-        Task { [weak self] in
-            do {
-                _ = try await Deadline.run(within: timeout) { try await addTodo(draft) }
-            } catch {
-                StateLog.state.error("To-do wasn't added from the palette: \(String(describing: error), privacy: .public)")
-                self?.restore(text, failure: "Couldn't add “\(draft.title)”. Press ↵ to try again.")
-            }
-        }
-    }
-
-    private func restore(_ text: String, failure: String) {
-        open()
-        query = text
-        self.failure = failure
     }
 
     private func queryChanged() {

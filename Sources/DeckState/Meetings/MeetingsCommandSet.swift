@@ -1,6 +1,5 @@
 import DeckCore
 import Foundation
-import Observation
 
 @MainActor
 public final class MeetingsCommandSet {
@@ -29,7 +28,6 @@ public final class MeetingsCommandSet {
             boardCommands() + columnCommands() + promptCommands() + panelCommands() + deleteCommands() + transcriptCommands()
                 + paletteCommands()
         )
-        observeTitles()
     }
 
     public func openLatest() {
@@ -49,33 +47,26 @@ public final class MeetingsCommandSet {
         }
     }
 
-    private func observeTitles() {
-        withObservationTracking {
-            _ = meetings.latest?.title
-            _ = recording.readyMeeting
-            _ = panel.tab
-        } onChange: { [weak self] in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                self.registry.register([self.openLatestCommand(), self.tabCommand()])
-                self.observeTitles()
-            }
-        }
-    }
-
     private func openLatestCommand() -> Command {
-        let title = meetings.latest.map { "Open latest meeting · \($0.title)" } ?? "Open latest meeting"
+        let meetings = meetings
+        let recording = recording
         return Command(
             id: CommandID("meetings.openLatest"),
-            title: recording.readyMeeting == nil ? title : "Review the new summary",
+            title: Self.openLatestTitle(meetings: meetings, recording: recording),
             shortcut: KeyShortcut(.character("v")),
             isAvailable: { [weak self] in self?.recording.readyMeeting != nil || self?.meetings.latest != nil },
             perform: { [weak self] in self?.openLatest() }
         )
     }
 
+    private static func openLatestTitle(meetings: MeetingsStore, recording: RecordingStore) -> String {
+        guard recording.readyMeeting == nil else { return "Review the new summary" }
+        return meetings.latest.map { "Open latest meeting · \($0.title)" } ?? "Open latest meeting"
+    }
+
     private func tabCommand() -> Command {
-        Command(
+        let panel = panel
+        return Command(
             id: CommandID("panel.tab"),
             title: panel.tab == .summary ? "Show transcript" : "Show summary",
             shortcut: KeyShortcut(.character("t")),

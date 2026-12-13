@@ -11,7 +11,7 @@ enum OverlaySnapshot {
         let now = world.now
         let focus = FocusModel()
         let registry = CommandRegistry(focus: focus)
-        ShellCommands.register(in: registry, focus: focus, hide: {}, openSettings: {}, quit: {})
+        ShellCommands.register(in: registry, hide: {}, openSettings: {}, quit: {})
         let board = Board(todos: world.todos, calendar: world.calendar, focus: focus, registry: registry, now: { now })
         await board.today.refresh()
         await board.schedule.refresh()

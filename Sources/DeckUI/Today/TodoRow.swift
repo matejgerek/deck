@@ -10,6 +10,8 @@ struct TodoRow: View {
     let today: Day
     let blockedAt: Date?
     let isSelected: Bool
+    let isEditing: Bool
+    let isUnsaved: Bool
     var isLinked = false
 
     var body: some View {
@@ -18,7 +20,7 @@ struct TodoRow: View {
         Row(isSelected: isSelected, isLinked: isLinked, tint: tint(palette)) {
             CheckBox(isOn: item.isDone) { store.toggleComplete(item.id) }
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                if store.editing == .title(item.id) {
+                if isEditing {
                     TodoTitleField(store: store, placeholder: "To-do title")
                 } else {
                     Text(item.todo.title)
@@ -27,7 +29,7 @@ struct TodoRow: View {
                         .foregroundStyle(item.isDone ? palette.text3 : isSelected ? style.text : palette.text)
                 }
                 if !item.isDone || item.isLingering {
-                    TodoMeta(item: item, today: today, blockedAt: blockedAt, isUnsaved: store.unsavedNotes[item.id] != nil)
+                    TodoMeta(item: item, today: today, blockedAt: blockedAt, isUnsaved: isUnsaved)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

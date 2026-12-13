@@ -2,12 +2,6 @@ import DeckCore
 import Foundation
 
 enum BoardFormat {
-    static func minutes(_ count: Int) -> String {
-        guard count >= 60 else { return "\(count) min" }
-        let rest = count % 60
-        return rest == 0 ? "\(count / 60)h" : "\(count / 60)h \(rest)m"
-    }
-
     static func estimate(_ count: Int) -> String {
         guard count >= 60 else { return "\(count)m" }
         let rest = count % 60
@@ -23,12 +17,9 @@ enum BoardFormat {
     }
 
     static func deadline(_ deadline: Day, today: Day) -> String {
-        let label = DeckFormat.deadline(deadline, today: today)
-        switch label {
-        case "Today": return "Due today"
-        case "Overdue": return label
-        default: return "Due \(label)"
-        }
+        if deadline < today { return "Overdue" }
+        if deadline == today { return "Due today" }
+        return "Due \(DeckFormat.deadline(deadline, today: today))"
     }
 
     static func service(_ service: CallService) -> String {

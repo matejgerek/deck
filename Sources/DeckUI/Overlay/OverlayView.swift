@@ -4,7 +4,7 @@ import SwiftUI
 public struct OverlayView<Left: View, Centre: View, Right: View, Floating: View>: View {
     @Environment(\.colorScheme) private var scheme
     private let registry: CommandRegistry
-    private let focus: FocusModel?
+    private let focus: FocusModel
     private let left: Left
     private let centre: Centre
     private let right: Right
@@ -12,7 +12,7 @@ public struct OverlayView<Left: View, Centre: View, Right: View, Floating: View>
 
     public init(
         registry: CommandRegistry,
-        focus: FocusModel? = nil,
+        focus: FocusModel,
         @ViewBuilder left: () -> Left,
         @ViewBuilder centre: () -> Centre,
         @ViewBuilder right: () -> Right,
@@ -53,27 +53,12 @@ public struct OverlayView<Left: View, Centre: View, Right: View, Floating: View>
     }
 
     private func column(_ content: some View, area: FocusArea, width: CGFloat) -> some View {
-        let state: ColumnFocus = switch focus?.area {
-        case nil: .none
-        case area?: .focused
-        default: .unfocused
-        }
+        let state: ColumnFocus = focus.area == area ? .focused : .unfocused
         return content
             .environment(\.columnFocus, state)
             .opacity(state == .unfocused ? Metrics.unfocusedColumnOpacity : 1)
             .animation(Motion.easeOut(Motion.columnFocus), value: state)
             .frame(width: width, alignment: .top)
             .frame(maxHeight: .infinity, alignment: .top)
-    }
-}
-
-extension OverlayView where Floating == EmptyView {
-    public init(
-        registry: CommandRegistry,
-        @ViewBuilder left: () -> Left,
-        @ViewBuilder centre: () -> Centre,
-        @ViewBuilder right: () -> Right
-    ) {
-        self.init(registry: registry, left: left, centre: centre, right: right, floating: { EmptyView() })
     }
 }
