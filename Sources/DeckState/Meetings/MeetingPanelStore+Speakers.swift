@@ -66,9 +66,7 @@ extension MeetingPanelStore {
     }
 
     public func cancelRename() {
-        if focus.layer == .speakerRename {
-            focus.backOut()
-        }
+        focus.remove(.speakerRename)
         renamingSpeaker = nil
         renameText = ""
     }

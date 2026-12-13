@@ -31,6 +31,7 @@ public final class TodayStore {
     let opener: LinkOpener
     let timing: ActionTiming
     let timeout: Duration
+    let writeTimeout: Duration
     let now: @Sendable () -> Date
 
     public init(
@@ -40,6 +41,7 @@ public final class TodayStore {
         opener: LinkOpener = .none,
         timing: ActionTiming = ActionTiming(),
         timeout: Duration = .seconds(5),
+        writeTimeout: Duration = .seconds(30),
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.provider = provider
@@ -48,8 +50,9 @@ public final class TodayStore {
         self.opener = opener
         self.timing = timing
         self.timeout = timeout
+        self.writeTimeout = writeTimeout
         self.now = now
-        focus.onDismiss { [weak self] in self?.closeDetail() }
+        focus.onDismiss { [weak self] in self?.windDown() }
     }
 
     public var list: CardState<TodayList> {
@@ -103,6 +106,14 @@ public final class TodayStore {
             reconcile(with: snapshot)
             closeDetailIfGone()
         }
+    }
+
+    private func windDown() {
+        cancelDefer()
+        cancelDeadline()
+        cancelEdit()
+        if editing != nil { endEditing() }
+        closeDetail()
     }
 
     public var currentList: TodayList? {

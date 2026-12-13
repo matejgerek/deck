@@ -64,9 +64,7 @@ extension ScheduleStore {
     private func endEdit() {
         editing = nil
         editTitle = ""
-        if focus.layer == .eventEditor {
-            focus.backOut()
-        }
+        focus.remove(.eventEditor)
     }
 
     public static let editStep = 15

@@ -90,7 +90,7 @@ extension TodayStore {
         Task { [weak self] in
             guard let self else { return }
             do {
-                try await Deadline.run(within: self.timeout) { try await provider.apply(mutation, to: id) }
+                try await Deadline.run(within: self.writeTimeout) { try await provider.apply(mutation, to: id) }
                 if case .notes = change { self.unsavedNotes[id] = nil }
                 self.overrides[id]?.sentAt = self.now()
                 await self.refresh()

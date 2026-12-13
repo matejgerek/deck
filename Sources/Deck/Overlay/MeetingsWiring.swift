@@ -56,7 +56,7 @@ struct MeetingsWiring {
                 guard let list = today.currentList else { return [] }
                 return (list.today + list.evening + list.done).map(\.todo)
             },
-            addTodo: addTodo,
+            addTodo: { today.capture($0) },
             selectTodo: { id in
                 today.select(id)
                 focus.area = .today

@@ -110,7 +110,7 @@ extension MeetingsStore {
                 todo = known
             } else {
                 let draft = Self.draft(for: suggestion, from: meeting)
-                todo = try await Deadline.run(within: timeout) { try await addTodo(draft) }
+                todo = try await Deadline.run(within: writeTimeout) { try await addTodo(draft) }
                 created[suggestion.id] = todo
             }
             try await Deadline.run(within: timeout) {

@@ -51,7 +51,10 @@ public final class ScheduleStore {
         self.tick = tick
         self.clock = now
         self.now = now()
-        focus.onDismiss { [weak self] in self?.showToday() }
+        focus.onDismiss { [weak self] in
+            self?.cancelEdit()
+            self?.showToday()
+        }
     }
 
     public var agenda: ScheduleAgenda? {
@@ -101,19 +104,14 @@ public final class ScheduleStore {
         let provider = provider
         let moment = clock()
         now = moment
-        let start = calendar.startOfDay(for: moment)
-        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
-        let day = DateInterval(start: start, end: end)
+        let today = dayInterval(from: calendar.startOfDay(for: moment))
         let health = await provider.health
-        await loadTomorrow(after: end)
         let result: Result<ScheduleDay, any Error>
         do {
             result = .success(try await Deadline.run(within: timeout) {
-                async let events = provider.events(in: day)
+                async let events = provider.events(in: today)
                 async let calendars = provider.calendars()
-                let infos = try await calendars
-                let byID = Dictionary(infos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-                return ScheduleDay(events: try await events, calendars: byID, now: moment, calendarOrder: infos.map(\.id))
+                return ScheduleDay(events: try await events, calendars: try await calendars, now: moment)
             })
         } catch {
             result = .failure(error)
@@ -128,6 +126,7 @@ public final class ScheduleStore {
         if case let .success(day) = result {
             knownCalendars = day.calendarOrder.compactMap { day.calendars[$0] }
             reconcile(with: day.events)
+            await loadTomorrow(dayInterval(from: today.end), calendars: day, now: moment)
         }
     }
 

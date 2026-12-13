@@ -47,9 +47,7 @@ extension MeetingPanelStore {
     }
 
     public func closeFind() {
-        if focus.layer == .transcriptFind {
-            focus.backOut()
-        }
+        focus.remove(.transcriptFind)
         findQuery = ""
     }
 

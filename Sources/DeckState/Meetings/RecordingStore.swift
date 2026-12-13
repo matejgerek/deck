@@ -287,9 +287,7 @@ public final class RecordingStore {
     func leavePrompt() {
         promptExpiry?.cancel()
         promptExpiry = nil
-        if focus.layer == .recordingPrompt {
-            focus.backOut()
-        }
+        focus.remove(.recordingPrompt)
     }
 
     // Summoning the overlay resets every focus layer, which would hand R and Esc back to the board.

@@ -23,9 +23,7 @@ extension MeetingPanelStore {
     }
 
     public func cancelDelete() {
-        if focus.layer == .meetingDelete {
-            focus.backOut()
-        }
+        focus.remove(.meetingDelete)
     }
 
     public func confirmDelete() {

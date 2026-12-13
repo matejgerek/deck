@@ -31,6 +31,7 @@ public final class TimeBlockStore {
         self.preferredCalendar = preferredCalendar
         self.dayEnd = dayEnd
         self.defaultMinutes = defaultMinutes
+        focus.onDismiss { [weak self] in self?.cancel() }
     }
 
     public func begin() {
@@ -167,8 +168,6 @@ public final class TimeBlockStore {
 
     private func close() {
         menu = nil
-        if focus.layer == .timeBlockMenu {
-            focus.backOut()
-        }
+        focus.remove(.timeBlockMenu)
     }
 }

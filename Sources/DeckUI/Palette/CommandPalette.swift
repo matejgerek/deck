@@ -59,9 +59,6 @@ public struct CommandPalette: View {
         return ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    if let failure = store.failure {
-                        note(failure, color: palette.warn)
-                    }
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         if index == 0 || items[index - 1].group != item.group {
                             header(item.group.title, palette: palette)

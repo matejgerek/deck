@@ -59,17 +59,14 @@ extension ScheduleStore {
         selectedRow = nil
     }
 
-    func loadTomorrow(after start: Date) async {
-        let provider = provider
+    func dayInterval(from start: Date) -> DateInterval {
         let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
-        let interval = DateInterval(start: start, end: end)
-        let moment = now
-        tomorrow = try? await Deadline.run(within: timeout) {
-            async let events = provider.events(in: interval)
-            async let calendars = provider.calendars()
-            let infos = try await calendars
-            let byID = Dictionary(infos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            return ScheduleDay(events: try await events, calendars: byID, now: moment, calendarOrder: infos.map(\.id))
-        }
+        return DateInterval(start: start, end: end)
+    }
+
+    func loadTomorrow(_ interval: DateInterval, calendars today: ScheduleDay, now moment: Date) async {
+        let provider = provider
+        let events = try? await Deadline.run(within: timeout) { try await provider.events(in: interval) }
+        tomorrow = events.map { ScheduleDay(events: $0, calendars: today.calendars, now: moment, calendarOrder: today.calendarOrder) }
     }
 }

@@ -16,6 +16,7 @@ public final class MeetingsStore {
     let pipeline: any MeetingPipeline
     let addTodo: @Sendable (TodoDraft) async throws -> TodoID
     let timeout: Duration
+    let writeTimeout: Duration
     let linger: Duration
     private let focus: FocusModel
     private let now: @Sendable () -> Date
@@ -33,6 +34,7 @@ public final class MeetingsStore {
         focus: FocusModel,
         addTodo: @escaping @Sendable (TodoDraft) async throws -> TodoID,
         timeout: Duration = .seconds(5),
+        writeTimeout: Duration = .seconds(30),
         linger: Duration = .milliseconds(1400),
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
@@ -40,6 +42,7 @@ public final class MeetingsStore {
         self.focus = focus
         self.addTodo = addTodo
         self.timeout = timeout
+        self.writeTimeout = writeTimeout
         self.linger = linger
         self.now = now
     }
