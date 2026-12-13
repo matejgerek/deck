@@ -28,14 +28,17 @@ extension TodayStore {
     }
 
     @discardableResult
-    func create(_ draft: TodoDraft, selecting: Bool) -> TodoID {
-        let local = Todo(
+    func create(_ draft: TodoDraft, selecting: Bool, placeTitle: String? = nil) -> TodoID {
+        var local = Todo(
             id: TodoID(Self.localPrefix + UUID().uuidString),
             title: draft.title,
             isEvening: draft.when == .evening,
             tags: draft.tags,
             deadline: draft.deadline
         )
+        if let place = draft.place {
+            local = TodoChange.move(place, title: placeTitle).applied(to: local)
+        }
         let corr = activity.correlation()
         created.append(LocalTodo(todo: local, draft: draft, corr: corr))
         if selecting {
@@ -75,7 +78,7 @@ extension TodayStore {
                 self.resumeConfirmations(of: local.id, with: nil)
                 self.keepPosition(of: local.id) { self.created.removeAll { $0.todo.id == local.id } }
                 self.actions.failed("Couldn't add it", event: "todo.created") { [weak self] in
-                    self?.create(draft, selecting: selecting)
+                    self?.create(draft, selecting: selecting, placeTitle: placeTitle)
                 }
             }
         }

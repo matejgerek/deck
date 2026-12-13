@@ -5,6 +5,7 @@ public enum DetailField: Hashable, Sendable {
     case notes
     case checklist
     case when
+    case project
     case deadline
     case tags
     case meeting
@@ -15,6 +16,7 @@ public enum DetailField: Hashable, Sendable {
         case .notes: "Edit notes"
         case .checklist: "Add item"
         case .when: "Reschedule"
+        case .project: "Change"
         case .deadline: "Set deadline"
         case .tags: "Edit tags"
         case .meeting: "Open meeting"

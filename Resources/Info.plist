@@ -25,7 +25,8 @@
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSCalendarsFullAccessUsageDescription</key><string>Deck shows today's events from your calendars and lets you edit them.</string>
-  <key>NSMicrophoneUsageDescription</key><string>Deck records your side of meetings you choose to record.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Deck records your side of meetings you choose to record, and hears voice commands while you hold ⌘D.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Deck turns what you say while holding ⌘D into text on this Mac to carry out your voice commands.</string>
   <key>NSAudioCaptureUsageDescription</key><string>Deck records call audio from meetings you choose to record.</string>
   <key>NSAppleEventsUsageDescription</key><string>Deck updates your to-dos in Things.</string>
   <key>NSHumanReadableCopyright</key><string>Deck is a keyboard-first daily cockpit.</string>

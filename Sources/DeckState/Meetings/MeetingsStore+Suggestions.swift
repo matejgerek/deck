@@ -153,6 +153,7 @@ extension MeetingsStore {
     }
 
     private func send(add suggestion: SuggestedTodo, from meeting: Meeting, title: String?, place: TodoPlace?) async -> Bool {
+        let place = place ?? chosenPlaces[suggestion.id]?.place
         let pipeline = pipeline
         let addTodo = addTodo
         do {
@@ -185,6 +186,7 @@ extension MeetingsStore {
 
     func settle(_ suggestion: SuggestionID, as display: SuggestionDisplay) {
         inFlight[suggestion] = nil
+        chosenPlaces[suggestion] = nil
         resolved[suggestion] = display
         lingering.insert(suggestion)
         if display == .added {

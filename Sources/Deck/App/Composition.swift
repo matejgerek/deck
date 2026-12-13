@@ -8,7 +8,7 @@ import DeckThings
 import Foundation
 
 struct Composition {
-    var todos: any TodoProvider
+    var todos: any TodoProvider & TodoLibrary
     var calendar: any CalendarProvider
     var recorder: any Recorder
     var pipeline: any MeetingPipeline

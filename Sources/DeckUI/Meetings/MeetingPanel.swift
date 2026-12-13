@@ -154,6 +154,7 @@ public struct MeetingPanel: View {
                         display: store.meetings.display(suggestion),
                         now: now,
                         isSelected: suggestion.id == selected,
+                        place: store.meetings.chosenPlaces[suggestion.id],
                         onAdd: { click("panel.add") { store.add(suggestion) } },
                         onSkip: { click("panel.skip") { store.skip(suggestion) } }
                     )

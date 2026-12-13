@@ -10,15 +10,17 @@ struct Board {
     let today: TodayStore
     let schedule: ScheduleStore
     let blocks: TimeBlockStore
+    let places: PlacePickerStore
 
     init(
-        todos: any TodoProvider,
+        todos: any TodoProvider & TodoLibrary,
         calendar: any CalendarProvider,
         focus: FocusModel,
         registry: CommandRegistry,
         activity: ActivityTracker = ActivityTracker(),
         blockCalendar: @escaping @MainActor () -> CalendarID? = { nil },
         opener: LinkOpener = LinkOpener { NSWorkspace.shared.open($0) },
+        placeRecents: PlaceRecents = .none,
         now: @escaping @Sendable () -> Date
     ) {
         let actions = ActionCenter(timing: ActionTiming(grace: Motion.completionGrace, toast: Motion.toast), activity: activity)
@@ -34,6 +36,9 @@ struct Board {
             activity: activity
         )
         today.register(in: registry)
+        places = PlacePickerStore(library: todos, focus: focus, recents: placeRecents)
+        places.register(in: registry)
+        today.attachPlaces(places, in: registry)
         blocks.register(in: registry)
         schedule.register(in: registry)
         actions.register(in: registry)
@@ -47,5 +52,6 @@ struct Board {
     func start() {
         today.start()
         schedule.start()
+        places.start()
     }
 }

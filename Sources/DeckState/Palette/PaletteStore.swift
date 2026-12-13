@@ -8,8 +8,14 @@ public final class PaletteStore {
     public static let openCommand = CommandID("palette.open")
 
     public var query = "" {
-        didSet { queryChanged() }
+        didSet {
+            queryChanged()
+            noticePlaceToken(after: oldValue)
+        }
     }
+    public private(set) var place: PlaceChoice?
+    @ObservationIgnored public weak var places: PlacePickerStore?
+    @ObservationIgnored private var keepsPlaceToken = false
 
     public private(set) var selection = 0
     public private(set) var meetingHits: [MeetingSearchHit] = []
@@ -20,7 +26,7 @@ public final class PaletteStore {
     private let pipeline: any MeetingPipeline
     private let panel: MeetingPanelStore
     private let todos: @MainActor () -> [Todo]
-    private let addTodo: @MainActor (String) -> Void
+    private let addTodo: @MainActor (String, PlaceChoice?) -> Void
     private let selectTodo: @MainActor (TodoID) -> Void
     private let debounce: Duration
     private let timeout: Duration
@@ -36,7 +42,7 @@ public final class PaletteStore {
         pipeline: any MeetingPipeline,
         panel: MeetingPanelStore,
         todos: @escaping @MainActor () -> [Todo],
-        addTodo: @escaping @MainActor (String) -> Void,
+        addTodo: @escaping @MainActor (String, PlaceChoice?) -> Void,
         selectTodo: @escaping @MainActor (TodoID) -> Void,
         debounce: Duration = .milliseconds(150),
         timeout: Duration = .seconds(3),
@@ -57,6 +63,10 @@ public final class PaletteStore {
 
     public var isOpen: Bool {
         focus.layers.contains(.palette)
+    }
+
+    public var isFrontmost: Bool {
+        focus.layer == .palette
     }
 
     public var items: [PaletteItem] {
@@ -106,6 +116,7 @@ public final class PaletteStore {
         focus.remove(.palette, cancelled: !didRun)
         search?.cancel()
         query = ""
+        place = nil
     }
 
     public func toggle() {
@@ -137,9 +148,10 @@ public final class PaletteStore {
         guard isOpen else { return }
         logRun(item)
         didRun = true
+        let place = place
         close()
         switch item.kind {
-        case let .add(text): registry.run(CommandID("palette.add"), source: .palette) { addTodo(text) }
+        case let .add(text): registry.run(CommandID("palette.add"), source: .palette) { addTodo(text, place) }
         case let .command(id, _, _): registry.perform(id, source: .palette)
         case let .todo(todo): registry.run(CommandID("palette.todo"), source: .palette) { selectTodo(todo.id) }
         case let .meeting(hit):
@@ -164,6 +176,28 @@ public final class PaletteStore {
         ]
         if let index = shown.firstIndex(of: item) { properties["rank"] = .int(index + 1) }
         activity.log("palette.ran", p: properties)
+    }
+
+    private func noticePlaceToken(after previous: String) {
+        guard isOpen, !keepsPlaceToken, let picker = places, !picker.isOpen,
+              let token = PlaceToken.typed(query, after: previous) else { return }
+        let typed = query
+        query = token.text
+        picker.open(
+            "Add to",
+            action: "Choose",
+            current: place?.place ?? .noProjectOrArea,
+            filter: token.filter,
+            onPick: { [weak self] choice in
+                self?.place = choice.place == .noProjectOrArea ? nil : choice
+            },
+            onCancel: { [weak self] in
+                guard let self, self.isOpen else { return }
+                self.keepsPlaceToken = true
+                self.query = typed
+                self.keepsPlaceToken = false
+            }
+        )
     }
 
     private var searchTimedOut: Bool {

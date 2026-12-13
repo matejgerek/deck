@@ -41,6 +41,18 @@ public final class AppSettings {
             changed(Keys.removeFillers, .bool(removeFillers))
         }
     }
+    public var voiceCommands: Bool {
+        didSet {
+            defaults.set(voiceCommands, forKey: Keys.voiceCommands)
+            changed(Keys.voiceCommands, .bool(voiceCommands))
+        }
+    }
+    public var voiceLocale: String {
+        didSet {
+            defaults.set(voiceLocale, forKey: Keys.voiceLocale)
+            changed(Keys.voiceLocale, .string(voiceLocale))
+        }
+    }
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let activity: ActivityTracker
@@ -72,7 +84,12 @@ public final class AppSettings {
         userName = defaults.string(forKey: Keys.userName) ?? ""
         appearance = defaults.string(forKey: Keys.appearance).flatMap(Appearance.init(rawValue:)) ?? .system
         removeFillers = defaults.object(forKey: Keys.removeFillers) as? Bool ?? true
+        voiceCommands = defaults.object(forKey: Keys.voiceCommands) as? Bool ?? true
+        voiceLocale = defaults.string(forKey: Keys.voiceLocale) ?? Self.defaultVoiceLocale
     }
+
+    public static let defaultVoiceLocale = "en-US"
+    public static let voiceLocales = ["en-US", "en-GB", "en-AU", "en-CA", "en-IN", "de-DE", "fr-FR", "es-ES", "it-IT", "pt-BR", "ja-JP"]
 
     public func isShown(_ calendar: CalendarID) -> Bool {
         shownCalendarIDs?.contains(calendar) ?? true
@@ -108,5 +125,7 @@ public final class AppSettings {
         static let appearance = "appearance"
         static let userName = "userName"
         static let removeFillers = "removeFillers"
+        static let voiceCommands = "voiceCommands"
+        static let voiceLocale = "voiceLocale"
     }
 }

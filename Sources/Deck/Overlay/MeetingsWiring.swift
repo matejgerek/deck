@@ -59,7 +59,7 @@ struct MeetingsWiring {
                 guard let list = today.currentList else { return [] }
                 return (list.today + list.evening + list.done).map(\.todo)
             },
-            addTodo: { today.capture($0) },
+            addTodo: { today.capture($0, place: $1) },
             selectTodo: { id in
                 today.select(id)
                 focus.area = .today
@@ -71,6 +71,8 @@ struct MeetingsWiring {
         )
         commands = MeetingsCommandSet(registry: registry, meetings: meetings, panel: panel, recording: recording, palette: palette)
         commands.install()
+        palette.places = board.places
+        meetings.attachPlaces(board.places, panel: panel, in: registry)
         let meetings = meetings
         focus.setSelectable(.meetings) { !meetings.rows.isEmpty }
         joiner = MeetingJoiner(schedule: schedule, recording: recording, actions: board.actions)

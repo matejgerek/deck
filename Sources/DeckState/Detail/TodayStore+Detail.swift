@@ -92,6 +92,7 @@ extension TodayStore {
             } else {
                 beginDefer()
             }
+        case .project: beginMove()
         case .deadline: beginDeadline()
         case .tags: beginEditing(.tags(todo.id), text: todo.tags.joined(separator: ", "))
         case .meeting:

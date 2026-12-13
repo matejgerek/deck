@@ -9,6 +9,7 @@ struct SuggestionRow: View {
     var display: SuggestionDisplay
     var now: Date
     var isSelected: Bool
+    var place: PlaceChoice?
     var onAdd: () -> Void
     var onSkip: () -> Void
 
@@ -22,6 +23,9 @@ struct SuggestionRow: View {
                 Text(MeetingFormat.suggestionMeta(suggestion, now: now))
                     .font(TypeScale.meta)
                     .foregroundStyle(palette.text2)
+                if let place {
+                    PlaceChip(place)
+                }
             }
             Spacer(minLength: .zero)
             switch display {

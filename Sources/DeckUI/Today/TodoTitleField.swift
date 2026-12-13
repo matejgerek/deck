@@ -15,5 +15,8 @@ struct TodoTitleField: View {
             .foregroundStyle(Palette.current(scheme).text)
             .focused($isFocused)
             .onAppear { isFocused = true }
+            .onChange(of: store.isEditorFrontmost) { _, isFrontmost in
+                if isFrontmost { isFocused = true }
+            }
     }
 }

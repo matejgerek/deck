@@ -38,6 +38,7 @@ struct TodoRow: View {
             .onTapGesture { click("today.select") { store.select(item.id) } }
             .simultaneousGesture(TapGesture(count: 2).onEnded { click("today.detail") { store.openDetail(item.id) } })
         }
+        .agentRing(.todo(item.id))
     }
 
     private func tint(_ palette: Palette) -> Color? {

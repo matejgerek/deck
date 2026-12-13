@@ -5,8 +5,8 @@ import DeckState
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let options: LaunchOptions
-    private var overlay: OverlayController?
+    let options: LaunchOptions
+    var overlay: OverlayController?
     private var settingsWindow: SettingsWindowController?
     private var hotKey: GlobalHotKey?
     private var menu: MainMenu?
@@ -16,6 +16,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pill: PillController?
     private var dayObserver: (any NSObjectProtocol)?
     private var activity: ActivityTracker?
+    var agentKeys: AgentKeyMonitor?
+    var agentPill: AgentPillController?
 
     init(options: LaunchOptions) {
         self.options = options
@@ -41,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.overlay?.hide(via: "link_open", restoringFocus: false)
                 NSWorkspace.shared.open(url)
             },
+            placeRecents: .defaults,
             now: composition.now
         )
         let meetings = makeMeetings(composition: composition, board: board, focus: focus, registry: registry, activity: activity)
@@ -49,7 +52,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             focus: focus,
             registry: registry,
             activity: activity,
-            content: OverlayContent.make(registry: registry, focus: focus, board: board, meetings: meetings, now: composition.now)
+            content: OverlayContent.make(registry: registry, focus: focus, board: board, meetings: meetings, now: composition.now,
+                                         agent: makeAgent(board, meetings, settings, focus, activity, registry))
         )
         overlay.context = { Self.overlayContext(board: board, meetings: meetings) }
         let model = SettingsModel(

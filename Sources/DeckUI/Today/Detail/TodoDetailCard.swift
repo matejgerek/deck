@@ -78,6 +78,11 @@ struct TodoDetailCard: View {
             box(.when) {
                 DetailProperty(label: "When") { Text(DetailFormat.when(todo, isDone: item.isDone)) }
             }
+            if store.detailFields.contains(.project) {
+                box(.project) {
+                    DetailProperty(label: "Project") { DetailPlace(choice: store.placeChoice(for: todo), isRinged: isRinged(.project)) }
+                }
+            }
             box(.deadline) {
                 DetailProperty(label: "Deadline") {
                     if let deadline = todo.deadline {

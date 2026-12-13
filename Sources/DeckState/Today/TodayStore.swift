@@ -16,8 +16,13 @@ public final class TodayStore {
     public internal(set) var unsavedNotes: [TodoID: String] = [:]
     public internal(set) var notesBase: String?
     public internal(set) var showsDone = false
-    public var editText = ""
+    public var editText = "" {
+        didSet { noticePlaceToken(after: oldValue) }
+    }
+    public internal(set) var newTodoPlace: PlaceChoice?
     @ObservationIgnored public var meetingOpener: (@MainActor (MeetingID) -> Void)?
+    @ObservationIgnored public weak var places: PlacePickerStore?
+    @ObservationIgnored var keepsPlaceToken = false
     var selectedID: TodoID?
     var picksDoneRow = false
     var overrides: [TodoID: TodoOverride] = [:] {

@@ -28,6 +28,8 @@ public final class MeetingsStore {
     var inFlight: [SuggestionID: SuggestionActivity] = [:]
     var resolved: [SuggestionID: SuggestionDisplay] = [:]
     var lingering: Set<SuggestionID> = []
+    public internal(set) var chosenPlaces: [SuggestionID: PlaceChoice] = [:]
+    @ObservationIgnored public weak var places: PlacePickerStore?
     @ObservationIgnored var created: [SuggestionID: TodoID] = [:]
     @ObservationIgnored var addedTodos: [SuggestionID: TodoID] = [:]
     @ObservationIgnored var undoRequested: Set<SuggestionID> = []

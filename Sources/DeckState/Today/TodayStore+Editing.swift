@@ -42,6 +42,7 @@ extension TodayStore {
     public func finishEdit() {
         guard let editing else { return }
         let raw = editText
+        let place = newTodoPlace
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if case let .notes(id) = editing {
             saveNotes(raw, of: id)
@@ -53,7 +54,7 @@ extension TodayStore {
             guard !text.isEmpty, currentList?.item(id)?.todo.title != text else { return }
             edit(id, TodoEdit(title: text), properties: [:])
         case .newTodo:
-            capture(text)
+            capture(text, place: place)
         case let .tags(id):
             let tags = TodayStore.tags(from: text)
             guard let current = currentList?.item(id)?.todo.tags, current != tags else { return }
@@ -107,15 +108,16 @@ extension TodayStore {
     func endEditing(cancelled: Bool = false) {
         editing = nil
         editText = ""
+        newTodoPlace = nil
         notesBase = nil
         focus.remove(.todoEditor, cancelled: cancelled)
     }
 
-    public func capture(_ text: String) {
+    public func capture(_ text: String, place: PlaceChoice? = nil) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         focus.area = .today
-        create(TodayStore.draft(from: text), selecting: true)
+        create(TodayStore.draft(from: text, place: place?.place), selecting: true, placeTitle: place?.moveTitle)
     }
 
     func markFresh(_ id: TodoID) {
@@ -133,11 +135,11 @@ extension TodayStore {
 
     public static let notesLimit = 10_000
 
-    static func draft(from text: String) -> TodoDraft {
+    static func draft(from text: String, place: TodoPlace? = nil) -> TodoDraft {
         let words = text.split(separator: " ", omittingEmptySubsequences: true)
         let tags = words.filter { $0.hasPrefix("#") && $0.count > 1 }.map { String($0.dropFirst()) }
         let title = words.filter { !($0.hasPrefix("#") && $0.count > 1) }.joined(separator: " ")
-        return TodoDraft(title: title.isEmpty ? text : title, when: .today, tags: tags)
+        return TodoDraft(title: title.isEmpty ? text : title, when: .today, tags: tags, place: place)
     }
 
     static func tags(from text: String) -> [String] {

@@ -111,10 +111,12 @@ public struct MeetingsColumn: View {
                     display: store.display(suggestion),
                     now: now,
                     isSelected: selected == .suggestion(group.id, suggestion.id),
+                    place: store.chosenPlaces[suggestion.id],
                     onAdd: { click("meetings.add") { store.add(suggestion, from: group.meeting) } },
                     onSkip: { click("meetings.skip") { store.skip(suggestion, from: group.meeting) } }
                 )
                 .id(MeetingsColumnRow.suggestion(group.id, suggestion.id))
+                .agentRing(store.index(of: suggestion.id, in: group.id).map { ActivityTarget.suggestion($0, of: group.id) })
                 .transition(.opacity)
             }
         }

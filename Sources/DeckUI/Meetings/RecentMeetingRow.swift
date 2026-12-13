@@ -22,6 +22,7 @@ struct RecentMeetingRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .agentRing(.meeting(meeting.id))
     }
 
     private var detail: String {

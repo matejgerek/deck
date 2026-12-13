@@ -31,6 +31,7 @@ struct EventRow: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .opacity(entry.phase == .past || entry.isDeclined ? Metrics.pastOpacity : 1)
+        .agentRing(.event(event.id))
     }
 
     private func details(_ palette: Palette) -> some View {
