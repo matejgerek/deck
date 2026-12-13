@@ -36,8 +36,6 @@ public struct CommandPalette: View {
                 .font(TypeScale.paletteField)
                 .foregroundStyle(palette.text)
                 .focused($isFieldFocused)
-                .onSubmit { store.run() }
-                .onExitCommand { store.close() }
                 Keycap("esc")
             }
             .padding(.horizontal, Spacing.paletteHorizontal)

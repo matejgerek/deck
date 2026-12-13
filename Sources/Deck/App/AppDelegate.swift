@@ -63,7 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         overlay.onShow = { Self.reloadTodayIfUnavailable(board) }
         self.settingsWindow = settingsWindow
 
-        installShell(registry: registry, focus: focus, overlay: overlay)
+        installShell(registry: registry, overlay: overlay)
 
         watch(settings, model: model, overlay: overlay, settingsWindow: settingsWindow)
 
@@ -119,11 +119,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func installShell(registry: CommandRegistry, focus: FocusModel, overlay: OverlayController) {
+    private func installShell(registry: CommandRegistry, overlay: OverlayController) {
         let openSettings: @MainActor () -> Void = { [weak self] in self?.open(.settings) }
         ShellCommands.register(
             in: registry,
-            focus: focus,
             hide: { overlay.hide() },
             openSettings: openSettings,
             quit: { NSApp.terminate(nil) }

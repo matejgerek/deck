@@ -21,13 +21,6 @@ public final class FocusModel {
         layers.append(layer)
     }
 
-    @discardableResult
-    public func backOut() -> Bool {
-        guard layers.count > 1 else { return false }
-        layers.removeLast()
-        return true
-    }
-
     public func remove(_ layer: FocusLayer) {
         guard layer != .board else { return }
         layers.removeAll { $0 == layer }

@@ -26,8 +26,6 @@ public struct SpeakerRenameCard: View {
                     .frame(height: Metrics.findField)
                     .background(palette.inputBackground, in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
                     .focused($isFocused)
-                    .onSubmit { store.commitRename() }
-                    .onExitCommand { store.cancelRename() }
                 if !choices.isEmpty {
                     ScrollView {
                         VStack(alignment: .leading, spacing: Spacing.xxs) {

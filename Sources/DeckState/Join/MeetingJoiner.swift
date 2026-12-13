@@ -1,9 +1,7 @@
 import DeckCore
 import Foundation
-import Observation
 
 @MainActor
-@Observable
 public final class MeetingJoiner {
     private let schedule: ScheduleStore
     private let recording: RecordingStore

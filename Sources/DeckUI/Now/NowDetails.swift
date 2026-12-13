@@ -15,7 +15,7 @@ struct NowDetails<Hints: View>: View {
             switch status {
             case let .inMeeting(entry, left, _):
                 title(entry.event.title)
-                detail(([BoardFormat.minutes(left) + " left"] + [entry.people.joined(separator: ", ")]).filter { !$0.isEmpty })
+                detail(([DeckFormat.length(minutes: left) + " left"] + [entry.people.joined(separator: ", ")]).filter { !$0.isEmpty })
                 if let joinHint { hints(joinHint) }
             case let .free(next, _):
                 if let joinHint {

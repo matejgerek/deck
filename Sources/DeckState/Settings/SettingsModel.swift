@@ -55,11 +55,8 @@ public final class SettingsModel {
     }
 
     public func refresh() async {
-        storedSecrets = Set(SecretKind.allCases.filter(secrets.contains))
         loginItem = login.state
-        claudePath = locateClaude()?.path(percentEncoded: false)
-        permissions = await readPermissions()
-        await refreshSpending()
+        await refreshSetup()
         let provider = calendar
         let health = await provider.health
         let result: Result<[CalendarInfo], any Error>
@@ -78,10 +75,14 @@ public final class SettingsModel {
     }
 
     public func refreshSetup() async {
-        storedSecrets = Set(SecretKind.allCases.filter(secrets.contains))
+        readStoredSecrets()
         claudePath = locateClaude()?.path(percentEncoded: false)
         permissions = await readPermissions()
         await refreshSpending()
+    }
+
+    private func readStoredSecrets() {
+        storedSecrets = Set(SecretKind.allCases.filter(secrets.contains))
     }
 
     private func refreshSpending() async {
@@ -117,7 +118,7 @@ public final class SettingsModel {
         } catch {
             secretProblem = "Couldn't save the \(kind.title) in the Keychain"
         }
-        storedSecrets = Set(SecretKind.allCases.filter(secrets.contains))
+        readStoredSecrets()
     }
 
     public func saveDraft(for kind: SecretKind) {
@@ -132,7 +133,7 @@ public final class SettingsModel {
         } catch {
             secretProblem = "Couldn't remove the \(kind.title) from the Keychain"
         }
-        storedSecrets = Set(SecretKind.allCases.filter(secrets.contains))
+        readStoredSecrets()
     }
 
     public func setLaunchAtLogin(_ enabled: Bool) {

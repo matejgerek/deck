@@ -45,7 +45,7 @@ struct EventRow: View {
         if entry.phase == .now, !entry.isDeclined {
             Pill(text: "now", foreground: palette.checkInk, background: palette.record)
         } else if let minutes = entry.minutesUntil {
-            Pill(text: "in \(BoardFormat.minutes(minutes))", foreground: palette.tagText, background: palette.tagBackground)
+            Pill(text: "in \(DeckFormat.length(minutes: minutes))", foreground: palette.tagText, background: palette.tagBackground)
         }
     }
 

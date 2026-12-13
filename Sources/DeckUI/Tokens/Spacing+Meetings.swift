@@ -13,8 +13,6 @@ extension Spacing {
     public static let summaryIndent: CGFloat = 18
     public static let paletteHorizontal: CGFloat = 18
     public static let centreGap: CGFloat = 14
-    public static let indicatorLeading: CGFloat = 12
-    public static let indicatorTrailing: CGFloat = 14
     public static let summaryLine: CGFloat = 7
     public static let transcriptLine: CGFloat = 6
     public static let highlightInset: CGFloat = 6

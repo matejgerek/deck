@@ -5,10 +5,10 @@ import SwiftUI
 public struct NowCard: View {
     @Environment(\.colorScheme) private var scheme
     private let schedule: ScheduleStore
-    private let today: TodayStore?
-    private let joiner: MeetingJoiner?
+    private let today: TodayStore
+    private let joiner: MeetingJoiner
 
-    public init(schedule: ScheduleStore, today: TodayStore? = nil, joiner: MeetingJoiner? = nil) {
+    public init(schedule: ScheduleStore, today: TodayStore, joiner: MeetingJoiner) {
         self.schedule = schedule
         self.today = today
         self.joiner = joiner
@@ -21,12 +21,12 @@ public struct NowCard: View {
             } content: {
                 HStack(alignment: .center, spacing: Spacing.ringGap) {
                     ring(status)
-                    NowDetails(status: status, openCount: today?.currentList?.openCount, joinHint: joinHint(status)) {
+                    NowDetails(status: status, openCount: today.currentList?.openCount, joinHint: joinHint(status)) {
                         JoinHintLine(
                             hint: $0,
-                            join: { joiner?.join() },
-                            joinAndRecord: { joiner?.joinAndRecord() },
-                            stop: { joiner?.stopRecording() }
+                            join: { joiner.join() },
+                            joinAndRecord: { joiner.joinAndRecord() },
+                            stop: { joiner.stopRecording() }
                         )
                     }
                 }
@@ -50,7 +50,7 @@ public struct NowCard: View {
         case .clear:
             return nil
         }
-        guard let joiner, joiner.target?.id == shown.id else { return nil }
+        guard joiner.target?.id == shown.id else { return nil }
         return joiner.isRecording(shown.id) ? .recording : .join(isSoon: isSoon)
     }
 

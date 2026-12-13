@@ -9,5 +9,4 @@ extension Metrics {
     public static let checklistBox: CGFloat = 13
     public static let fieldTint: Double = 0.07
     public static let warnTint: Double = 0.10
-    public static let checklistDot: CGFloat = 4
 }

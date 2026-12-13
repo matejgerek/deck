@@ -4,15 +4,13 @@ import DeckState
 @MainActor
 struct KeyRouter {
     let registry: CommandRegistry
-    let focus: FocusModel
-    let hide: @MainActor () -> Void
 
     func route(_ event: NSEvent, in window: NSWindow) -> Bool {
         guard let shortcut = KeyShortcut(event: event)?.normalized else { return false }
         if let editor = window.firstResponder as? NSTextView, editor.isEditable {
             return routeWhileEditing(shortcut, multiline: !editor.isFieldEditor)
         }
-        return registry.handle(shortcut) || backOut(shortcut)
+        return registry.handle(shortcut)
     }
 
     private func routeWhileEditing(_ shortcut: KeyShortcut, multiline: Bool) -> Bool {
@@ -23,15 +21,7 @@ struct KeyRouter {
         let reachesCommands = plainKeys.contains(shortcut.key)
             || !shortcut.modifiers.isDisjoint(with: [.command, .control])
         guard reachesCommands else { return false }
-        return registry.handle(shortcut) || backOut(shortcut)
-    }
-
-    private func backOut(_ shortcut: KeyShortcut) -> Bool {
-        guard shortcut == KeyShortcut(.escape) else { return false }
-        if !focus.backOut() {
-            hide()
-        }
-        return true
+        return registry.handle(shortcut)
     }
 
     private static func editAction(_ shortcut: KeyShortcut) -> Selector? {

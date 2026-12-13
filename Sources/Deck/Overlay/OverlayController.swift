@@ -13,7 +13,7 @@ final class OverlayController {
 
     init(focus: FocusModel, registry: CommandRegistry, content: some View) {
         self.focus = focus
-        let router = KeyRouter(registry: registry, focus: focus) { [weak self] in self?.hide() }
+        let router = KeyRouter(registry: registry)
         panel.contentView = NSHostingView(rootView: content.environment(\.openURL, OpenURLAction { [weak self] url in
             self?.open(url)
             return .handled
