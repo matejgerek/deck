@@ -7,6 +7,7 @@ struct LaunchOptions {
     var fixtures: FixtureScenario?
     var unknownFixtures: String?
     var snapshot: String?
+    var liveAgent = false
 
     init(arguments: [String]) {
         let values = Array(arguments.dropFirst())
@@ -21,6 +22,8 @@ struct LaunchOptions {
                 if fixtures == nil { unknownFixtures = next ?? "" }
             case "--snapshot":
                 snapshot = next
+            case "--live-agent":
+                liveAgent = true
             default:
                 continue
             }

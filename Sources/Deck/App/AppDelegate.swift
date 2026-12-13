@@ -1,4 +1,6 @@
 import AppKit
+import DeckActivity
+import DeckAgent
 import DeckCore
 import DeckMeetings
 import DeckState
@@ -15,7 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var meetingsWiring: MeetingsWiring?
     private var pill: PillController?
     private var dayObserver: (any NSObjectProtocol)?
-    private var activity: ActivityTracker?
+    var activity: ActivityTracker?
+    var activityLog: ActivityLog?
     var agentKeys: AgentKeyMonitor?
     var agentPill: AgentPillController?
 
@@ -27,8 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !Self.quitIfAnotherCopyIsRunning() else { return }
         let composition = Composition.make(options: options)
         let focus = FocusModel()
-        let activity = Self.makeActivity(composition: composition, focus: focus)
-        self.activity = activity
+        let (activity, moves) = makeActivity(composition: composition, focus: focus)
         let settings = AppSettings(activity: activity)
         let registry = CommandRegistry(focus: focus, activity: activity)
         let board = Board(
@@ -48,12 +50,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         let meetings = makeMeetings(composition: composition, board: board, focus: focus, registry: registry, activity: activity)
         meetingsWiring = meetings
+        let agent = makeAgent(agentParts(composition, board, meetings, settings, (focus, activity, moves)), registry)
         let overlay = OverlayController(
             focus: focus,
             registry: registry,
             activity: activity,
             content: OverlayContent.make(registry: registry, focus: focus, board: board, meetings: meetings, now: composition.now,
-                                         agent: makeAgent(board, meetings, settings, focus, activity, registry))
+                                         agent: agent)
         )
         overlay.context = { Self.overlayContext(board: board, meetings: meetings) }
         let model = SettingsModel(
@@ -88,6 +91,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let links = pendingLinks
         pendingLinks = []
         links.forEach(open)
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        if activityLog?.flushBlocking(timeout: 0.5) == false {
+            AppLog.app.error("The activity log didn't finish writing before quitting")
+        }
     }
 
     private func makeMeetings(

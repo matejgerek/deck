@@ -14,11 +14,12 @@ extension TodayStore {
     }
 
     public func realID(for localID: TodoID) -> TodoID? {
-        created.first { $0.todo.id == localID }?.realID
+        created.first { $0.todo.id == localID }?.realID ?? settledCreates[localID]
     }
 
     public func confirmedID(of localID: TodoID) async -> TodoID? {
         guard let local = created.first(where: { $0.todo.id == localID }) else {
+            if let settled = settledCreates[localID] { return settled }
             return localID.rawValue.hasPrefix(Self.localPrefix) ? nil : localID
         }
         if let realID = local.realID { return realID }
@@ -112,6 +113,7 @@ extension TodayStore {
         guard let index = created.firstIndex(where: { $0.todo.id == localID }) else { return }
         created[index].realID = realID
         created[index].createdAt = now()
+        settledCreates[localID] = realID
         if created[index].isUndone {
             trash(realID)
             return
@@ -127,7 +129,12 @@ extension TodayStore {
     }
 
     private func undoCreate(_ localID: TodoID) {
-        guard let index = created.firstIndex(where: { $0.todo.id == localID }) else { return }
+        guard let index = created.firstIndex(where: { $0.todo.id == localID }) else {
+            guard let realID = settledCreates[localID] else { return }
+            actions.say("Undone · removed")
+            trash(realID)
+            return
+        }
         created[index].isUndone = true
         actions.say("Undone · removed")
         if let realID = created[index].realID {

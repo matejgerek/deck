@@ -51,6 +51,7 @@ enum UpdateTodosTool: AgentTool {
                 report.stop(remaining: plans.count - position)
                 break
             }
+            context.stores.activity.remember(plan.todo.title, for: .todo(plan.todo.id))
             context.begin(label, .todo(plan.todo.id))
             for outcome in await plan.apply(in: context) { report.add(outcome) }
         }

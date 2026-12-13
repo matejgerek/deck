@@ -1,3 +1,4 @@
+import DeckActivity
 import DeckCalendar
 import DeckCapture
 import DeckCore
@@ -15,7 +16,7 @@ struct Composition {
     var paths: AppPaths
     var now: @Sendable () -> Date
     var prepare: @Sendable () async -> Void
-    var activity: any ActivityRecorder & ActivityReader = NoActivity()
+    var activityLog = ActivityLog(folder: nil)
     var firstSequence = 0
 
     static func make(options: LaunchOptions) -> Composition {
@@ -38,6 +39,7 @@ struct Composition {
             userName: { AppSettings.storedUserName() },
             removeFillers: { AppSettings.storedRemoveFillers() }
         )
+        let activityFolder = ActivityFolder.defaultURL(isDevelopment: BuildFlavor.isDevelopment)
         return Composition(
             todos: ThingsTodoProvider(authToken: { Keychain().read(.thingsAuthToken) }),
             calendar: calendar,
@@ -49,7 +51,9 @@ struct Composition {
                 Task { _ = await calendar.requestAccess() }
                 recoverRecordings(in: meetings)
                 Task { await pipeline.resumePending() }
-            }
+            },
+            activityLog: ActivityLog(folder: activityFolder),
+            firstSequence: ActivityFolder.lastSequence(in: activityFolder) + 1
         )
     }
 

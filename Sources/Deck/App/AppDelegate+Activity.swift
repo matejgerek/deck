@@ -1,18 +1,23 @@
 import AppKit
+import DeckAgent
 import DeckCore
 import DeckState
 
 extension AppDelegate {
-    static func makeActivity(composition: Composition, focus: FocusModel) -> ActivityTracker {
+    func makeActivity(composition: Composition, focus: FocusModel) -> (ActivityTracker, RecentMoves) {
         let info = Bundle.main.infoDictionary ?? [:]
-        return ActivityTracker(
-            recorder: composition.activity,
+        let moves = RecentMoves(log: composition.activityLog)
+        activityLog = composition.activityLog
+        let tracker = ActivityTracker(
+            recorder: moves,
             focus: focus,
             firstSequence: composition.firstSequence,
             appVersion: info["CFBundleShortVersionString"] as? String ?? "",
             build: info["CFBundleVersion"] as? String ?? "",
             flavor: BuildFlavor.isDevelopment ? "dev" : "release"
         )
+        activity = tracker
+        return (tracker, moves)
     }
 
     static func logLaunch(_ activity: ActivityTracker?, firstLaunch: Bool, recovered: Int) async {

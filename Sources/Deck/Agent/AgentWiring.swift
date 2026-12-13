@@ -1,26 +1,67 @@
+import DeckAgent
+import DeckAgentIO
 import DeckCore
+import DeckMeetings
 import DeckState
 import Foundation
 
 @MainActor
 enum AgentWiring {
-    static func make(
-        demo: Bool,
-        board: Board,
-        recording: RecordingStore,
-        settings: AppSettings,
-        focus: FocusModel,
-        activity: ActivityTracker
-    ) -> AgentStore {
+    static func live(_ parts: AgentParts) -> AgentStore {
+        let board = parts.board
+        let kit = DeckAgentKit(
+            board: AgentBoard(
+                today: board.today,
+                schedule: board.schedule,
+                blocks: board.blocks,
+                panel: parts.meetings.panel,
+                recording: parts.meetings.recording,
+                focus: parts.focus
+            ),
+            sources: parts.sources,
+            activity: parts.activity,
+            moves: parts.moves,
+            now: parts.now
+        )
+        let recording = parts.meetings.recording
         let context = AgentContext(
-            systemPrompt: "",
-            screenText: { "" },
-            locale: { Locale(identifier: settings.voiceLocale) },
-            isEnabled: { settings.voiceCommands },
+            systemPrompt: kit.systemPrompt,
+            screenText: { kit.screenText() },
+            locale: parts.locale,
+            isEnabled: parts.isEnabled,
             isRecording: { recording.isRecording },
             confirm: { await confirm($0, in: board.today) }
         )
-        return store(demo: demo, board: board, context: context, focus: focus, activity: activity)
+        let runner = ClaudeRunner(executable: { ClaudeLocator.executable() })
+        let endpoint = LoopbackServer()
+        let server = kit.server
+        endpoint.setHandler { run, body in
+            runner.noteActivity(for: run)
+            return await server.handle(run: run, body: body)
+        }
+        let dictation: any Dictation = parts.scriptedSentence.map { DemoDictation(sentence: $0) } ?? SpeechDictation()
+        let services = AgentServices(dictation: dictation, runner: runner, endpoint: endpoint)
+        let agent = AgentStore(services: services, context: context, actions: board.actions, focus: parts.focus, activity: parts.activity)
+        server.observer = AgentToolObserver(
+            isLive: { [weak agent] in agent?.isLive($0) ?? false },
+            began: { [weak agent] run, action, target in agent?.toolBegan(run: run, action: action, target: target) },
+            ended: { [weak agent] in agent?.toolEnded(run: $0) }
+        )
+        return agent
+    }
+
+    static func demo(_ parts: AgentParts) -> AgentStore {
+        let recording = parts.meetings.recording
+        let board = parts.board
+        let context = AgentContext(
+            systemPrompt: "",
+            screenText: { "" },
+            locale: parts.locale,
+            isEnabled: parts.isEnabled,
+            isRecording: { recording.isRecording },
+            confirm: { await confirm($0, in: board.today) }
+        )
+        return demoStore(board: board, context: context, focus: parts.focus, activity: parts.activity)
     }
 
     static func snapshot(board: Board, recording: RecordingStore, focus: FocusModel, activity: ActivityTracker) -> AgentStore {
@@ -32,7 +73,7 @@ enum AgentWiring {
             isRecording: { recording.isRecording },
             confirm: { await confirm($0, in: board.today) }
         )
-        return store(demo: true, board: board, context: context, focus: focus, activity: activity)
+        return demoStore(board: board, context: context, focus: focus, activity: activity)
     }
 
     private static func confirm(_ target: ActivityTarget, in today: TodayStore) async -> ActivityTarget {
@@ -40,17 +81,7 @@ enum AgentWiring {
         return .todo(real)
     }
 
-    private static func store(
-        demo: Bool,
-        board: Board,
-        context: AgentContext,
-        focus: FocusModel,
-        activity: ActivityTracker
-    ) -> AgentStore {
-        guard demo else {
-            let services = AgentServices(dictation: InertDictation(), runner: InertRunner(), endpoint: InertEndpoint())
-            return AgentStore(services: services, context: context, actions: board.actions, focus: focus, activity: activity)
-        }
+    private static func demoStore(board: Board, context: AgentContext, focus: FocusModel, activity: ActivityTracker) -> AgentStore {
         let variant = DemoVariant.current
         let script = DemoScript(today: board.today, activity: activity, variant: variant)
         let services = AgentServices(

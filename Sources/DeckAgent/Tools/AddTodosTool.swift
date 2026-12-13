@@ -54,6 +54,8 @@ enum AddTodosTool: AgentTool {
             let (local, outcome) = context.stores.today.create(plan.draft)
             var suffix = plan.note
             if let local {
+                context.stores.activity.remember(plan.draft.title, for: .todo(local))
+                context.begin("Adding to-do \(plan.draft.title)", .todo(local))
                 previous = local
                 suffix = " [\(context.ids.todo(local))]" + suffix
                 bindWhenConfirmed(local, in: context)

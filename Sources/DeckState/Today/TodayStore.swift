@@ -31,6 +31,7 @@ public final class TodayStore {
     var created: [LocalTodo] = [] {
         didSet { rebuildList() }
     }
+    var settledCreates: [TodoID: TodoID] = [:]
     var hidden: Set<TodoID> = [] {
         didSet { rebuildList() }
     }

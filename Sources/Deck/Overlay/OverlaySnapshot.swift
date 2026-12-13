@@ -1,4 +1,6 @@
 import AppKit
+import DeckAgent
+import DeckCore
 import DeckFixtures
 import DeckState
 import DeckUI
@@ -25,7 +27,7 @@ enum OverlaySnapshot {
             now: { now }
         )
         await meetings.meetings.refresh()
-        let agent = AgentWiring.snapshot(board: board, recording: meetings.recording, focus: focus, activity: ActivityTracker())
+        let agent = makeAgent(world: world, board: board, meetings: meetings, focus: focus)
         agent.register(in: registry)
         ShellCommands.register(in: registry, hide: {}, openSettings: {}, quit: {})
         switch ProcessInfo.processInfo.environment["DECK_SNAPSHOT_OPEN"] {
@@ -67,5 +69,23 @@ enum OverlaySnapshot {
         view.cacheDisplay(in: view.bounds, to: rep)
         guard let png = rep.representation(using: .png, properties: [:]), (try? png.write(to: url)) != nil else { return 1 }
         return 0
+    }
+
+    private static func makeAgent(world: FixtureWorld, board: Board, meetings: MeetingsWiring, focus: FocusModel) -> AgentStore {
+        guard let sentence = ProcessInfo.processInfo.environment["DECK_AGENT_SAY"] else {
+            return AgentWiring.snapshot(board: board, recording: meetings.recording, focus: focus, activity: ActivityTracker())
+        }
+        let now = world.now
+        let moves = RecentMoves(log: NoActivity())
+        return AgentWiring.live(AgentParts(
+            board: board,
+            meetings: meetings,
+            sources: AgentSources(library: world.todos, calendar: world.calendar, pipeline: world.pipeline),
+            focus: focus,
+            activity: ActivityTracker(recorder: moves, focus: focus),
+            moves: moves,
+            now: { now },
+            scriptedSentence: sentence
+        ))
     }
 }
