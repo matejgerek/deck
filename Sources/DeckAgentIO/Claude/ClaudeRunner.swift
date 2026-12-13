@@ -94,11 +94,16 @@ public final class ClaudeRunner: AgentRunner {
         defer { Self.live.withLock { $0[request.run] = nil } }
         defer { withExtendedLifetime(process) {} }
         try Self.send(request.prompt, to: input.fileHandleForWriting, child: child)
-        return try await withTaskCancellationHandler { () async throws(AgentRunError) -> AgentReply in
-            try await monitor(events, run: request.run, child: child)
+        let outcome: Result<AgentReply, AgentRunError> = await withTaskCancellationHandler {
+            do throws(AgentRunError) {
+                return .success(try await monitor(events, run: request.run, child: child))
+            } catch {
+                return .failure(error)
+            }
         } onCancel: {
             child.terminate(grace: Self.grace)
         }
+        return try outcome.get()
     }
 
     private func monitor(
