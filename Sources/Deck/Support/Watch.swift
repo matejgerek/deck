@@ -6,10 +6,6 @@ enum Watch {
         of read: @escaping @MainActor @Sendable () -> Value,
         perform: @escaping @MainActor (Value) -> Void
     ) {
-        Task {
-            for await value in Observations(read) {
-                perform(value)
-            }
-        }
+        Watcher(read: read, perform: perform).start()
     }
 }

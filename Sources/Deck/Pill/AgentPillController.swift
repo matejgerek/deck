@@ -1,24 +1,40 @@
 import AppKit
 import DeckState
 import DeckUI
+import Observation
 import SwiftUI
 
 @MainActor
 final class AgentPillController {
     private let panel = PillPanel()
+    private let agent: AgentStore
+    private let recording: RecordingStore
+    private let focus: FocusModel
     private var size = CGSize.zero
     private var belowRecording = false
 
     init(agent: AgentStore, recording: RecordingStore, focus: FocusModel, open: @escaping @MainActor () -> Void) {
+        self.agent = agent
+        self.recording = recording
+        self.focus = focus
         let content = AgentPillContent(store: agent, open: open) { [weak self] size in self?.resize(size) }
         let hosting = FirstClickHostingView(rootView: content)
         hosting.sizingOptions = []
         panel.contentView = hosting
         panel.ignoresMouseEvents = false
-        Watch.changes(
-            of: { [AgentPill.shows(agent.shownPhase), Self.recordingPillShows(recording.phase)].map { $0 && !focus.isPresented } },
-            perform: { [weak self] flags in self?.show(flags[0], belowRecording: flags[1]) }
-        )
+        track()
+    }
+
+    private func track() {
+        let state = withObservationTracking {
+            (
+                visible: !focus.isPresented && AgentPill.shows(agent.shownPhase),
+                below: !focus.isPresented && Self.recordingPillShows(recording.phase)
+            )
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.track() }
+        }
+        show(state.visible, belowRecording: state.below)
     }
 
     private func show(_ visible: Bool, belowRecording: Bool) {
