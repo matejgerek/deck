@@ -11,18 +11,14 @@ public struct DeadlineMenuView: View {
 
     public var body: some View {
         if let menu = store.deadlineMenu {
-            VStack(alignment: .leading, spacing: .zero) {
-                MenuHeader(text: "Deadline for “\(menu.title)”")
-                ForEach(Array(menu.options.enumerated()), id: \.element) { index, option in
-                    MenuOptionRow(
-                        number: index + 1,
-                        title: option.title,
-                        hint: hint(option, menu: menu),
-                        isSelected: index == menu.selected
-                    ) { store.pickDeadline(at: index) }
-                }
-            }
-            .modifier(FloatingCard(width: Metrics.menuWidth, top: Metrics.menuTop, padding: Spacing.menuPadding))
+            OptionMenuView(
+                header: "Deadline for “\(menu.title)”",
+                options: menu.options,
+                selected: menu.selected,
+                title: \.title,
+                hint: { hint($0, menu: menu) },
+                pick: { store.pickDeadline(at: $0) }
+            )
         }
     }
 

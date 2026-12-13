@@ -3,7 +3,7 @@ import Foundation
 @MainActor
 public struct Command: Identifiable {
     public let id: CommandID
-    public var title: String
+    private let makeTitle: @MainActor () -> String
     public var shortcut: KeyShortcut?
     public var layer: FocusLayer
     public var area: FocusArea?
@@ -17,7 +17,7 @@ public struct Command: Identifiable {
 
     public init(
         id: CommandID,
-        title: String,
+        title: @escaping @autoclosure @MainActor () -> String,
         shortcut: KeyShortcut? = nil,
         layer: FocusLayer = .board,
         area: FocusArea? = nil,
@@ -30,7 +30,7 @@ public struct Command: Identifiable {
         perform: @escaping @MainActor () -> Void
     ) {
         self.id = id
-        self.title = title
+        makeTitle = title
         self.shortcut = shortcut
         self.layer = layer
         self.area = area
@@ -42,6 +42,8 @@ public struct Command: Identifiable {
         self.isAvailable = isAvailable
         self.perform = perform
     }
+
+    public var title: String { makeTitle() }
 
     public var keyLabel: String? { liveHintKey?() ?? hintKey ?? shortcut?.label }
 

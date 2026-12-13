@@ -2,15 +2,14 @@ import Observation
 
 @MainActor
 enum Watch {
-    static func changes<Value: Equatable>(
+    static func changes<Value: Sendable>(
         of read: @escaping @MainActor @Sendable () -> Value,
-        perform: @escaping @MainActor @Sendable (Value) -> Void
+        perform: @escaping @MainActor (Value) -> Void
     ) {
-        let value = withObservationTracking(read) {
-            Task { @MainActor in
-                changes(of: read, perform: perform)
+        Task {
+            for await value in Observations(read) {
+                perform(value)
             }
         }
-        perform(value)
     }
 }

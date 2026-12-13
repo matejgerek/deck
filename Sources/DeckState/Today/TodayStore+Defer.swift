@@ -18,9 +18,7 @@ extension TodayStore {
     }
 
     public func moveDeferSelection(by offset: Int) {
-        guard let menu = deferMenu else { return }
-        let count = menu.options.count
-        deferMenu?.selected = (menu.selected + offset + count) % count
+        deferMenu?.move(by: offset)
     }
 
     public func pickDefer(at index: Int) {
@@ -28,11 +26,6 @@ extension TodayStore {
         closeDeferMenu()
         deferTodo(menu.todo, to: menu.options[index], today: menu.today)
         closeDetailIfGone()
-    }
-
-    public func confirmDefer() {
-        guard let menu = deferMenu else { return }
-        pickDefer(at: menu.selected)
     }
 
     public func cancelDefer() {

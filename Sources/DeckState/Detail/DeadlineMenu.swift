@@ -1,7 +1,7 @@
 import DeckCore
 import Foundation
 
-public struct DeadlineMenu: Hashable, Sendable {
+public struct DeadlineMenu: OptionMenu, Hashable, Sendable {
     public var todo: TodoID
     public var title: String
     public var today: Day

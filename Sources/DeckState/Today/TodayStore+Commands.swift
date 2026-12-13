@@ -88,10 +88,9 @@ extension TodayStore {
         MenuCommands(
             prefix: "today.defer.menu",
             layer: .deferMenu,
-            count: { [weak self] in self?.deferMenu?.options.count ?? 0 },
+            menu: { [weak self] in self?.deferMenu },
             move: { [weak self] in self?.moveDeferSelection(by: $0) },
             pick: { [weak self] in self?.pickDefer(at: $0) },
-            confirm: { [weak self] in self?.confirmDefer() },
             cancel: { [weak self] in self?.cancelDefer() }
         ).commands
     }

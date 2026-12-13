@@ -78,10 +78,9 @@ extension TodayStore {
         MenuCommands(
             prefix: "today.deadline.menu",
             layer: .deadlineMenu,
-            count: { [weak self] in self?.deadlineMenu?.options.count ?? 0 },
+            menu: { [weak self] in self?.deadlineMenu },
             move: { [weak self] in self?.moveDeadlineSelection(by: $0) },
             pick: { [weak self] in self?.pickDeadline(at: $0) },
-            confirm: { [weak self] in self?.confirmDeadline() },
             cancel: { [weak self] in self?.cancelDeadline() }
         ).commands + [
             Command(

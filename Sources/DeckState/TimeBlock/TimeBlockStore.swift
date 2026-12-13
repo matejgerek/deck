@@ -84,9 +84,7 @@ public final class TimeBlockStore {
     }
 
     public func move(by offset: Int) {
-        guard let menu, !menu.slots.isEmpty else { return }
-        let count = menu.slots.count
-        self.menu?.selected = (menu.selected + offset + count) % count
+        menu?.move(by: offset)
     }
 
     public func pick(at index: Int) {
@@ -99,11 +97,6 @@ public final class TimeBlockStore {
             doneText: "Blocked \(ClockText.range(from: slot.start, to: end)) on your \(menu.calendar.title) calendar",
             failureText: "Couldn't block it on your calendar"
         )
-    }
-
-    public func confirm() {
-        guard let menu else { return }
-        pick(at: menu.selected)
     }
 
     public func cancel() {
@@ -125,10 +118,9 @@ public final class TimeBlockStore {
         let menuCommands = MenuCommands(
             prefix: "today.block.menu",
             layer: .timeBlockMenu,
-            count: { [weak self] in self?.menu?.slots.count ?? 0 },
+            menu: { [weak self] in self?.menu },
             move: { [weak self] in self?.move(by: $0) },
             pick: { [weak self] in self?.pick(at: $0) },
-            confirm: { [weak self] in self?.confirm() },
             cancel: { [weak self] in self?.cancel() }
         ).commands
         let detailBlock = Command(
