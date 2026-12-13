@@ -12,6 +12,7 @@ struct ThingsExpectation: Sendable {
         case .reopen: state.status == .open
         case .cancel: state.status == .canceled
         case .trash: state.trashed
+        case .move: false
         case let .schedule(when, reminder): isScheduled(state, when) && hasReminder(state, reminder, when)
         case let .edit(edit): isEdited(state, edit)
         }

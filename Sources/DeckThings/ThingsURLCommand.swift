@@ -33,7 +33,7 @@ struct ThingsURLCommand: Sendable {
         case .complete: parameters.append(("completed", "true"))
         case .cancel: parameters.append(("canceled", "true"))
         case .reopen: parameters.append((state.status == .canceled ? "canceled" : "completed", "false"))
-        case .trash: return nil
+        case .trash, .move: return nil
         case let .schedule(schedule, reminder):
             parameters.append(("when", when(schedule, reminder: reminder, today: today, tomorrow: tomorrow)))
         case let .edit(edit): parameters += editParameters(edit)

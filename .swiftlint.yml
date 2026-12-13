@@ -62,12 +62,17 @@ custom_rules:
   ui_has_no_adapters:
     name: "DeckUI never imports adapters"
     included: "Sources/DeckUI/.*\\.swift"
-    regex: "^import Deck(Things|Calendar|Capture|Meetings|Fixtures)\\b"
+    regex: "^import Deck(Things|Calendar|Capture|Meetings|Fixtures|Activity|AgentIO|Agent)\\b"
     severity: error
   adapters_stay_apart:
     name: "Adapters never import each other, state or UI"
-    included: "Sources/Deck(Things|Calendar|Capture|Meetings|Fixtures)/.*\\.swift"
-    regex: "^import Deck(Things|Calendar|Capture|Meetings|Fixtures|State|UI)\\b"
+    included: "Sources/Deck(Things|Calendar|Capture|Meetings|Fixtures|Activity|AgentIO)/.*\\.swift"
+    regex: "^import Deck(Things|Calendar|Capture|Meetings|Fixtures|Activity|AgentIO|Agent|State|UI)\\b"
+    severity: error
+  agent_has_no_ui_or_adapters:
+    name: "DeckAgent builds on DeckCore and DeckState only"
+    included: "Sources/DeckAgent/.*\\.swift"
+    regex: "^import (AppKit|SwiftUI|Cocoa|UIKit|DeckUI|Deck(Things|Calendar|Capture|Meetings|Fixtures|Activity|AgentIO))\\b"
     severity: error
   no_combine:
     name: "No Combine; change signals are AsyncStreams"
@@ -76,7 +81,7 @@ custom_rules:
     severity: error
   notification_center_in_adapters_only:
     name: "NotificationCenter only inside DeckCalendar or the Deck app"
-    included: "Sources/Deck(Core|State|UI|Things|Capture|Meetings|Fixtures)/.*\\.swift"
+    included: "Sources/Deck(Core|State|UI|Things|Capture|Meetings|Fixtures|Activity|AgentIO|Agent)/.*\\.swift"
     regex: "\\b(NotificationCenter|NSNotification)\\b"
     severity: error
   user_vocabulary:
@@ -111,6 +116,6 @@ custom_rules:
     severity: error
   no_print_outside_app:
     name: "Log with os.Logger, never print"
-    included: "Sources/Deck(Core|State|UI|Things|Calendar|Capture|Meetings|Fixtures)/.*\\.swift"
+    included: "Sources/Deck(Core|State|UI|Things|Calendar|Capture|Meetings|Fixtures|Activity|AgentIO|Agent)/.*\\.swift"
     regex: "\\b(print|debugPrint|NSLog)\\("
     severity: error

@@ -166,7 +166,7 @@ extension TodayStore {
         Task { [weak self] in
             guard let self else { return }
             do {
-                try await Deadline.run(within: self.writeTimeout) { try await provider.apply(.trash, to: id) }
+                _ = try await Deadline.run(within: self.writeTimeout) { try await provider.apply(.trash, to: id) }
             } catch {
                 StateLog.state.error("Removing a to-do failed: \(String(describing: error), privacy: .public)")
                 self.hidden.remove(id)

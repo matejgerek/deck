@@ -31,7 +31,8 @@ public actor FixtureTodoProvider: TodoProvider {
         return snapshot
     }
 
-    public func apply(_ mutation: TodoMutation, to todo: TodoID) async throws {
+    @discardableResult
+    public func apply(_ mutation: TodoMutation, to todo: TodoID) async throws -> TodoWriteReport {
         try check()
         guard let index = snapshot.todos.firstIndex(where: { $0.id == todo }) else { throw FixtureError.notFound }
         switch mutation {
@@ -41,8 +42,10 @@ public actor FixtureTodoProvider: TodoProvider {
         case .trash: snapshot.todos.remove(at: index)
         case let .schedule(when, _): schedule(index, when)
         case let .edit(edit): self.edit(index, edit)
+        case let .move(place): move(index, to: place)
         }
         broadcaster.send(())
+        return TodoWriteReport(path: .url, attempts: 1, confirmTime: .milliseconds(240))
     }
 
     public func create(_ draft: TodoDraft) async throws -> TodoID {
@@ -50,6 +53,7 @@ public actor FixtureTodoProvider: TodoProvider {
         created += 1
         let id = TodoID("fixture-\(created)")
         if draft.when == .today || draft.when == .evening {
+            let index = snapshot.todos.count
             snapshot.todos.append(Todo(
                 id: id,
                 title: draft.title,
@@ -58,6 +62,8 @@ public actor FixtureTodoProvider: TodoProvider {
                 tags: draft.tags,
                 deadline: draft.deadline
             ))
+            if let place = draft.place { move(index, to: place) }
+            if !draft.checklist.isEmpty { edit(index, TodoEdit(appendChecklist: draft.checklist)) }
             broadcaster.send(())
         }
         return id
@@ -74,6 +80,10 @@ public actor FixtureTodoProvider: TodoProvider {
     private func edit(_ index: Int, _ edit: TodoEdit) {
         if let title = edit.title { snapshot.todos[index].title = title }
         if let notes = edit.notes { snapshot.todos[index].notes = notes }
+        if let more = edit.appendNotes {
+            let notes = snapshot.todos[index].notes
+            snapshot.todos[index].notes = notes.isEmpty ? more : notes + "\n" + more
+        }
         if let tags = edit.tags { snapshot.todos[index].tags = tags }
         if let items = edit.appendChecklist {
             snapshot.todos[index].checklistItems += items.map { ChecklistItem(title: $0) }
@@ -86,6 +96,22 @@ public actor FixtureTodoProvider: TodoProvider {
         case .clear: snapshot.todos[index].deadline = nil
         case nil: break
         }
+    }
+
+    private func move(_ index: Int, to place: TodoPlace) {
+        var todo = snapshot.todos[index]
+        let (project, area, heading): (ProjectID?, AreaID?, HeadingID?) = switch place {
+        case .noProjectOrArea: (nil, nil, nil)
+        case let .area(area): (nil, area, nil)
+        case let .project(project, heading): (project, nil, heading)
+        }
+        if todo.projectID != project { todo.project = nil }
+        if todo.areaID != area { todo.area = nil }
+        if todo.headingID != heading { todo.heading = nil }
+        todo.projectID = project
+        todo.areaID = area
+        todo.headingID = heading
+        snapshot.todos[index] = todo
     }
 
     private func check() throws {

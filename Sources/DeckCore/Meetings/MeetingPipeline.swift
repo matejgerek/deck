@@ -2,6 +2,7 @@ import Foundation
 
 public protocol MeetingPipeline: Sendable {
     var changes: AsyncStream<Void> { get }
+    var stepReports: AsyncStream<PipelineStepReport> { get }
     var health: Health { get async }
     func newMeeting(_ draft: MeetingDraft) async throws -> Meeting
     func process(_ meeting: MeetingID) async

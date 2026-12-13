@@ -10,4 +10,5 @@ public enum ThingsError: Error, Hashable, Sendable {
     case appleScriptTimedOut
     case unsupported(String)
     case writeNotConfirmed(String)
+    case notImplemented(String)
 }

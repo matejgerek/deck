@@ -2,7 +2,9 @@ import DeckCore
 import Foundation
 
 extension ThingsTodoProvider {
-    public func apply(_ mutation: TodoMutation, to todo: TodoID) async throws {
+    @discardableResult
+    public func apply(_ mutation: TodoMutation, to todo: TodoID) async throws -> TodoWriteReport {
+        try rejectUnimplemented(mutation)
         let id = todo.rawValue
         guard let state = try await state(of: id) else { throw ThingsError.todoNotFound(id) }
         let (today, tomorrow) = days()
@@ -19,7 +21,9 @@ extension ThingsTodoProvider {
         guard !attempts.isEmpty else { throw ThingsError.authTokenMissing }
         let expectation = ThingsExpectation(mutation: mutation, today: today, tomorrow: tomorrow)
         var failure: ThingsError?
-        for attempt in attempts {
+        let clock = ContinuousClock()
+        let started = clock.now
+        for (index, attempt) in attempts.enumerated() {
             let window = confirmationWindow()
             do {
                 try await perform(attempt)
@@ -28,13 +32,17 @@ extension ThingsTodoProvider {
                 failure = error
                 continue
             }
-            if try await confirm(id, within: window, expectation.isMet) { return }
+            if try await confirm(id, within: window, expectation.isMet) {
+                return TodoWriteReport(path: attempt.path, attempts: index + 1, confirmTime: clock.now - started)
+            }
             log.notice("Things didn't confirm \(attempt.name, privacy: .public) within \(window, privacy: .public)")
         }
         throw failure ?? ThingsError.writeNotConfirmed(attempts.last?.name ?? "write")
     }
 
     public func create(_ draft: TodoDraft) async throws -> TodoID {
+        if draft.place != nil { throw ThingsError.notImplemented("create in a place") }
+        if !draft.checklist.isEmpty { throw ThingsError.notImplemented("create with a checklist") }
         try await ensureTags(draft.tags)
         let existing = Set(try await todoIDs(titled: draft.title))
         // No AppleScript fallback: while Things stalls it queues both and both land, so a retry duplicates the to-do.
@@ -43,6 +51,11 @@ extension ThingsTodoProvider {
         if let id = try await newTodo(titled: draft.title, excluding: existing, within: window) { return TodoID(id) }
         log.error("Things didn't confirm URL add within \(window, privacy: .public)")
         throw ThingsError.writeNotConfirmed("URL add")
+    }
+
+    private func rejectUnimplemented(_ mutation: TodoMutation) throws {
+        if case .move = mutation { throw ThingsError.notImplemented("move") }
+        if case let .edit(edit) = mutation, edit.appendNotes != nil { throw ThingsError.notImplemented("append notes") }
     }
 
     private func perform(_ attempt: ThingsWriteAttempt) async throws {

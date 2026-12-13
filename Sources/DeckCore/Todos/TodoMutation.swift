@@ -6,5 +6,6 @@ public enum TodoMutation: Hashable, Sendable, Codable {
     case cancel
     case schedule(TodoSchedule, reminder: TimeOfDay? = nil)
     case edit(TodoEdit)
+    case move(TodoPlace)
     case trash
 }

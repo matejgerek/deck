@@ -38,11 +38,12 @@ struct ThingsAppleScript: Sendable {
         case .reopen: return ThingsAppleScript(name: "reopen", lines: ["set status of \(todo) to open"], arguments: [id])
         case .cancel: return ThingsAppleScript(name: "cancel", lines: ["set status of \(todo) to canceled"], arguments: [id])
         case .trash: return trash(id)
+        case .move: return nil
         case let .schedule(when, reminder):
             guard reminder == nil || when == .someday else { return nil }
             return schedule(when, of: id, today: today)
         case let .edit(edit):
-            guard edit.appendChecklist == nil else { return nil }
+            guard edit.appendChecklist == nil, edit.appendNotes == nil else { return nil }
             return self.edit(edit, of: id)
         }
     }

@@ -15,6 +15,7 @@ public actor FixtureMeetingPipeline: MeetingPipeline {
     }
 
     public nonisolated var changes: AsyncStream<Void> { broadcaster.stream() }
+    public nonisolated var stepReports: AsyncStream<PipelineStepReport> { AsyncStream { $0.finish() } }
 
     public var health: Health {
         switch failure {

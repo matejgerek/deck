@@ -70,7 +70,7 @@ extension TodayStore {
         Task { [weak self] in
             guard let self else { return }
             do {
-                try await Deadline.run(within: self.writeTimeout) { try await provider.apply(.schedule(schedule), to: id) }
+                _ = try await Deadline.run(within: self.writeTimeout) { try await provider.apply(.schedule(schedule), to: id) }
                 await self.refresh()
             } catch {
                 StateLog.state.error("Moving a to-do failed: \(String(describing: error), privacy: .public)")
