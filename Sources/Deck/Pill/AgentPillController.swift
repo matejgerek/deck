@@ -25,7 +25,6 @@ final class AgentPillController {
         track()
     }
 
-    // Observed by hand: the release machine's compiler crashes on Watch.changes for this pair of stores.
     private func track() {
         let state = withObservationTracking {
             (
