@@ -16,8 +16,12 @@ final class AgentPillController {
         panel.contentView = hosting
         panel.ignoresMouseEvents = false
         Watch.changes(
-            of: { [AgentPill.shows(agent.shownPhase), Self.recordingPillShows(recording.phase)].map { $0 && !focus.isPresented } },
-            perform: { [weak self] flags in self?.show(flags[0], belowRecording: flags[1]) }
+            of: { !focus.isPresented && AgentPill.shows(agent.shownPhase) },
+            perform: { [weak self] visible in self?.show(visible, belowRecording: self?.belowRecording ?? false) }
+        )
+        Watch.changes(
+            of: { !focus.isPresented && Self.recordingPillShows(recording.phase) },
+            perform: { [weak self] below in self?.moveBelowRecording(below) }
         )
     }
 
@@ -29,6 +33,11 @@ final class AgentPillController {
         }
         place()
         panel.orderFrontRegardless()
+    }
+
+    private func moveBelowRecording(_ below: Bool) {
+        belowRecording = below
+        if panel.isVisible { place() }
     }
 
     private func resize(_ size: CGSize) {
