@@ -1,4 +1,5 @@
 import AppKit
+import DeckCore
 import DeckState
 import SwiftUI
 
@@ -6,13 +7,16 @@ import SwiftUI
 final class OverlayController {
     private let panel = OverlayPanel()
     private let focus: FocusModel
+    private let activity: ActivityTracker
     private var previousApp: NSRunningApplication?
     var onDeckLink: (DeepLink) -> Void = { _ in }
     var onShow: () -> Void = {}
+    var context: () -> [String: ActivityValue] = { [:] }
     var isVisible: Bool { panel.isVisible }
 
-    init(focus: FocusModel, registry: CommandRegistry, content: some View) {
+    init(focus: FocusModel, registry: CommandRegistry, activity: ActivityTracker, content: some View) {
         self.focus = focus
+        self.activity = activity
         let router = KeyRouter(registry: registry)
         panel.contentView = NSHostingView(rootView: content.environment(\.openURL, OpenURLAction { [weak self] url in
             self?.open(url)
@@ -31,14 +35,15 @@ final class OverlayController {
 
     func toggle() {
         if panel.isVisible {
-            hide()
+            hide(via: "hotkey", source: .key)
         } else {
-            show()
+            show(via: "hotkey", source: .key)
         }
     }
 
-    func show() {
-        if !panel.isVisible {
+    func show(via: String, source: ActivitySource) {
+        let appearing = !panel.isVisible
+        if appearing {
             previousApp = Self.frontmostOtherApp()
         }
         if NSApp.isHidden {
@@ -54,13 +59,19 @@ final class OverlayController {
         NSApp.activate()
         panel.orderFrontRegardless()
         panel.makeKey()
+        if appearing {
+            var properties = context()
+            if let bundle = previousApp?.bundleIdentifier { properties["prev_app"] = .string(bundle) }
+            activity.overlayShown(via: via, source: source, p: properties)
+        }
         onShow()
     }
 
-    func hide(restoringFocus: Bool = true) {
+    func hide(via: String, source: ActivitySource? = nil, restoringFocus: Bool = true) {
         guard panel.isVisible else { return }
         panel.orderOut(nil)
         focus.dismiss()
+        activity.overlayHidden(via: via, source: source ?? ActivityOrigin.current?.source ?? .key)
         let previous = previousApp
         previousApp = nil
         guard restoringFocus, NSApp.isActive else { return }
@@ -77,7 +88,7 @@ final class OverlayController {
     }
 
     private func open(_ url: URL) {
-        hide()
+        hide(via: "link_open", source: .click)
         if let link = DeepLink(url: url) {
             onDeckLink(link)
         } else {

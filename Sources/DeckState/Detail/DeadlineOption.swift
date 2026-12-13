@@ -18,6 +18,16 @@ public enum DeadlineOption: CaseIterable, Hashable, Sendable {
         }
     }
 
+    var activityOption: String {
+        switch self {
+        case .today: "today"
+        case .tomorrow: "tomorrow"
+        case .friday: "friday"
+        case .nextMonday: "next_monday"
+        case .none: "none"
+        }
+    }
+
     public func day(after today: Day, calendar: Calendar = .current) -> Day? {
         switch self {
         case .today: return today

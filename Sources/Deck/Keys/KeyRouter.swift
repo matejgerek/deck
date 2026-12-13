@@ -10,7 +10,9 @@ struct KeyRouter {
         if let editor = window.firstResponder as? NSTextView, editor.isEditable {
             return routeWhileEditing(shortcut, multiline: !editor.isFieldEditor)
         }
-        return registry.handle(shortcut)
+        if registry.handle(shortcut) { return true }
+        if !event.isARepeat { registry.refuse(shortcut) }
+        return false
     }
 
     private func routeWhileEditing(_ shortcut: KeyShortcut, multiline: Bool) -> Bool {

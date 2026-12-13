@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 public struct ScheduleCard: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     private let store: ScheduleStore
     private let linkedTitle: () -> String?
@@ -18,7 +19,7 @@ public struct ScheduleCard: View {
             HStack(spacing: Spacing.m) {
                 earlierToggle(agenda)
                 DaySwitch(showsTomorrow: store.showsTomorrow) { tomorrow in
-                    if store.showsTomorrow != tomorrow { store.toggleDay() }
+                    if store.showsTomorrow != tomorrow { click("schedule.day") { store.toggleDay() } }
                 }
             }
         } content: {
@@ -46,7 +47,7 @@ public struct ScheduleCard: View {
         case let .empty(reason):
             CardMessage(text: reason)
         case let .unavailable(reason, fix):
-            CardMessage(text: reason, fix: fix) { store.reload() }
+            CardMessage(text: reason, fix: fix) { click("board.refresh") { store.reload() } }
         }
     }
 
@@ -75,7 +76,7 @@ public struct ScheduleCard: View {
     }
 
     private func link(_ title: String) -> some View {
-        Button(title) { store.toggleEarlier() }
+        Button(title) { click("schedule.earlier") { store.toggleEarlier() } }
             .buttonStyle(.plain)
             .font(TypeScale.link)
             .foregroundStyle(Palette.current(scheme).text2)
@@ -95,7 +96,7 @@ public struct ScheduleCard: View {
                             }
                             rowView(row, selected: selected, linked: linked)
                                 .id(row.id)
-                                .onTapGesture { store.select(row: row.id) }
+                                .onTapGesture { click("schedule.select") { store.select(row: row.id) } }
                         }
                         if agenda.showsNowLineAtEnd {
                             NowLine(now: agenda.now)

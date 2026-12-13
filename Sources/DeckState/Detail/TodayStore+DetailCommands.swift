@@ -68,6 +68,7 @@ extension TodayStore {
                 title: "Use the other version",
                 shortcut: KeyShortcut(.enter, modifiers: [.command, .shift]),
                 layer: .todoEditor,
+                logsRun: true,
                 isAvailable: { [weak self] in self?.notesChangedElsewhere ?? false },
                 perform: { [weak self] in self?.useTheirNotes() }
             ),

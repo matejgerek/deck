@@ -8,8 +8,14 @@ public final class PaletteStore {
     public static let openCommand = CommandID("palette.open")
 
     public var query = "" {
-        didSet { queryChanged() }
+        didSet {
+            queryChanged()
+            noticePlaceToken(after: oldValue)
+        }
     }
+    public private(set) var place: PlaceChoice?
+    @ObservationIgnored public weak var places: PlacePickerStore?
+    @ObservationIgnored private var keepsPlaceToken = false
 
     public private(set) var selection = 0
     public private(set) var meetingHits: [MeetingSearchHit] = []
@@ -20,13 +26,15 @@ public final class PaletteStore {
     private let pipeline: any MeetingPipeline
     private let panel: MeetingPanelStore
     private let todos: @MainActor () -> [Todo]
-    private let addTodo: @MainActor (String) -> Void
+    private let addTodo: @MainActor (String, PlaceChoice?) -> Void
     private let selectTodo: @MainActor (TodoID) -> Void
     private let debounce: Duration
     private let timeout: Duration
     private let limit = 12
     private var commands: [PaletteItem] = []
     @ObservationIgnored private var search: Task<Void, Never>?
+    @ObservationIgnored private var didRun = false
+    private let activity: ActivityTracker
 
     public init(
         registry: CommandRegistry,
@@ -34,10 +42,11 @@ public final class PaletteStore {
         pipeline: any MeetingPipeline,
         panel: MeetingPanelStore,
         todos: @escaping @MainActor () -> [Todo],
-        addTodo: @escaping @MainActor (String) -> Void,
+        addTodo: @escaping @MainActor (String, PlaceChoice?) -> Void,
         selectTodo: @escaping @MainActor (TodoID) -> Void,
         debounce: Duration = .milliseconds(150),
-        timeout: Duration = .seconds(3)
+        timeout: Duration = .seconds(3),
+        activity: ActivityTracker = ActivityTracker()
     ) {
         self.registry = registry
         self.focus = focus
@@ -48,11 +57,16 @@ public final class PaletteStore {
         self.selectTodo = selectTodo
         self.debounce = debounce
         self.timeout = timeout
+        self.activity = activity
         focus.onDismiss { [weak self] in self?.close() }
     }
 
     public var isOpen: Bool {
         focus.layers.contains(.palette)
+    }
+
+    public var isFrontmost: Bool {
+        focus.layer == .palette
     }
 
     public var items: [PaletteItem] {
@@ -83,14 +97,26 @@ public final class PaletteStore {
             .filter { $0.id != Self.openCommand && !Self.isNavigation($0.shortcut) }
             .map { PaletteItem(.command($0.id, title: $0.title, shortcut: $0.shortcut)) }
         query = ""
+        didRun = false
+        activity.log("palette.opened", .attention)
         focus.push(.palette)
     }
 
     public func close() {
         guard isOpen else { return }
-        focus.remove(.palette)
+        let length = query.trimmingCharacters(in: .whitespacesAndNewlines).count
+        if length > 0 {
+            activity.log(
+                "meeting.searched",
+                .attention,
+                p: ["where": "palette", "hits": .int(meetingHits.count), "timed_out": .bool(searchTimedOut)]
+            )
+        }
+        activity.log("palette.closed", .attention, p: ["ran": .bool(didRun), "query_len": .int(length)])
+        focus.remove(.palette, cancelled: !didRun)
         search?.cancel()
         query = ""
+        place = nil
     }
 
     public func toggle() {
@@ -120,13 +146,62 @@ public final class PaletteStore {
 
     public func run(_ item: PaletteItem) {
         guard isOpen else { return }
+        logRun(item)
+        didRun = true
+        let place = place
         close()
         switch item.kind {
-        case let .add(text): addTodo(text)
-        case let .command(id, _, _): registry.perform(id)
-        case let .todo(todo): selectTodo(todo.id)
-        case let .meeting(hit): panel.open(hit.meeting, at: hit.sentence)
+        case let .add(text): registry.run(CommandID("palette.add"), source: .palette) { addTodo(text, place) }
+        case let .command(id, _, _): registry.perform(id, source: .palette)
+        case let .todo(todo): registry.run(CommandID("palette.todo"), source: .palette) { selectTodo(todo.id) }
+        case let .meeting(hit):
+            registry.run(CommandID("palette.meeting"), source: .palette) { panel.open(hit.meeting, at: hit.sentence, via: .palette) }
         }
+    }
+
+    private func logRun(_ item: PaletteItem) {
+        let shown = items
+        let kind: String = switch item.kind {
+        case .add: "add"
+        case .command: "command"
+        case .todo: "todo"
+        case .meeting: "meeting"
+        }
+        var properties: [String: ActivityValue] = [
+            "kind": .string(kind),
+            "query_len": .int(query.trimmingCharacters(in: .whitespacesAndNewlines).count),
+            "commands": .int(shown.filter { if case .command = $0.kind { true } else { false } }.count),
+            "todos": .int(shown.filter { $0.group == .todos }.count),
+            "meetings": .int(shown.filter { $0.group == .meetings }.count),
+        ]
+        if let index = shown.firstIndex(of: item) { properties["rank"] = .int(index + 1) }
+        activity.log("palette.ran", p: properties)
+    }
+
+    private func noticePlaceToken(after previous: String) {
+        guard isOpen, !keepsPlaceToken, let picker = places, !picker.isOpen,
+              let token = PlaceToken.typed(query, after: previous) else { return }
+        let typed = query
+        query = token.text
+        picker.open(
+            "Add to",
+            action: "Choose",
+            current: place?.place ?? .noProjectOrArea,
+            filter: token.filter,
+            onPick: { [weak self] choice in
+                self?.place = choice.place == .noProjectOrArea ? nil : choice
+            },
+            onCancel: { [weak self] in
+                guard let self, self.isOpen else { return }
+                self.keepsPlaceToken = true
+                self.query = typed
+                self.keepsPlaceToken = false
+            }
+        )
+    }
+
+    private var searchTimedOut: Bool {
+        searchProblem == Self.slowSearch
     }
 
     private func queryChanged() {
@@ -152,10 +227,13 @@ public final class PaletteStore {
             } catch {
                 guard !Task.isCancelled else { return }
                 self?.meetingHits = []
-                self?.searchProblem = error is TimeoutError ? "Meeting search took too long" : "Couldn't search meetings"
+                self?.searchProblem = error is TimeoutError ? Self.slowSearch : "Couldn't search meetings"
+                self?.activity.log("palette.search_failed", .attention, p: ["timed_out": .bool(error is TimeoutError)])
             }
         }
     }
+
+    private static let slowSearch = "Meeting search took too long"
 
     private static func words(_ text: String) -> [String] {
         text.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)

@@ -3,16 +3,33 @@ import Foundation
 
 @MainActor
 enum SnapshotKeys {
-    static func play(_ script: String, registry: CommandRegistry, focus: FocusModel, today: TodayStore) async {
+    static func play(
+        _ script: String,
+        registry: CommandRegistry,
+        focus: FocusModel,
+        today: TodayStore,
+        palette: PaletteStore,
+        places: PlacePickerStore,
+        agent: AgentStore? = nil,
+        actions: ActionCenter? = nil
+    ) async {
         for step in script.split(separator: ",").map(String.init) {
             if step == "reopen" {
                 focus.dismiss()
                 focus.summon()
             } else if step.hasPrefix("type:") {
                 today.editText = String(step.dropFirst("type:".count)).replacingOccurrences(of: "\\n", with: "\n")
+            } else if step.hasPrefix("query:") {
+                palette.query = String(step.dropFirst("query:".count))
+            } else if step.hasPrefix("filter:") {
+                places.query = String(step.dropFirst("filter:".count))
+            } else if let agent, await SnapshotAgentSteps.play(step, agent: agent) {
+                SnapshotAgentSteps.trace(step, agent: agent, today: today, actions: actions ?? ActionCenter())
+                continue
             } else if let shortcut = shortcut(step) {
                 registry.handle(shortcut)
             }
+            if let agent { SnapshotAgentSteps.trace(step, agent: agent, today: today, actions: actions ?? ActionCenter()) }
             try? await Task.sleep(for: .milliseconds(150))
         }
         try? await Task.sleep(for: .milliseconds(600))

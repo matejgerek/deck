@@ -23,59 +23,19 @@ extension TodayStore {
 
     public func pickDefer(at index: Int) {
         guard let menu = deferMenu, menu.options.indices.contains(index) else { return }
-        closeDeferMenu()
-        deferTodo(menu.todo, to: menu.options[index], today: menu.today)
+        closeDeferMenu(cancelled: false)
+        let option = menu.options[index]
+        schedule(menu.todo, to: option.schedule(after: menu.today), label: option.title, option: option.activityOption)
         closeDetailIfGone()
     }
 
     public func cancelDefer() {
         guard deferMenu != nil else { return }
-        closeDeferMenu()
+        closeDeferMenu(cancelled: true)
     }
 
-    private func closeDeferMenu() {
+    private func closeDeferMenu(cancelled: Bool) {
         deferMenu = nil
-        focus.remove(.deferMenu)
-    }
-
-    private func deferTodo(_ id: TodoID, to option: DeferOption, today: Day) {
-        guard let original = currentList?.item(id)?.todo else { return }
-        if option == .evening {
-            guard !original.isEvening else {
-                actions.say("Already in This Evening")
-                return
-            }
-            perform(.evening, on: id)
-            return
-        }
-        keepPosition(of: id) { hidden.insert(id) }
-        actions.done("Moved to \(option.title)") { [weak self] in self?.undoDefer(id, original: original) }
-        sendSchedule(option.schedule(after: today), to: id) { [weak self] in
-            guard let self else { return }
-            self.hidden.remove(id)
-            self.actions.failed("Couldn't move it") { [weak self] in self?.deferTodo(id, to: option, today: today) }
-        }
-    }
-
-    private func undoDefer(_ id: TodoID, original: Todo) {
-        hidden.remove(id)
-        actions.say("Undone")
-        sendSchedule(original.isEvening ? .evening : .today, to: id) { [weak self] in
-            self?.actions.failed("Couldn't move it back") { [weak self] in self?.undoDefer(id, original: original) }
-        }
-    }
-
-    private func sendSchedule(_ schedule: TodoSchedule, to id: TodoID, onFailure: @escaping @MainActor () -> Void) {
-        let provider = provider
-        Task { [weak self] in
-            guard let self else { return }
-            do {
-                try await Deadline.run(within: self.writeTimeout) { try await provider.apply(.schedule(schedule), to: id) }
-                await self.refresh()
-            } catch {
-                StateLog.state.error("Moving a to-do failed: \(String(describing: error), privacy: .public)")
-                onFailure()
-            }
-        }
+        focus.remove(.deferMenu, cancelled: cancelled)
     }
 }

@@ -9,6 +9,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
     let ledger: SpendLedger?
     let maximumAttempts = 3
     private let broadcaster = Broadcaster<Void>()
+    private let stepBroadcaster = Broadcaster<PipelineStepReport>(buffering: .unbounded)
     private var openedIndex: MeetingIndex?
     private var running: Set<MeetingID> = []
     private var work: [MeetingID: Task<Void, Never>] = [:]
@@ -64,6 +65,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
     }
 
     public nonisolated var changes: AsyncStream<Void> { broadcaster.stream() }
+    public nonisolated var stepReports: AsyncStream<PipelineStepReport> { stepBroadcaster.stream() }
 
     public var health: Health {
         do {
@@ -268,6 +270,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
 
     func record(_ report: StepReport, for meeting: MeetingID) {
         reports[meeting, default: []].append(report)
+        stepBroadcaster.send(report.published(for: meeting))
     }
 
     func index() throws(MeetingsError) -> MeetingIndex {

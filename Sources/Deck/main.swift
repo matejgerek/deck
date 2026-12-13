@@ -1,4 +1,5 @@
 import AppKit
+import DeckAgentIO
 
 let options = LaunchOptions(arguments: CommandLine.arguments)
 
@@ -9,7 +10,9 @@ if let probe = options.probe {
 let app = NSApplication.shared
 
 if let path = options.snapshot, let scenario = options.fixtures, BuildFlavor.isDevelopment {
-    exit(await OverlaySnapshot.render(scenario, to: URL(fileURLWithPath: path)))
+    let status = await OverlaySnapshot.render(scenario, to: URL(fileURLWithPath: path))
+    ClaudeRunner.terminateAll()
+    exit(status)
 }
 let delegate = AppDelegate(options: options)
 app.delegate = delegate

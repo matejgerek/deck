@@ -21,6 +21,7 @@ extension RecordingStore {
         case let .queued(step), let .processing(step):
             phase = .processing(session, step)
         case .ready:
+            if case .processing = phase { logReady(detail) }
             phase = .ready(session, suggestions: pending)
         case let .failed(step, reason):
             phase = .failed(session, .processing(step, reason: reason))

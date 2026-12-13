@@ -24,7 +24,7 @@ public struct TodayList: Hashable, Sendable {
     ) -> TodayList {
         let baseIDs = Set(snapshot.todos.map(\.id))
         let local = created
-            .filter { !$0.isUndone && !baseIDs.contains($0.id) }
+            .filter { !$0.isUndone && $0.showsInToday && !baseIDs.contains($0.id) }
             .map { local -> Todo in
                 let todo = local.todo
                 return overrides[local.id]?.todo ?? Todo(

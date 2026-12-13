@@ -26,6 +26,7 @@ public final class SettingsModel {
     private let locateClaude: @MainActor () -> URL?
     private let readSpending: @Sendable () async -> Spending?
     private let timeout: Duration
+    private let activity: ActivityTracker
 
     public init(
         settings: AppSettings,
@@ -36,7 +37,8 @@ public final class SettingsModel {
         permissions: @escaping @MainActor () async -> [Permission],
         request: @escaping @MainActor (PermissionKind) async -> Void = { _ in },
         claude: @escaping @MainActor () -> URL? = { nil },
-        spending: @escaping @Sendable () async -> Spending? = { nil }
+        spending: @escaping @Sendable () async -> Spending? = { nil },
+        activity: ActivityTracker = ActivityTracker()
     ) {
         self.settings = settings
         self.calendar = calendar
@@ -47,6 +49,7 @@ public final class SettingsModel {
         self.requestPermission = request
         self.locateClaude = claude
         self.readSpending = spending
+        self.activity = activity
     }
 
     public var writableCalendars: [CalendarInfo] {
@@ -58,7 +61,7 @@ public final class SettingsModel {
         readStoredSecrets()
         loginItem = login.state
         claudePath = locateClaude()?.path(percentEncoded: false)
-        permissions = await readPermissions()
+        update(await readPermissions(), requestedByUser: false)
         await refreshSpending()
         let provider = calendar
         let health = await provider.health
@@ -93,7 +96,7 @@ public final class SettingsModel {
         requesting = kind
         await requestPermission(kind)
         requesting = nil
-        permissions = await readPermissions()
+        update(await readPermissions(), requestedByUser: true)
     }
 
     public func setShown(_ shown: Bool, calendar id: CalendarID) {
@@ -111,6 +114,7 @@ public final class SettingsModel {
         do {
             try secrets.save(trimmed, for: kind)
             secretProblem = nil
+            changed(kind.rawValue, "present")
         } catch {
             secretProblem = "Couldn't save the \(kind.title) in the Keychain"
         }
@@ -126,6 +130,7 @@ public final class SettingsModel {
         do {
             try secrets.remove(kind)
             secretProblem = nil
+            changed(kind.rawValue, "absent")
         } catch {
             secretProblem = "Couldn't remove the \(kind.title) from the Keychain"
         }
@@ -136,9 +141,37 @@ public final class SettingsModel {
         do {
             try login.setEnabled(enabled)
             loginItemProblem = nil
+            changed("launchAtLogin", .bool(enabled))
         } catch {
             loginItemProblem = enabled ? "Couldn't add Deck to your login items" : "Couldn't remove Deck from your login items"
         }
         loginItem = login.state
+    }
+
+    private func update(_ fresh: [Permission], requestedByUser: Bool) {
+        let previous = Dictionary(permissions.map { ($0.kind, $0.state) }, uniquingKeysWith: { first, _ in first })
+        permissions = fresh
+        guard !previous.isEmpty || requestedByUser else { return }
+        for permission in fresh where previous[permission.kind] != permission.state {
+            activity.log(
+                "permission.changed",
+                requestedByUser ? .intent : .system,
+                origin: requestedByUser ? ActivityOrigin.current ?? .user(.click) : nil,
+                p: [
+                    "kind": .string(permission.kind.rawValue.replacingOccurrences(of: "-", with: "_")),
+                    "state": .string(permission.state.rawValue),
+                    "requested_by_user": .bool(requestedByUser),
+                ]
+            )
+        }
+    }
+
+    private func changed(_ key: String, _ value: ActivityValue) {
+        activity.log(
+            "setting.changed",
+            target: .setting(key),
+            origin: ActivityOrigin.current ?? .user(.click),
+            p: ["key": .string(key), "value": value]
+        )
     }
 }

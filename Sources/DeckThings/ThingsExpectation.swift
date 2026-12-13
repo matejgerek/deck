@@ -5,6 +5,7 @@ struct ThingsExpectation: Sendable {
     var mutation: TodoMutation
     var today: Day
     var tomorrow: Day
+    var notesBefore = ""
 
     func isMet(by state: ThingsTodoState) -> Bool {
         switch mutation {
@@ -12,6 +13,7 @@ struct ThingsExpectation: Sendable {
         case .reopen: state.status == .open
         case .cancel: state.status == .canceled
         case .trash: state.trashed
+        case let .move(place): isPlaced(state, place)
         case let .schedule(when, reminder): isScheduled(state, when) && hasReminder(state, reminder, when)
         case let .edit(edit): isEdited(state, edit)
         }
@@ -38,10 +40,24 @@ struct ThingsExpectation: Sendable {
         return start <= ThingsPackedDate.encode(today) && (state.start == 1 || state.start == 2)
     }
 
+    private func isPlaced(_ state: ThingsTodoState, _ place: TodoPlace) -> Bool {
+        switch place {
+        case .noProjectOrArea: state.project == nil && state.heading == nil && state.area == nil
+        case let .area(area): state.area == area.rawValue && state.project == nil && state.heading == nil
+        case let .project(_, heading?): state.heading == heading.rawValue
+        case let .project(project, nil): state.project == project.rawValue && state.heading == nil
+        }
+    }
+
     private func isEdited(_ state: ThingsTodoState, _ edit: TodoEdit) -> Bool {
         if let title = edit.title, state.title != title { return false }
-        if let notes = edit.notes, state.notes.trimmingCharacters(in: .whitespacesAndNewlines)
-            != notes.trimmingCharacters(in: .whitespacesAndNewlines) {
+        let notes = state.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let more = edit.appendNotes {
+            let base = (edit.notes ?? notesBefore).trimmingCharacters(in: .whitespacesAndNewlines)
+            let tail = more.trimmingCharacters(in: .whitespacesAndNewlines)
+            let minimum = base.isEmpty ? tail.count : base.count + tail.count + 1
+            guard notes.hasPrefix(base), notes.hasSuffix(tail), notes.count >= minimum else { return false }
+        } else if let expected = edit.notes, notes != expected.trimmingCharacters(in: .whitespacesAndNewlines) {
             return false
         }
         if let tags = edit.tags, Set(state.tags.map { $0.lowercased() }) != Set(tags.map { $0.lowercased() }) {

@@ -2,6 +2,7 @@ import DeckState
 import SwiftUI
 
 public struct MeetingDeleteConfirm: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     private let store: MeetingPanelStore
 
@@ -27,8 +28,8 @@ public struct MeetingDeleteConfirm: View {
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: Spacing.m) {
                     Spacer()
-                    MeetingButton(title: "Cancel", key: "esc") { store.cancelDelete() }
-                    MeetingButton(title: "Delete", key: "↩", style: .record) { store.confirmDelete() }
+                    MeetingButton(title: "Cancel", key: "esc") { click("panel.delete.cancel") { store.cancelDelete() } }
+                    MeetingButton(title: "Delete", key: "↩", style: .record) { click("panel.delete.confirm") { store.confirmDelete() } }
                 }
                 .padding(.top, Spacing.m)
             }

@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 public struct CommandPalette: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     @Environment(\.overlayTop) private var overlayTop
     @Bindable private var store: PaletteStore
@@ -27,15 +28,24 @@ public struct CommandPalette: View {
                     .font(TypeScale.paletteField)
                     .foregroundStyle(palette.text2)
                     .frame(width: Metrics.paletteIcon)
-                TextField(
-                    "Command",
-                    text: $store.query,
-                    prompt: Text("Type a command, search, or capture a to-do").foregroundStyle(palette.text3)
-                )
-                .textFieldStyle(.plain)
-                .font(TypeScale.paletteField)
-                .foregroundStyle(palette.text)
-                .focused($isFieldFocused)
+                ZStack(alignment: .leading) {
+                    TextField(
+                        "Command",
+                        text: $store.query,
+                        prompt: Text("Type a command, search, or capture a to-do").foregroundStyle(palette.text3)
+                    )
+                    .textFieldStyle(.plain)
+                    .font(TypeScale.paletteField)
+                    .foregroundStyle(palette.text)
+                    .focused($isFieldFocused)
+                    if let place = store.place {
+                        HStack(spacing: Spacing.s) {
+                            Text(store.query).font(TypeScale.paletteField).lineLimit(1).fixedSize().hidden()
+                            PlaceChip(place)
+                        }
+                        .allowsHitTesting(false)
+                    }
+                }
                 Keycap("esc")
             }
             .padding(.horizontal, Spacing.paletteHorizontal)
@@ -48,6 +58,9 @@ public struct CommandPalette: View {
         .padding(.top, overlayTop)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear { isFieldFocused = true }
+        .onChange(of: store.isFrontmost) { _, isFrontmost in
+            if isFrontmost { isFieldFocused = true }
+        }
     }
 
     private func list(_ palette: Palette) -> some View {
@@ -62,7 +75,7 @@ public struct CommandPalette: View {
                             header(item.group.title, palette: palette)
                         }
                         Button {
-                            store.run(item)
+                            click("palette.pick") { store.run(item) }
                         } label: {
                             PaletteRow(item: item, isSelected: item.id == selected, now: moment)
                                 .contentShape(Rectangle())

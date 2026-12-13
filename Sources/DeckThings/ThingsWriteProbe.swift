@@ -30,15 +30,15 @@ struct ThingsWriteProbe {
             report.error = "create failed"
         }
         report.totalMs = Self.milliseconds(since: started)
-        let fallbackTodo = await runAppleScriptFallbacks(title: "\(title) AppleScript", into: &report)
-        await cleanUp([created?.rawValue, fallbackTodo].compactMap(\.self), into: &report)
+        await runAppleScriptFallbacks(title: "\(title) AppleScript", into: &report)
+        await runLibrary(title: title, into: &report)
+        await cleanUp(titlePrefix: title, into: &report)
         report.testTodosOutsideTrash = try? await provider.untrashedCount(titlePrefix: Self.titlePrefix)
         return report
     }
 
-    private func cleanUp(_ ids: [String], into report: inout ThingsWriteProbeReport) async {
-        for id in ids {
-            guard let state = try? await provider.state(of: id), !state.trashed else { continue }
+    private func cleanUp(titlePrefix: String, into report: inout ThingsWriteProbeReport) async {
+        for id in (try? await provider.untrashedIDs(titlePrefix: titlePrefix)) ?? [] {
             await step("cleanUpTrash", into: &report) { try await provider.apply(.trash, to: TodoID(id)) }
         }
     }

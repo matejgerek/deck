@@ -25,6 +25,7 @@ public final class ScheduleStore {
     let clock: @Sendable () -> Date
     let timeout: Duration
     let timing: ActionTiming
+    let activity: ActivityTracker
     private let opener: LinkOpener
     private let tick: Duration
     @ObservationIgnored private var watch: Task<Void, Never>?
@@ -39,7 +40,8 @@ public final class ScheduleStore {
         opener: LinkOpener = .none,
         timing: ActionTiming = ActionTiming(),
         tick: Duration = .seconds(20),
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        activity: ActivityTracker = ActivityTracker()
     ) {
         self.provider = provider
         self.calendar = calendar
@@ -51,6 +53,8 @@ public final class ScheduleStore {
         self.tick = tick
         self.clock = now
         self.now = now()
+        self.activity = activity
+        activity.watchSelection(in: .schedule) { [weak self] in self?.focusedItem }
         focus.onDismiss { [weak self] in
             self?.cancelEdit()
             self?.showToday()
@@ -81,9 +85,9 @@ public final class ScheduleStore {
         guard watch == nil else { return }
         let changes = provider.changes
         watch = Task { [weak self] in
-            await self?.refresh()
+            await self?.refresh(.open)
             for await _ in changes {
-                await self?.refresh()
+                await self?.refresh(.change)
             }
         }
         let tick = tick
@@ -96,13 +100,14 @@ public final class ScheduleStore {
         }
     }
 
-    public func reload() {
-        Task { [weak self] in await self?.refresh() }
+    public func reload(_ trigger: RefreshTrigger = .manual) {
+        Task { [weak self] in await self?.refresh(trigger) }
     }
 
-    public func refresh() async {
+    public func refresh(_ trigger: RefreshTrigger = .change) async {
         let provider = provider
         let moment = clock()
+        let started = activity.now()
         now = moment
         let today = dayInterval(from: calendar.startOfDay(for: moment))
         let health = await provider.health
@@ -123,6 +128,8 @@ public final class ScheduleStore {
             isEmpty: { $0.events.isEmpty },
             emptyReason: "Nothing scheduled today"
         )
+        activity.noteRefresh("calendar", trigger: trigger, started: started, result: result)
+        activity.noteCard("schedule", provider: "calendar", health: health, state: state, result: result)
         if case let .success(day) = result {
             knownCalendars = day.calendarOrder.compactMap { day.calendars[$0] }
             reconcile(with: day.events)
@@ -150,16 +157,25 @@ public final class ScheduleStore {
         selectedRow = rows[max(0, min(rows.count - 1, index + offset))].id
     }
 
-    public func join(_ event: CalendarEvent) {
+    public func join(_ event: CalendarEvent, via: String, withRecord: Bool = false) {
+        var properties: [String: ActivityValue] = [
+            "via": .string(via),
+            "with_record": .bool(withRecord),
+            "minutes_from_start": .int(Int(clock().timeIntervalSince(event.start) / 60)),
+        ]
         guard let link = event.callLink else {
+            properties["reason"] = "no_link"
+            activity.log("event.joined", target: .event(event.id), outcome: .failed, label: event.title, p: properties)
             actions.say("No call link on this event")
             return
         }
+        properties["service"] = .string(link.service.activityName)
+        activity.log("event.joined", target: .event(event.id), outcome: .ok, label: event.title, p: properties)
         opener.open(link.url)
     }
 
     public func joinSelected() {
         guard let entry = selectedEntry else { return }
-        join(entry.event)
+        join(entry.event, via: "key_o")
     }
 }

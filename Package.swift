@@ -21,11 +21,14 @@ let package = Package(
         .target(name: "DeckFixtures", dependencies: ["DeckCore"]),
         .target(name: "DeckState", dependencies: ["DeckCore"]),
         .target(name: "DeckUI", dependencies: ["DeckCore", "DeckState"]),
+        .target(name: "DeckActivity", dependencies: ["DeckCore"]),
+        .target(name: "DeckAgentIO", dependencies: ["DeckCore"]),
+        .target(name: "DeckAgent", dependencies: ["DeckCore", "DeckState"]),
         .executableTarget(
             name: "Deck",
             dependencies: [
                 "DeckCore", "DeckThings", "DeckCalendar", "DeckCapture", "DeckMeetings",
-                "DeckFixtures", "DeckState", "DeckUI",
+                "DeckFixtures", "DeckState", "DeckUI", "DeckActivity", "DeckAgentIO", "DeckAgent",
             ]
         ),
     ],

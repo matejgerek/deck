@@ -14,7 +14,10 @@ struct TodoMeta: View {
         let todo = item.todo
         HStack(spacing: Spacing.s) {
             if let place = item.place {
-                Text(place)
+                HStack(spacing: Spacing.placeMetaIcon) {
+                    PlaceIcon(todo.project != nil ? .project : .area)
+                    Text(place)
+                }
             }
             ForEach(item.tags, id: \.self) { Tag($0) }
             if let estimate = item.estimate {

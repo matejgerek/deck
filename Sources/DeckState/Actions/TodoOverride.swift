@@ -10,6 +10,7 @@ struct TodoOverride: Hashable, Sendable {
             && Self.trimmed(base.notes) == Self.trimmed(todo.notes)
             && Set(base.tags.map { $0.lowercased() }) == Set(todo.tags.map { $0.lowercased() })
             && base.deadline == todo.deadline
+            && base.projectID == todo.projectID && base.areaID == todo.areaID
             && base.checklistItems.count >= todo.checklistItems.count
     }
 

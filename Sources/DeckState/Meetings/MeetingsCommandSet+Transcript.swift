@@ -50,6 +50,7 @@ extension MeetingsCommandSet {
                 "Show only speaker \(number)",
                 KeyShortcut(.character(Character(String(number)))),
                 layer: .meeting,
+                logsRun: true,
                 isAvailable: { $0.tab == .transcript && $0.speakerShares.count >= number },
                 perform: { $0.toggleSpeaker(at: number - 1) }
             )
@@ -62,6 +63,7 @@ extension MeetingsCommandSet {
         _ shortcut: KeyShortcut,
         layer: FocusLayer,
         hint: Bool = false,
+        logsRun: Bool = false,
         isAvailable: @escaping @MainActor (MeetingPanelStore) -> Bool = { _ in true },
         perform: @escaping @MainActor (MeetingPanelStore) -> Void
     ) -> Command {
@@ -71,6 +73,7 @@ extension MeetingsCommandSet {
             shortcut: shortcut,
             layer: layer,
             showsInHints: hint,
+            logsRun: logsRun,
             isAvailable: { [weak self] in self.map { isAvailable($0.panel) } ?? false },
             perform: { [weak self] in
                 guard let panel = self?.panel else { return }

@@ -1,3 +1,4 @@
+import DeckActivity
 import DeckCalendar
 import DeckCapture
 import DeckCore
@@ -8,13 +9,15 @@ import DeckThings
 import Foundation
 
 struct Composition {
-    var todos: any TodoProvider
+    var todos: any TodoProvider & TodoLibrary
     var calendar: any CalendarProvider
     var recorder: any Recorder
     var pipeline: any MeetingPipeline
     var paths: AppPaths
     var now: @Sendable () -> Date
     var prepare: @Sendable () async -> Void
+    var activityLog = ActivityLog(folder: nil)
+    var firstSequence = 0
 
     static func make(options: LaunchOptions) -> Composition {
         let paths = AppPaths.current
@@ -36,6 +39,7 @@ struct Composition {
             userName: { AppSettings.storedUserName() },
             removeFillers: { AppSettings.storedRemoveFillers() }
         )
+        let activityFolder = ActivityFolder.defaultURL(isDevelopment: BuildFlavor.isDevelopment)
         return Composition(
             todos: ThingsTodoProvider(authToken: { Keychain().read(.thingsAuthToken) }),
             calendar: calendar,
@@ -47,7 +51,9 @@ struct Composition {
                 Task { _ = await calendar.requestAccess() }
                 recoverRecordings(in: meetings)
                 Task { await pipeline.resumePending() }
-            }
+            },
+            activityLog: ActivityLog(folder: activityFolder),
+            firstSequence: ActivityFolder.lastSequence(in: activityFolder) + 1
         )
     }
 

@@ -2,17 +2,29 @@ import DeckState
 import SwiftUI
 
 public struct ConsoleBar: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     private let store: PaletteStore
+    private let agent: AgentStore?
 
-    public init(store: PaletteStore) {
+    public init(store: PaletteStore, agent: AgentStore? = nil) {
         self.store = store
+        self.agent = agent
     }
 
     public var body: some View {
+        if let agent, agent.shownPhase != .idle {
+            AgentBar(store: agent)
+                .opacity(store.isOpen ? 0 : 1)
+        } else {
+            console
+        }
+    }
+
+    private var console: some View {
         let palette = Palette.current(scheme)
-        Button {
-            store.open()
+        return Button {
+            click(PaletteStore.openCommand.rawValue) { store.open() }
         } label: {
             HStack(spacing: Spacing.xl) {
                 Image(systemName: "magnifyingglass")

@@ -32,6 +32,7 @@ public final class MeetingPanelStore {
     let leave: @MainActor () -> Void
     let copiedBeat: Duration
     let highlightBeat: Duration
+    let activity: ActivityTracker
     @ObservationIgnored private var watch: Task<Void, Never>?
     @ObservationIgnored private var leaving: Task<Void, Never>?
     @ObservationIgnored private var fading: Task<Void, Never>?
@@ -46,7 +47,8 @@ public final class MeetingPanelStore {
         leave: @escaping @MainActor () -> Void = {},
         timeout: Duration = .seconds(5),
         copiedBeat: Duration = .milliseconds(600),
-        highlightBeat: Duration = .milliseconds(2400)
+        highlightBeat: Duration = .milliseconds(2400),
+        activity: ActivityTracker = ActivityTracker()
     ) {
         self.meetings = meetings
         self.pipeline = pipeline
@@ -57,6 +59,7 @@ public final class MeetingPanelStore {
         self.timeout = timeout
         self.copiedBeat = copiedBeat
         self.highlightBeat = highlightBeat
+        self.activity = activity
     }
 
     public var isOpen: Bool {
@@ -106,9 +109,9 @@ public final class MeetingPanelStore {
         }
     }
 
-    public func open(_ id: MeetingID) {
+    public func open(_ id: MeetingID, via: MeetingOpenVia?) {
         if let known = meetings.detail(for: id) ?? meetings.meeting(id).map({ MeetingDetail(meeting: $0) }) {
-            show(known)
+            show(known, via: via)
             return
         }
         let pipeline = pipeline
@@ -116,20 +119,21 @@ public final class MeetingPanelStore {
             guard let self else { return }
             do {
                 let detail = try await Deadline.run(within: self.timeout) { try await pipeline.meeting(id) }
-                self.show(detail)
+                self.show(detail, via: via)
             } catch {
                 StateLog.state.error("Meeting didn't open: \(String(describing: error), privacy: .public)")
             }
         }
     }
 
-    public func open(_ meeting: Meeting, at sentence: String? = nil) {
-        show(meetings.detail(for: meeting.id) ?? MeetingDetail(meeting: meeting), at: sentence)
+    public func open(_ meeting: Meeting, at sentence: String? = nil, via: MeetingOpenVia) {
+        show(meetings.detail(for: meeting.id) ?? MeetingDetail(meeting: meeting), at: sentence, via: via)
     }
 
     public func close() {
+        if isFinding { closeFind() }
         for layer in [FocusLayer.meetingDelete, .transcriptFind, .speakerRename, .meeting] {
-            focus.remove(layer)
+            focus.remove(layer, cancelled: layer != .meeting)
         }
         leaving?.cancel()
         fading?.cancel()
@@ -155,12 +159,15 @@ public final class MeetingPanelStore {
     }
 
     public func show(_ newTab: MeetingPanelTab) {
+        guard tab != newTab else { return }
         tab = newTab
+        logTab()
     }
 
     public func copyTranscript() {
         guard let transcript = detail?.transcript, !transcript.lines.isEmpty else { return }
         copier.copy(TranscriptText.plain(transcript))
+        logCopy("transcript")
         justCopied = true
         leaveAfterCopy()
     }
@@ -169,6 +176,7 @@ public final class MeetingPanelStore {
         guard let detail, hasSummary else { return }
         let accepted = detail.suggestions.filter { meetings.display($0) == .added }
         copier.copy(SummaryText.markdown(detail, accepted: accepted))
+        logCopy("summary")
         justCopiedSummary = true
         leaveAfterCopy()
     }
@@ -187,6 +195,7 @@ public final class MeetingPanelStore {
 
     public func toggleTab() {
         tab = tab == .summary ? .transcript : .summary
+        logTab()
     }
 
     public func addSelected() {
@@ -202,20 +211,20 @@ public final class MeetingPanelStore {
     public func add(_ suggestion: SuggestedTodo) {
         guard let meeting = detail?.meeting else { return }
         select(suggestion)
-        meetings.add(suggestion, from: meeting)
+        meetings.add(suggestion, from: meeting, surface: "panel")
         advance()
     }
 
     public func skip(_ suggestion: SuggestedTodo) {
         guard let meeting = detail?.meeting else { return }
         select(suggestion)
-        meetings.skip(suggestion, from: meeting)
+        meetings.skip(suggestion, from: meeting, surface: "panel")
         advance()
     }
 
     public func addAll() {
         guard let detail else { return }
-        meetings.addAll(from: detail.meeting, suggestions: detail.suggestions)
+        meetings.addAll(from: detail.meeting, suggestions: detail.suggestions, surface: "panel")
     }
 
     public func retry() {
@@ -224,6 +233,7 @@ public final class MeetingPanelStore {
             return
         }
         let id = detail.meeting.id
+        activity.log("pipeline.retried", target: .meeting(id), p: ["step": .string(step.rawValue), "via": "manual"])
         self.detail?.meeting.state = .processing(step)
         let pipeline = pipeline
         Task { [weak self] in
@@ -236,7 +246,8 @@ public final class MeetingPanelStore {
         detail != nil
     }
 
-    private func show(_ detail: MeetingDetail, at sentence: String? = nil) {
+    private func show(_ detail: MeetingDetail, at sentence: String? = nil, via: MeetingOpenVia?) {
+        if let via { logOpen(detail, via: via) }
         self.detail = detail
         problem = nil
         tab = .summary

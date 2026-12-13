@@ -39,7 +39,7 @@ extension ScheduleStore {
     public func saveEdit() {
         guard let editing else { return }
         let title = editTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        endEdit()
+        endEdit(cancelled: false)
         var edited = editing.event
         edited.title = title.isEmpty ? editing.event.title : title
         edited.start = editing.start
@@ -51,7 +51,7 @@ extension ScheduleStore {
 
     public func cancelEdit() {
         guard editing != nil else { return }
-        endEdit()
+        endEdit(cancelled: true)
     }
 
     public var blockStarts: [String: Date] {
@@ -59,10 +59,10 @@ extension ScheduleStore {
         return Dictionary(events.map { ($0.title, $0.start) }, uniquingKeysWith: min)
     }
 
-    private func endEdit() {
+    private func endEdit(cancelled: Bool) {
         editing = nil
         editTitle = ""
-        focus.remove(.eventEditor)
+        focus.remove(.eventEditor, cancelled: cancelled)
     }
 
     public static let editStep = 15

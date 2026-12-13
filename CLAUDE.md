@@ -10,6 +10,9 @@ Native macOS app, Swift 6.2 in Swift 6 language mode, macOS 26, arm64. SwiftPM p
   (DeckThings and DeckMeetings may use GRDB). Never on each other.
 - DeckState: @Observable stores on the main actor. DeckCore only. No AppKit or SwiftUI.
 - DeckUI: SwiftUI views, Tokens and components. DeckCore and DeckState only. No adapters, no I/O.
+- DeckActivity: adapter, DeckCore only. The activity log: ring buffer and daily JSONL, ids only on disk.
+- DeckAgentIO: adapter, DeckCore only. Dictation, the claude process and the loopback HTTP endpoint.
+- DeckAgent: DeckCore and DeckState only. Agent ids, screen text, MCP tools and JSON-RPC over the stores.
 - Deck: composition root only (panels, hotkeys, settings, permissions, URL scheme, probes). No feature logic.
 - No unit tests for now: don't add a test target or write tests.
 

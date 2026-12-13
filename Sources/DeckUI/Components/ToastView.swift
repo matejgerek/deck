@@ -2,6 +2,7 @@ import DeckState
 import SwiftUI
 
 public struct ToastView: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let actions: ActionCenter
@@ -17,8 +18,8 @@ public struct ToastView: View {
                 HStack(spacing: Spacing.xl) {
                     Text(toast.text).font(TypeScale.toast).lineLimit(1)
                     switch toast.action {
-                    case .undo: action("Undo ⌘Z") { actions.undo() }
-                    case .retry: action("Retry") { actions.retry() }
+                    case .undo: action("Undo ⌘Z") { click("actions.undo") { actions.undo() } }
+                    case .retry: action("Retry") { click("actions.retry") { actions.retry() } }
                     case nil: EmptyView()
                     }
                 }

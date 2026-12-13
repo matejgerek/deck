@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 public struct EventEditor: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     @Bindable private var store: ScheduleStore
     @FocusState private var isTitleFocused: Bool
@@ -33,9 +34,9 @@ public struct EventEditor: View {
                     .font(TypeScale.editorRange)
                     .foregroundStyle(palette.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                MeetingButton(title: "−15") { store.shiftEdit(by: -ScheduleStore.editStep) }
-                MeetingButton(title: "+15") { store.shiftEdit(by: ScheduleStore.editStep) }
-                MeetingButton(title: "Longer") { store.resizeEdit(by: ScheduleStore.editStep) }
+                MeetingButton(title: "−15") { click("schedule.editor.earlier") { store.shiftEdit(by: -ScheduleStore.editStep) } }
+                MeetingButton(title: "+15") { click("schedule.editor.later") { store.shiftEdit(by: ScheduleStore.editStep) } }
+                MeetingButton(title: "Longer") { click("schedule.editor.longer") { store.resizeEdit(by: ScheduleStore.editStep) } }
             }
             HStack(spacing: Spacing.m) {
                 Circle()
@@ -46,8 +47,8 @@ public struct EventEditor: View {
                     .foregroundStyle(palette.text)
             }
             HStack(spacing: Spacing.m) {
-                MeetingButton(title: "Save", style: .primary) { store.saveEdit() }
-                MeetingButton(title: "Cancel") { store.cancelEdit() }
+                MeetingButton(title: "Save", style: .primary) { click("schedule.editor.save") { store.saveEdit() } }
+                MeetingButton(title: "Cancel") { click("schedule.editor.cancel") { store.cancelEdit() } }
             }
         }
         .modifier(FloatingCard(width: Metrics.editorWidth, top: Metrics.editorTop, padding: Spacing.editorPadding))

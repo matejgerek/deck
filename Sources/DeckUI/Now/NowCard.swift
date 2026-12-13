@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 public struct NowCard: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     private let schedule: ScheduleStore
     private let today: TodayStore
@@ -24,9 +25,9 @@ public struct NowCard: View {
                     NowDetails(status: status, openCount: today.currentList?.openCount, joinHint: joinHint(status)) {
                         JoinHintLine(
                             hint: $0,
-                            join: { joiner.join() },
-                            joinAndRecord: { joiner.joinAndRecord() },
-                            stop: { joiner.stopRecording() }
+                            join: { click("board.join") { joiner.join() } },
+                            joinAndRecord: { click("board.joinAndRecord") { joiner.joinAndRecord() } },
+                            stop: { click("recording.stop") { joiner.stopRecording() } }
                         )
                     }
                 }

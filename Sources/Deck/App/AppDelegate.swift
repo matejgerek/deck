@@ -1,11 +1,15 @@
 import AppKit
+import DeckActivity
+import DeckAgent
+import DeckAgentIO
+import DeckCore
 import DeckMeetings
 import DeckState
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let options: LaunchOptions
-    private var overlay: OverlayController?
+    let options: LaunchOptions
+    var overlay: OverlayController?
     private var settingsWindow: SettingsWindowController?
     private var hotKey: GlobalHotKey?
     private var menu: MainMenu?
@@ -14,6 +18,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var meetingsWiring: MeetingsWiring?
     private var pill: PillController?
     private var dayObserver: (any NSObjectProtocol)?
+    var activity: ActivityTracker?
+    var activityLog: ActivityLog?
+    var agent: AgentStore?
+    var agentKeys: AgentKeyMonitor?
+    var agentPill: AgentPillController?
 
     init(options: LaunchOptions) {
         self.options = options
@@ -22,29 +31,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard !Self.quitIfAnotherCopyIsRunning() else { return }
         let composition = Composition.make(options: options)
-        let settings = AppSettings()
         let focus = FocusModel()
-        let registry = CommandRegistry(focus: focus)
+        let (activity, moves) = makeActivity(composition: composition, focus: focus)
+        let settings = AppSettings(activity: activity)
+        let registry = CommandRegistry(focus: focus, activity: activity)
         let board = Board(
             todos: composition.todos,
             calendar: composition.calendar,
             focus: focus,
             registry: registry,
+            activity: activity,
             blockCalendar: { settings.timeBlockCalendarID },
             opener: LinkOpener { [weak self] url in
                 // Get out of the way so the app that opens the link comes to the front.
-                self?.overlay?.hide(restoringFocus: false)
+                self?.overlay?.hide(via: "link_open", restoringFocus: false)
                 NSWorkspace.shared.open(url)
             },
+            placeRecents: .defaults,
             now: composition.now
         )
-        let meetings = makeMeetings(composition: composition, board: board, focus: focus, registry: registry)
+        let meetings = makeMeetings(composition: composition, board: board, focus: focus, registry: registry, activity: activity)
         meetingsWiring = meetings
+        let agent = makeAgent(agentParts(composition, board, meetings, settings, (focus, activity, moves)), registry)
         let overlay = OverlayController(
             focus: focus,
             registry: registry,
-            content: OverlayContent.make(registry: registry, focus: focus, board: board, meetings: meetings, now: composition.now)
+            activity: activity,
+            content: OverlayContent.make(registry: registry, focus: focus, board: board, meetings: meetings, now: composition.now,
+                                         agent: agent)
         )
+        overlay.context = { Self.overlayContext(board: board, meetings: meetings) }
         let model = SettingsModel(
             settings: settings,
             calendar: composition.calendar,
@@ -53,10 +69,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             permissions: { await PermissionReader.current() },
             request: { await PermissionRequester.request($0) },
             claude: { ClaudeLocator.executable() },
-            spending: { [pipeline = composition.pipeline] in await pipeline.spending() }
+            spending: { [pipeline = composition.pipeline] in await pipeline.spending() },
+            activity: activity
         )
         let hub = hub
-        let settingsWindow = SettingsWindowController(model: model) { hub.report() }
+        let settingsWindow = SettingsWindowController(model: model, activity: activity) { hub.report() }
         self.overlay = overlay
         pill = PillController(recording: meetings.recording, triggers: meetings.triggers, focus: focus, settings: settings)
         overlay.onDeckLink = { [weak self] link in self?.open(link) }
@@ -71,18 +88,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hub.start()
         start(composition: composition, board: board, meetings: meetings, settings: settings)
         if options.fixtures != nil, BuildFlavor.isDevelopment {
-            overlay.show()
+            overlay.show(via: "launch", source: .auto)
         }
         let links = pendingLinks
         pendingLinks = []
         links.forEach(open)
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        agent?.stop()
+        ClaudeRunner.terminateAll()
+        if activityLog?.flushBlocking(timeout: 0.5) == false {
+            AppLog.app.error("The activity log didn't finish writing before quitting")
+        }
+    }
+
     private func makeMeetings(
         composition: Composition,
         board: Board,
         focus: FocusModel,
-        registry: CommandRegistry
+        registry: CommandRegistry,
+        activity: ActivityTracker
     ) -> MeetingsWiring {
         MeetingsWiring(
             recorder: composition.recorder,
@@ -91,43 +117,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             board: board,
             focus: focus,
             registry: registry,
+            activity: activity,
             copier: TextCopier { text in
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(text, forType: .string)
             },
-            leave: { [weak self] in self?.overlay?.hide() },
+            leave: { [weak self] in self?.overlay?.hide(via: "copy_leave") },
             now: composition.now
         )
     }
 
     private func start(composition: Composition, board: Board, meetings: MeetingsWiring, settings: AppSettings) {
         let hub = hub
+        let activity = activity
         Task {
             await composition.prepare()
             hub.report()
-            if Self.needsSetupOnFirstLaunch() { open(.settings) }
+            let firstLaunch = Self.needsSetupOnFirstLaunch()
+            if firstLaunch { openSettings(via: "first_launch", source: .auto) }
             board.start()
             meetings.start()
-            Watch.changes(of: { settings.shownCalendarIDs }, perform: { _ in board.schedule.reload() })
+            Watch.changes(of: { settings.shownCalendarIDs }, perform: { _ in board.schedule.reload(.change) })
             dayObserver = NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated {
-                    board.today.reload()
-                    board.schedule.reload()
+                    activity?.log("app.day_started", .system)
+                    board.today.reload(.day)
+                    board.schedule.reload(.day)
                 }
             }
-            await meetings.recording.resumeInterrupted()
+            let recovered = await meetings.recording.resumeInterrupted()
+            await Self.logLaunch(activity, firstLaunch: firstLaunch, recovered: recovered)
         }
     }
 
     private func installShell(registry: CommandRegistry, overlay: OverlayController) {
-        let openSettings: @MainActor () -> Void = { [weak self] in self?.open(.settings) }
         ShellCommands.register(
             in: registry,
-            hide: { overlay.hide() },
-            openSettings: openSettings,
+            hide: { overlay.hide(via: "esc") },
+            openSettings: { [weak self] in self?.openSettings(via: "shortcut", source: ActivityOrigin.current?.source ?? .key) },
             quit: { NSApp.terminate(nil) }
         )
-        let menu = MainMenu(openSettings: openSettings)
+        let menu = MainMenu { [weak self] in self?.openSettings(via: "menu", source: .click) }
         menu.install()
         self.menu = menu
     }
@@ -166,14 +196,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func open(_ link: DeepLink) {
         switch link {
         case .show:
-            overlay?.show()
+            overlay?.show(via: "deeplink", source: .deeplink)
         case .settings:
-            overlay?.hide(restoringFocus: false)
-            settingsWindow?.show()
+            openSettings(via: "deeplink", source: .deeplink)
         case let .meeting(id):
-            overlay?.show()
-            meetingsWiring?.panel.open(id)
+            overlay?.show(via: "deeplink", source: .deeplink)
+            ActivityOrigin.$current.withValue(.user(.deeplink)) {
+                meetingsWiring?.panel.open(id, via: .deeplink)
+            }
         }
+    }
+
+    private func openSettings(via: String, source: ActivitySource) {
+        overlay?.hide(via: "settings", source: source, restoringFocus: false)
+        settingsWindow?.show(via: via, source: source)
     }
 
     private static func register(_ key: HotKey, on hotKey: GlobalHotKey) -> String? {

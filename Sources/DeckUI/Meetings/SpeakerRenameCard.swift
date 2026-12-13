@@ -2,6 +2,7 @@ import DeckState
 import SwiftUI
 
 public struct SpeakerRenameCard: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     @Bindable private var store: MeetingPanelStore
     @FocusState private var isFocused: Bool
@@ -39,8 +40,8 @@ public struct SpeakerRenameCard: View {
                 }
                 HStack(spacing: Spacing.m) {
                     Spacer()
-                    MeetingButton(title: "Cancel", key: "esc") { store.cancelRename() }
-                    MeetingButton(title: "Rename", key: "↩", style: .primary) { store.commitRename() }
+                    MeetingButton(title: "Cancel", key: "esc") { click("panel.rename.cancel") { store.cancelRename() } }
+                    MeetingButton(title: "Rename", key: "↩", style: .primary) { click("panel.rename.commit") { store.commitRename() } }
                 }
                 .padding(.top, Spacing.xs)
             }
@@ -50,7 +51,7 @@ public struct SpeakerRenameCard: View {
     }
 
     private func choice(_ name: String, isSelected: Bool, palette: Palette) -> some View {
-        Button { store.rename(to: name) } label: {
+        Button { click("panel.rename.pick") { store.rename(to: name) } } label: {
             Text(name)
                 .font(TypeScale.paletteItem)
                 .foregroundStyle(isSelected ? palette.selectionText : palette.text)

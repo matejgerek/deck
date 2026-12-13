@@ -5,6 +5,11 @@ struct StepReport: Codable, Hashable, Sendable {
     var step: PipelineStep
     var seconds: Double = 0
     var error: String?
+    var errorCode: String?
+    var httpStatus: Int?
+    var attempt: Int?
+    var willRetry: Bool?
+    var costUSD: Double?
     var audioSeconds: Double?
     var pieces: Int?
     var cachedPieces: Int?

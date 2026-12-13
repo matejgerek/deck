@@ -38,6 +38,15 @@ public enum DeferOption: CaseIterable, Hashable, Sendable {
         }
     }
 
+    var activityOption: String {
+        switch self {
+        case .tomorrow: "tomorrow"
+        case .evening: "evening"
+        case .nextWeek: "next_week"
+        case .someday: "someday"
+        }
+    }
+
     func schedule(after today: Day) -> TodoSchedule {
         switch self {
         case .tomorrow: .tomorrow

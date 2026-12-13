@@ -23,7 +23,7 @@ struct ThingsTodayRule: Sendable {
         let done = included
             .filter { $0.status != .open }
             .sorted { ($0.stopDate ?? dayStart) < ($1.stopDate ?? dayStart) }
-        return (open + done).map(todo)
+        return (open + done).map { $0.todo(today: day, calendar: calendar) }
     }
 
     private func isDue(_ row: ThingsTodoRow) -> Bool {
@@ -34,40 +34,5 @@ struct ThingsTodayRule: Sendable {
             return true
         }
         return false
-    }
-
-    private func todo(_ row: ThingsTodoRow) -> Todo {
-        let status: TodoStatus = switch row.status {
-        case .open: .open
-        case .completed: .completed
-        case .canceled: .canceled
-        }
-        return Todo(
-            id: TodoID(row.uuid),
-            title: row.title,
-            notes: row.notes,
-            kind: row.isProject ? .project : .todo,
-            status: status,
-            isEvening: row.isEvening,
-            project: row.projectTitle,
-            area: row.areaTitle,
-            tags: row.tags,
-            deadline: row.deadline.flatMap(ThingsPackedDate.decode),
-            reminder: reminder(row),
-            checklist: row.checklistTotal > 0
-                ? ChecklistProgress(done: row.checklistTotal - row.checklistOpen, total: row.checklistTotal)
-                : nil,
-            checklistItems: row.checklistItems,
-            heading: row.headingTitle,
-            repeats: row.repeats,
-            created: row.created,
-            modified: row.modified
-        )
-    }
-
-    private func reminder(_ row: ThingsTodoRow) -> Date? {
-        guard let packed = row.reminderTime, let time = ThingsReminderTime.decode(packed),
-              let startDay = row.startDate.flatMap(ThingsPackedDate.decode) else { return nil }
-        return time.on(startDay, calendar: calendar)
     }
 }

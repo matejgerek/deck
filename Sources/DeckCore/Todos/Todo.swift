@@ -8,13 +8,17 @@ public struct Todo: Identifiable, Hashable, Sendable, Codable {
     public var status: TodoStatus
     public var isEvening: Bool
     public var project: String?
+    public var projectID: ProjectID?
     public var area: String?
+    public var areaID: AreaID?
     public var tags: [String]
     public var deadline: Day?
     public var reminder: Date?
     public var checklist: ChecklistProgress?
     public var checklistItems: [ChecklistItem]
     public var heading: String?
+    public var headingID: HeadingID?
+    public var when: TodoSchedule?
     public var repeats: Bool
     public var created: Date?
     public var modified: Date?
@@ -27,13 +31,17 @@ public struct Todo: Identifiable, Hashable, Sendable, Codable {
         status: TodoStatus = .open,
         isEvening: Bool = false,
         project: String? = nil,
+        projectID: ProjectID? = nil,
         area: String? = nil,
+        areaID: AreaID? = nil,
         tags: [String] = [],
         deadline: Day? = nil,
         reminder: Date? = nil,
         checklist: ChecklistProgress? = nil,
         checklistItems: [ChecklistItem] = [],
         heading: String? = nil,
+        headingID: HeadingID? = nil,
+        when: TodoSchedule? = nil,
         repeats: Bool = false,
         created: Date? = nil,
         modified: Date? = nil
@@ -45,15 +53,25 @@ public struct Todo: Identifiable, Hashable, Sendable, Codable {
         self.status = status
         self.isEvening = isEvening
         self.project = project
+        self.projectID = projectID
         self.area = area
+        self.areaID = areaID
         self.tags = tags
         self.deadline = deadline
         self.reminder = reminder
         self.checklist = checklist
         self.checklistItems = checklistItems
         self.heading = heading
+        self.headingID = headingID
+        self.when = when
         self.repeats = repeats
         self.created = created
         self.modified = modified
+    }
+
+    public var place: TodoPlace {
+        if let projectID { return .project(projectID, heading: headingID) }
+        if let areaID { return .area(areaID) }
+        return .noProjectOrArea
     }
 }

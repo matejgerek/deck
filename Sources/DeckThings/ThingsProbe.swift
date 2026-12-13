@@ -14,7 +14,9 @@ public enum ThingsProbe {
         } catch {
             report.error = String(describing: error)
         }
-        return write(report) && report.error == nil ? 0 : 1
+        let library = await ThingsProbeLibrary.collect(from: provider)
+        report.library = library
+        return write(report) && report.error == nil && library.errors.isEmpty ? 0 : 1
     }
 
     private static func write(_ report: some Encodable) -> Bool {

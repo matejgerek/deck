@@ -34,6 +34,7 @@ extension TodayStore {
                 area: .today,
                 showsInHints: true,
                 liveHintTitle: { [weak self] in self?.showsDone == true ? "Collapse Done" : "Expand Done" },
+                logsRun: true,
                 isAvailable: { [weak self] in self?.isDoneRowSelected ?? false },
                 perform: { [weak self] in self?.toggleDone() }
             ),

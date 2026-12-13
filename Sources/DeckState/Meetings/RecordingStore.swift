@@ -12,7 +12,7 @@ public final class RecordingStore {
 
     let recorder: any Recorder
     let pipeline: any MeetingPipeline
-    private let focus: FocusModel
+    let focus: FocusModel
     let timeout: Duration
     let startTimeout: Duration
     private let currentMeeting: @MainActor () -> CalendarEvent?
@@ -20,8 +20,14 @@ public final class RecordingStore {
     @ObservationIgnored private var watches: [Task<Void, Never>] = []
     @ObservationIgnored var starting: Task<Void, Never>?
     @ObservationIgnored var lateStart: (session: RecordingSession, task: Task<Void, any Error>)?
-    @ObservationIgnored private var promptExpiry: Task<Void, Never>?
-    private var isStopping = false
+    @ObservationIgnored var promptExpiry: Task<Void, Never>?
+    @ObservationIgnored var promptedAt: Date?
+    @ObservationIgnored var startVia: String?
+    @ObservationIgnored var startRequested: Date?
+    @ObservationIgnored var stopVia: String?
+    @ObservationIgnored var stoppedAt: Date?
+    var isStopping = false
+    let activity: ActivityTracker
 
     public init(
         recorder: any Recorder,
@@ -31,7 +37,8 @@ public final class RecordingStore {
         startTimeout: Duration = .seconds(30),
         levelCount: Int = 18,
         currentMeeting: @escaping @MainActor () -> CalendarEvent? = { nil },
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        activity: ActivityTracker = ActivityTracker()
     ) {
         self.recorder = recorder
         self.pipeline = pipeline
@@ -41,6 +48,7 @@ public final class RecordingStore {
         self.levels = Array(repeating: 0, count: levelCount)
         self.currentMeeting = currentMeeting
         self.now = now
+        self.activity = activity
         focus.onSummon { [weak self] in self?.restorePromptFocus() }
     }
 
@@ -82,8 +90,14 @@ public final class RecordingStore {
         guard watches.isEmpty else { return }
         let statuses = recorder.status
         let changes = pipeline.changes
+        let reports = pipeline.stepReports
         let recorder = recorder
         watches = [
+            Task { [weak self] in
+                for await report in reports {
+                    self?.logStep(report)
+                }
+            },
             Task { [weak self] in
                 self?.health = await recorder.health
                 for await status in statuses {
@@ -98,12 +112,13 @@ public final class RecordingStore {
         ]
     }
 
-    public func prompt(for event: CalendarEvent) {
+    public func prompt(for event: CalendarEvent, trigger: String = "schedule") {
         switch phase {
         case .idle, .ready, .failed: break
         case .prompt, .recording, .processing: return
         }
         phase = .prompt(event)
+        logPrompted(event, trigger: trigger)
         if focus.layer != .recordingPrompt {
             focus.push(.recordingPrompt)
         }
@@ -119,8 +134,8 @@ public final class RecordingStore {
     public func record() {
         switch phase {
         case let .prompt(event):
-            leavePrompt()
-            begin(session(for: event))
+            closePrompt("recorded")
+            begin(session(for: event), via: "prompt")
         case .idle, .ready, .failed:
             begin(currentMeeting().map(session(for:)) ?? RecordingSession(title: "Ad-hoc call", started: now()))
         case .processing:
@@ -131,12 +146,6 @@ public final class RecordingStore {
         }
     }
 
-    public func skipPrompt() {
-        guard case .prompt = phase else { return }
-        leavePrompt()
-        phase = .idle
-    }
-
     public func toggle() {
         if isRecording {
             stop()
@@ -145,8 +154,10 @@ public final class RecordingStore {
         }
     }
 
-    public func stop() {
+    public func stop(via: String? = nil) {
         guard case var .recording(session) = phase else { return }
+        stopVia = via ?? ActivityOrigin.current?.source.rawValue ?? "key"
+        stoppedAt = now()
         session.length = status.elapsed
         phase = .processing(session, .transcript)
         isStopping = true
@@ -167,7 +178,7 @@ public final class RecordingStore {
             var fresh = session
             fresh.meeting = nil
             fresh.started = now()
-            begin(fresh)
+            begin(fresh, via: ActivityOrigin.current?.source.rawValue)
         case .stop:
             phase = .processing(session, .transcript)
             isStopping = true
@@ -175,6 +186,7 @@ public final class RecordingStore {
         case let .processing(step, _):
             guard let meeting = session.meeting else { return }
             phase = .processing(session, step)
+            activity.log("pipeline.retried", target: .meeting(meeting), p: ["step": .string(step.rawValue), "via": "manual"])
             let pipeline = pipeline
             Task { [weak self] in
                 await pipeline.retry(step, of: meeting)
@@ -199,11 +211,13 @@ public final class RecordingStore {
         )
     }
 
-    func begin(_ session: RecordingSession) {
+    func begin(_ session: RecordingSession, via: String? = nil) {
         if let lateStart {
             rejoin(lateStart.session, waitingFor: lateStart.task)
             return
         }
+        startVia = via ?? ActivityOrigin.current?.source.rawValue ?? "key"
+        startRequested = now()
         phase = .recording(session)
         status = RecordingStatus(isRecording: true)
         levels = levels.map { _ in 0 }
@@ -265,8 +279,10 @@ public final class RecordingStore {
         let recorder = recorder
         do {
             try await Deadline.run(within: timeout) { try await recorder.stop() }
+            logStopped(session, error: nil)
         } catch {
             StateLog.state.error("Recording didn't stop: \(String(describing: error), privacy: .public)")
+            logStopped(session, error: error)
             if phase.session?.meeting == meeting { phase = .failed(session, .stop) }
             return
         }
@@ -274,30 +290,5 @@ public final class RecordingStore {
         isStopping = false
         await pipeline.process(meeting)
         await track()
-    }
-
-    private func receive(_ status: RecordingStatus) {
-        guard isRecording else { return }
-        self.status = status
-        guard status.isRecording, !levels.isEmpty else { return }
-        levels.append(max(status.micLevel, status.systemLevel))
-        levels.removeFirst()
-    }
-
-    func leavePrompt() {
-        promptExpiry?.cancel()
-        promptExpiry = nil
-        focus.remove(.recordingPrompt)
-    }
-
-    // Summoning the overlay resets every focus layer, which would hand R and Esc back to the board.
-    private func restorePromptFocus() {
-        guard case .prompt = phase, focus.layer != .recordingPrompt else { return }
-        focus.push(.recordingPrompt)
-    }
-
-    private func expirePrompt(_ event: EventID) {
-        guard case let .prompt(current) = phase, current.id == event else { return }
-        skipPrompt()
     }
 }
