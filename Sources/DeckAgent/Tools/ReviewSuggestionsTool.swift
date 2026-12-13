@@ -38,6 +38,10 @@ enum ReviewSuggestionsTool: AgentTool {
         idempotent: true
     )
 
+    static func changeCount(of input: Input) -> Int {
+        (input.add?.count ?? 0) + (input.skip?.count ?? 0)
+    }
+
     static func run(_ input: Input, in context: ToolContext) async -> ToolResult {
         let detail: MeetingDetail
         do throws(IDProblem) {

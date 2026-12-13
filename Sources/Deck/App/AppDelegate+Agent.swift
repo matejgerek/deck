@@ -29,6 +29,7 @@ extension AppDelegate {
         let agent = isDemo ? AgentWiring.demo(parts) : AgentWiring.live(parts)
         // Registered before the shell commands so esc stops a run instead of hiding Deck.
         agent.register(in: registry)
+        self.agent = agent
         agentKeys = AgentKeyMonitor(agent: agent, registry: registry)
         agentPill = AgentPillController(agent: agent, recording: parts.meetings.recording, focus: parts.focus) { [weak self] in
             self?.overlay?.show(via: "pill", source: .click)

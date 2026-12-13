@@ -7,7 +7,7 @@ extension AgentStore {
         let id = listenCount
         let dictation = services.dictation
         let locale = context.locale()
-        let opened = Task { () -> Result<AsyncStream<String>, DictationError> in
+        let opened = queued { () async -> Result<AsyncStream<String>, DictationError> in
             do throws(DictationError) {
                 return .success(try await dictation.start(locale: locale))
             } catch {
@@ -40,10 +40,18 @@ extension AgentStore {
         guard let session = listening, session.id == id else { return }
         guard case .success = await session.opened.value else { return }
         guard listening?.id == id else { return }
+        let dictation = services.dictation
+        let finished = await queued { () async -> Result<String, DictationError> in
+            do throws(DictationError) {
+                return .success(try await dictation.finish())
+            } catch {
+                return .failure(error)
+            }
+        }.value
         let text: String
-        do {
-            text = try await services.dictation.finish()
-        } catch {
+        switch finished {
+        case let .success(heard): text = heard
+        case let .failure(error):
             dictationFailed(error, in: id)
             return
         }
@@ -64,8 +72,9 @@ extension AgentStore {
         listening = nil
         show(.idle)
         let dictation = services.dictation
-        Task {
-            if case .success = await session.opened.value {
+        let opened = session.opened
+        queued {
+            if case .success = await opened.value {
                 await dictation.cancel()
             }
         }
@@ -78,6 +87,18 @@ extension AgentStore {
         StateLog.state.error("Dictation failed: \(String(describing: error), privacy: .public)")
         show(.failed(AgentText.message(for: error), undoable: false))
         let dictation = services.dictation
-        Task { await dictation.cancel() }
+        queued { await dictation.cancel() }
+    }
+
+    // Start, finish and cancel reach the dictation one at a time, so a late cancel can't end the next session.
+    @discardableResult
+    private func queued<Value: Sendable>(_ operation: @escaping @Sendable () async -> Value) -> Task<Value, Never> {
+        let previous = dictationQueue
+        let next = Task {
+            await previous?.value
+            return await operation()
+        }
+        dictationQueue = Task { _ = await next.value }
+        return next
     }
 }

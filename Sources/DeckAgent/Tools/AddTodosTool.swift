@@ -36,6 +36,10 @@ enum AddTodosTool: AgentTool {
 
     private static let confirmLimit: Duration = .seconds(10)
 
+    static func changeCount(of input: Input) -> Int {
+        input.todos.count
+    }
+
     static func run(_ input: Input, in context: ToolContext) async -> ToolResult {
         let plans: [TodoDraftPlan]
         switch await TodoDraftPlan.make(input.todos, in: context) {

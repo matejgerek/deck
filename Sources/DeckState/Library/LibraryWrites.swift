@@ -7,7 +7,7 @@ public final class LibraryWrites {
     let library: any TodoLibrary
     let timeout: Duration
 
-    public init(today: TodayStore, library: any TodoLibrary, timeout: Duration = .seconds(10)) {
+    public init(today: TodayStore, library: any TodoLibrary, timeout: Duration = .seconds(30)) {
         self.today = today
         self.library = library
         self.timeout = timeout
@@ -32,7 +32,7 @@ public final class LibraryWrites {
         )
         if let error {
             StateLog.state.error("A to-do change outside Today failed: \(String(describing: error), privacy: .public)")
-            return .refused("Things didn't take the change (\(ActivityError.code(error))); try again later: \(todo.title)")
+            return .refused(Self.refusal(error, title: todo.title))
         }
         var undo: (@MainActor () -> Void)?
         if let inverse = LibraryInverse.todo(mutation, original: todo) {
@@ -69,6 +69,7 @@ public final class LibraryWrites {
             properties["error"] = .string(ActivityError.code(error))
             activity.log("todo.created", target: nil, outcome: ActivityError.outcome(error), ms: activity.milliseconds(since: started),
                          corr: corr, label: title, p: properties)
+            guard !(error is TimeoutError) else { return (nil, .refused(Self.refusal(error, title: title))) }
             return (nil, .refused("Things didn't add the project (\(ActivityError.code(error))): \(title)"))
         }
     }
@@ -91,7 +92,7 @@ public final class LibraryWrites {
         )
         if let error {
             StateLog.state.error("A project change failed: \(String(describing: error), privacy: .public)")
-            return .refused("Things didn't take the change (\(ActivityError.code(error))); try again later: \(project.title)")
+            return .refused(Self.refusal(error, title: project.title))
         }
         var undo: (@MainActor () -> Void)?
         if let inverse = LibraryInverse.project(mutation, original: project) {
@@ -100,6 +101,13 @@ public final class LibraryWrites {
         actions.done(text, event: event, corr: corr, undo: undo)
         today.reload(.change)
         return .ok("\(text): \(project.title)")
+    }
+
+    private static func refusal(_ error: any Error, title: String) -> String {
+        guard error is TimeoutError else {
+            return "Things didn't take the change (\(ActivityError.code(error))); try again later: \(title)"
+        }
+        return "Things hasn't confirmed it yet and it may still land; check before retrying: \(title)"
     }
 
     private func attempt<Value: Sendable>(_ write: @escaping @Sendable () async throws -> Value) async -> (any Error)? {

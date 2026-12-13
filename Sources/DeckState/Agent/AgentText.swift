@@ -30,7 +30,7 @@ enum AgentText {
         let reason = switch error {
         case .claudeNotFound?: "Voice commands need one more setup step. Open Settings › Setup to finish it."
         case .endpointUnavailable?, .serverNotConnected?: "Deck couldn't start the command. Try again."
-        case .timedOut?: "It stopped responding, so Deck ended it. Try again."
+        case .timedOut?: "That took too long, so Deck stopped it. Try again."
         case .cancelled?: "Stopped."
         case .failed?, .invalidOutput?, nil: "That didn't work. Try again."
         }

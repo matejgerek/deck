@@ -10,9 +10,9 @@ struct IDResolver {
 
     func raw(_ kind: AgentIDKind, _ text: String) async throws(IDProblem) -> String {
         let parsed = try parse(kind, text)
-        if let raw = stores.ids.raw(kind, code: parsed.code) { return raw }
+        if let raw = try known(kind, parsed.code, text) { return raw }
         await scan(kind)
-        if let raw = stores.ids.raw(kind, code: parsed.code) { return raw }
+        if let raw = try known(kind, parsed.code, text) { return raw }
         throw IDProblem("no \(kind.noun) has that id; \(kind.noun) ids are listed by \(kind.lister)")
     }
 
@@ -48,6 +48,14 @@ struct IDResolver {
 
     func event(_ text: String) async throws(IDProblem) -> EventID {
         EventID(try await raw(.event, text))
+    }
+
+    private func known(_ kind: AgentIDKind, _ code: String, _ text: String) throws(IDProblem) -> String? {
+        guard !stores.ids.isShared(kind, code: code) else {
+            throw IDProblem("\(text) belongs to more than one \(kind.noun), so Deck won't guess. Find the \(kind.noun) by title "
+                + "with \(kind.lister); if it still shows this id, say you couldn't change it.")
+        }
+        return stores.ids.raw(kind, code: code)
     }
 
     private func scan(_ kind: AgentIDKind) async {

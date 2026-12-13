@@ -26,6 +26,7 @@ public final class AgentStore {
     @ObservationIgnored var drained: [CheckedContinuation<Void, Never>] = []
     @ObservationIgnored var lingerTask: Task<Void, Never>?
     @ObservationIgnored var listenCount = 0
+    @ObservationIgnored var dictationQueue: Task<Void, Never>?
 
     public init(
         services: AgentServices,

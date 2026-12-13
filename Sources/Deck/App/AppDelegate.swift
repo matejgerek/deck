@@ -1,6 +1,7 @@
 import AppKit
 import DeckActivity
 import DeckAgent
+import DeckAgentIO
 import DeckCore
 import DeckMeetings
 import DeckState
@@ -19,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var dayObserver: (any NSObjectProtocol)?
     var activity: ActivityTracker?
     var activityLog: ActivityLog?
+    var agent: AgentStore?
     var agentKeys: AgentKeyMonitor?
     var agentPill: AgentPillController?
 
@@ -94,6 +96,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        agent?.stop()
+        ClaudeRunner.terminateAll()
         if activityLog?.flushBlocking(timeout: 0.5) == false {
             AppLog.app.error("The activity log didn't finish writing before quitting")
         }

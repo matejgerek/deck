@@ -38,6 +38,10 @@ enum UpdateTodosTool: AgentTool {
         idempotent: true
     )
 
+    static func changeCount(of input: Input) -> Int {
+        input.changes.count
+    }
+
     static func run(_ input: Input, in context: ToolContext) async -> ToolResult {
         let plans: [TodoUpdatePlan]
         switch await TodoUpdatePlan.make(input.changes, in: context) {

@@ -5,6 +5,7 @@ import Foundation
 final class AgentIDs {
     private var codes: [AgentIDKind: [String: String]] = [:]
     private var raws: [AgentIDKind: [String: String]] = [:]
+    private var shared: [AgentIDKind: Set<String>] = [:]
 
     func code(_ kind: AgentIDKind, _ raw: String) -> String {
         if let known = codes[kind]?[raw] { return known }
@@ -12,6 +13,7 @@ final class AgentIDs {
         codes[kind, default: [:]][raw] = code
         if let other = raws[kind]?[code], other != raw {
             AgentLog.logger.fault("Two \(kind.rawValue, privacy: .public) ids share the short code \(code, privacy: .public)")
+            shared[kind, default: []].insert(code)
         } else {
             raws[kind, default: [:]][code] = raw
         }
@@ -29,6 +31,10 @@ final class AgentIDs {
 
     func raw(_ kind: AgentIDKind, code: String) -> String? {
         raws[kind]?[code]
+    }
+
+    func isShared(_ kind: AgentIDKind, code: String) -> Bool {
+        shared[kind]?.contains(code) ?? false
     }
 
     func todo(_ id: TodoID) -> String { text(.todo, id.rawValue) }

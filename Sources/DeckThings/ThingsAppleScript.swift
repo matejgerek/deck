@@ -100,11 +100,12 @@ struct ThingsAppleScript: Sendable {
         if let more = edit.appendNotes {
             arguments.append(more)
             let item = "item \(arguments.count) of argv"
+            // Runs after a URL append that wasn't confirmed in time; if that one landed, appending again would double it.
             lines += [
                 "set n to notes of \(todo)",
                 "if n is \"\" then",
                 "set notes of \(todo) to \(item)",
-                "else",
+                "else if n does not end with \(item) then",
                 "set notes of \(todo) to n & linefeed & \(item)",
                 "end if",
             ]

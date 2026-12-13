@@ -35,6 +35,7 @@ extension AgentStore {
         guard !steps.isEmpty else { return }
         for index in steps.indices { steps[index].isOpen = false }
         advance()
+        guard !steps.isEmpty else { return }
         await withCheckedContinuation { drained.append($0) }
     }
 

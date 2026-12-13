@@ -30,6 +30,10 @@ enum AddProjectsTool: AgentTool {
         idempotent: false
     )
 
+    static func changeCount(of input: Input) -> Int {
+        input.projects.count
+    }
+
     static func run(_ input: Input, in context: ToolContext) async -> ToolResult {
         var problems = ProblemList()
         let index = input.projects.contains { $0.area != nil } ? await PlaceLoader(context: context).index(problems: &problems) : nil

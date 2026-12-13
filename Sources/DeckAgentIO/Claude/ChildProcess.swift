@@ -8,6 +8,8 @@ final class ChildProcess: Sendable {
         var exited = false
     }
 
+    private static let poll: TimeInterval = 0.02
+
     private let state = Mutex(State())
 
     func launched(pid: Int32) {
@@ -24,6 +26,15 @@ final class ChildProcess: Sendable {
             try? await Task.sleep(for: grace)
             _ = signal(SIGKILL)
         }
+    }
+
+    func terminateBlocking(grace: Duration) {
+        guard signal(SIGTERM) else { return }
+        let deadline = ContinuousClock.now + grace
+        while ContinuousClock.now < deadline, !state.withLock({ $0.exited }) {
+            Thread.sleep(forTimeInterval: Self.poll)
+        }
+        _ = signal(SIGKILL)
     }
 
     private func signal(_ value: Int32) -> Bool {

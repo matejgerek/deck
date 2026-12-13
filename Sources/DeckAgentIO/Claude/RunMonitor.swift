@@ -4,15 +4,20 @@ import Foundation
 struct RunMonitor {
     private static let diagnosticsLimit = 64 * 1024
     private static let drainAfterExit: Duration = .seconds(1)
+    private static let exitAfterReply: Duration = .seconds(2)
 
     private var pending = Data()
     private var outputOpen = true
     private var exitedAt: ContinuousClock.Instant?
+    private var repliedAt: ContinuousClock.Instant?
     private(set) var exitCode: Int32?
     private(set) var reply: AgentReply?
     private(set) var diagnostics = Data()
 
-    var isFinished: Bool { !outputOpen && exitCode != nil }
+    var isFinished: Bool {
+        if !outputOpen, exitCode != nil { return true }
+        return repliedAt.map { $0.duration(to: .now) > Self.exitAfterReply } ?? false
+    }
 
     mutating func handle(_ event: RunEvent, onLine: () -> Void) throws(AgentRunError) {
         switch event {
@@ -43,6 +48,10 @@ struct RunMonitor {
     private mutating func parse(_ line: Data) throws(AgentRunError) {
         guard let decoded = try? JSONDecoder().decode(StreamLine.self, from: line) else { return }
         if decoded.isInit, !decoded.serverConnected("deck") { throw .serverNotConnected }
-        if let reply = decoded.reply { self.reply = reply }
+        if decoded.isTurnLimit { throw .timedOut }
+        if let reply = decoded.reply {
+            self.reply = reply
+            repliedAt = .now
+        }
     }
 }

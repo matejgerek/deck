@@ -29,6 +29,8 @@ struct StreamLine: Decodable {
 
     var isInit: Bool { type == "system" && subtype == "init" }
 
+    var isTurnLimit: Bool { type == "result" && subtype == "error_max_turns" }
+
     func serverConnected(_ name: String) -> Bool {
         mcpServers?.contains { $0.name == name && $0.status == "connected" } ?? false
     }

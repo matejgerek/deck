@@ -36,7 +36,8 @@ enum AgentWiring {
         let endpoint = LoopbackServer()
         let server = kit.server
         endpoint.setHandler { run, body in
-            runner.noteActivity(for: run)
+            runner.requestBegan(for: run)
+            defer { runner.requestEnded(for: run) }
             return await server.handle(run: run, body: body)
         }
         let dictation: any Dictation = parts.scriptedSentence.map { DemoDictation(sentence: $0) } ?? SpeechDictation()
