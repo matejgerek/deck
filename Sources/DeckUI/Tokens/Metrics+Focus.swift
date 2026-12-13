@@ -4,7 +4,6 @@ extension Metrics {
     public static let focusBorderOpacity: Double = 0.42
     public static let focusGlowOpacity: Double = 0.07
     public static let focusGlow: CGFloat = 3
-    public static let focusDot: CGFloat = 6
     public static let unfocusedColumnOpacity: Double = 0.86
     public static let linkTint: Double = 0.07
     public static let linkDash: [CGFloat] = [4, 3]

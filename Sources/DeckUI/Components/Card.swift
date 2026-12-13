@@ -27,12 +27,6 @@ public struct Card<Accessory: View, Content: View>: View {
         VStack(alignment: .leading, spacing: .zero) {
             HStack(spacing: Spacing.m) {
                 Text(title).font(TypeScale.cardTitle).foregroundStyle(palette.text)
-                if isFocused, isPrimary {
-                    Circle()
-                        .fill(palette.accent)
-                        .frame(width: Metrics.focusDot, height: Metrics.focusDot)
-                        .accessibilityLabel("Focused")
-                }
                 Spacer()
                 accessory.font(TypeScale.caption).foregroundStyle(palette.text3)
             }
