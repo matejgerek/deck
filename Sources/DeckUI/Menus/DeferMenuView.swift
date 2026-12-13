@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 public struct DeferMenuView: View {
+    @Environment(\.click) private var click
     private let store: TodayStore
 
     public init(store: TodayStore) {
@@ -17,7 +18,7 @@ public struct DeferMenuView: View {
                 selected: menu.selected,
                 title: \.title,
                 hint: { hint($0, today: menu.today) },
-                pick: { store.pickDefer(at: $0) }
+                pick: { index in click("today.defer.menu.pick\(index + 1)") { store.pickDefer(at: index) } }
             )
         }
     }

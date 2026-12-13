@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 public struct DeadlineMenuView: View {
+    @Environment(\.click) private var click
     private let store: TodayStore
 
     public init(store: TodayStore) {
@@ -17,7 +18,7 @@ public struct DeadlineMenuView: View {
                 selected: menu.selected,
                 title: \.title,
                 hint: { hint($0, menu: menu) },
-                pick: { store.pickDeadline(at: $0) }
+                pick: { index in click("today.deadline.menu.pick\(index + 1)") { store.pickDeadline(at: index) } }
             )
         }
     }

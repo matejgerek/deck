@@ -1,4 +1,5 @@
 import AppKit
+import DeckCore
 import DeckState
 import DeckUI
 import SwiftUI
@@ -7,11 +8,13 @@ import SwiftUI
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let model: SettingsModel
     private let onRefresh: @MainActor () -> Void
+    private let activity: ActivityTracker
     private var window: NSWindow?
     private var refreshing: Task<Void, Never>?
 
-    init(model: SettingsModel, onRefresh: @escaping @MainActor () -> Void) {
+    init(model: SettingsModel, activity: ActivityTracker, onRefresh: @escaping @MainActor () -> Void) {
         self.model = model
+        self.activity = activity
         self.onRefresh = onRefresh
     }
 
@@ -19,7 +22,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         didSet { window?.appearance = appearance }
     }
 
-    func show() {
+    func show(via: String, source: ActivitySource) {
+        activity.log("setting.window_opened", origin: source == .auto ? .system : .user(source), p: ["via": .string(via)])
         let window = window ?? makeWindow()
         self.window = window
         NSApp.activate()

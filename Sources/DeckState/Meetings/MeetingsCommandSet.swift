@@ -33,16 +33,16 @@ public final class MeetingsCommandSet {
     public func openLatest() {
         if let ready = recording.readyMeeting {
             recording.acknowledge()
-            panel.open(ready)
+            panel.open(ready, via: .latest)
         } else if let latest = meetings.latest {
-            panel.open(latest)
+            panel.open(latest, via: .latest)
         }
     }
 
     public func activateSelection() {
         switch meetings.selectedRow {
         case let .group(meeting)?: meetings.toggle(meeting)
-        case let .suggestion(meeting, _)?, let .recent(meeting)?: panel.open(meeting)
+        case let .suggestion(meeting, _)?, let .recent(meeting)?: panel.open(meeting, via: .column)
         case nil: return
         }
     }
@@ -153,6 +153,7 @@ public final class MeetingsCommandSet {
                 title: "Expand or collapse meeting",
                 shortcut: KeyShortcut(.space),
                 area: .meetings,
+                logsRun: true,
                 isAvailable: { [weak self] in
                     guard case .group? = self?.meetings.selectedRow else { return false }
                     return true

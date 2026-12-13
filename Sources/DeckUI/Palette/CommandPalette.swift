@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 public struct CommandPalette: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     @Environment(\.overlayTop) private var overlayTop
     @Bindable private var store: PaletteStore
@@ -62,7 +63,7 @@ public struct CommandPalette: View {
                             header(item.group.title, palette: palette)
                         }
                         Button {
-                            store.run(item)
+                            click("palette.pick") { store.run(item) }
                         } label: {
                             PaletteRow(item: item, isSelected: item.id == selected, now: moment)
                                 .contentShape(Rectangle())

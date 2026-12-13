@@ -15,6 +15,8 @@ struct Composition {
     var paths: AppPaths
     var now: @Sendable () -> Date
     var prepare: @Sendable () async -> Void
+    var activity: any ActivityRecorder & ActivityReader = NoActivity()
+    var firstSequence = 0
 
     static func make(options: LaunchOptions) -> Composition {
         let paths = AppPaths.current

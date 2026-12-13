@@ -50,6 +50,7 @@ public struct OverlayView<Left: View, Centre: View, Right: View, Floating: View>
                 .padding(.bottom, Metrics.hintBottom)
             floating
         }
+        .environment(\.click, ClickRouter(registry: registry))
     }
 
     private func column(_ content: some View, area: FocusArea, width: CGFloat) -> some View {

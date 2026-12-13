@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 struct SpeakerChips: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     let store: MeetingPanelStore
     let tint: SpeakerTint
@@ -15,7 +16,7 @@ struct SpeakerChips: View {
                 chip(share, number: position + 1, palette: palette)
             }
             Spacer(minLength: .zero)
-            Button { store.startRenameFocused() } label: {
+            Button { click("panel.renameSpeaker") { store.startRenameFocused() } } label: {
                 HStack(spacing: Spacing.xs) {
                     Text("Rename")
                     Keycap("N")
@@ -31,7 +32,7 @@ struct SpeakerChips: View {
     private func chip(_ share: SpeakerShare, number: Int, palette: Palette) -> some View {
         let isOn = store.speakerFilter == share.speaker.name
         let shape = Capsule(style: .continuous)
-        return Button { store.toggleSpeaker(share.speaker.name) } label: {
+        return Button { click("panel.speaker") { store.toggleSpeaker(share.speaker.name) } } label: {
             HStack(spacing: Spacing.s) {
                 Circle().fill(tint.color(for: share.speaker)).frame(width: Metrics.speakerDot, height: Metrics.speakerDot)
                 Text(share.speaker.name).foregroundStyle(isOn ? palette.selectionText : palette.text)

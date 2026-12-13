@@ -23,7 +23,7 @@ extension AppDelegate {
 
     static func reloadTodayIfUnavailable(_ board: Board) {
         if case .unavailable = board.today.state {
-            board.today.reload()
+            board.today.reload(.open)
         }
     }
 }

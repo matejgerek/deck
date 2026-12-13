@@ -12,6 +12,7 @@ public struct Command: Identifiable {
     public var hintTitle: String?
     public var liveHintKey: (@MainActor () -> String)?
     public var liveHintTitle: (@MainActor () -> String)?
+    public var logsRun: Bool
     public var isAvailable: @MainActor () -> Bool
     public var perform: @MainActor () -> Void
 
@@ -26,6 +27,7 @@ public struct Command: Identifiable {
         hintTitle: String? = nil,
         liveHintKey: (@MainActor () -> String)? = nil,
         liveHintTitle: (@MainActor () -> String)? = nil,
+        logsRun: Bool = false,
         isAvailable: @escaping @MainActor () -> Bool = { true },
         perform: @escaping @MainActor () -> Void
     ) {
@@ -39,6 +41,7 @@ public struct Command: Identifiable {
         self.hintTitle = hintTitle
         self.liveHintKey = liveHintKey
         self.liveHintTitle = liveHintTitle
+        self.logsRun = logsRun
         self.isAvailable = isAvailable
         self.perform = perform
     }

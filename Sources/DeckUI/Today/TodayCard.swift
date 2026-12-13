@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 public struct TodayCard: View {
+    @Environment(\.click) private var click
     private let store: TodayStore
     private let blockStarts: () -> [String: Date]
     private let linkedTitle: () -> String?
@@ -35,7 +36,7 @@ public struct TodayCard: View {
                 }
                 CardMessage(text: reason)
             case let .unavailable(reason, fix):
-                CardMessage(text: reason, fix: fix) { store.reload() }
+                CardMessage(text: reason, fix: fix) { click("board.refresh") { store.reload() } }
             }
         }
     }}

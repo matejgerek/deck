@@ -13,7 +13,7 @@ extension ScheduleStore {
             command("schedule.join", "Join", .character("o"), hints: true, when: hasSelection) { [weak self] in self?.joinSelected() },
             dayCommand(id: "schedule.day", area: .schedule),
             dayCommand(id: "board.day", area: nil),
-            command("schedule.earlier", "Show or hide earlier events", nil) { [weak self] in
+            command("schedule.earlier", "Show or hide earlier events", nil, logsRun: true) { [weak self] in
                 self?.toggleEarlier()
             },
         ])
@@ -27,6 +27,7 @@ extension ScheduleStore {
             area: area,
             showsInHints: area != nil,
             liveHintTitle: { [weak self] in self?.showsTomorrow == true ? "Today" : "Tomorrow" },
+            logsRun: true,
             perform: { [weak self] in self?.toggleDay() }
         )
     }
@@ -74,6 +75,7 @@ extension ScheduleStore {
         _ key: Key?,
         modifiers: KeyModifiers = [],
         hints: Bool = false,
+        logsRun: Bool = false,
         when available: @escaping @MainActor () -> Bool = { true },
         _ perform: @escaping @MainActor () -> Void
     ) -> Command {
@@ -83,6 +85,7 @@ extension ScheduleStore {
             shortcut: key.map { KeyShortcut($0, modifiers: modifiers) },
             area: .schedule,
             showsInHints: hints,
+            logsRun: logsRun,
             isAvailable: available,
             perform: perform
         )

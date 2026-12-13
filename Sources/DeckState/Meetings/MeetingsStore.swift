@@ -18,14 +18,19 @@ public final class MeetingsStore {
     let timeout: Duration
     let writeTimeout: Duration
     let linger: Duration
+    let actions: ActionCenter?
+    let removeTodo: (@Sendable (TodoID) async throws -> Void)?
+    let activity: ActivityTracker
     private let focus: FocusModel
-    private let now: @Sendable () -> Date
+    let now: @Sendable () -> Date
     private var expandedChoice: MeetingID?
     private var hasChosenExpansion = false
-    var activity: [SuggestionID: SuggestionActivity] = [:]
+    var inFlight: [SuggestionID: SuggestionActivity] = [:]
     var resolved: [SuggestionID: SuggestionDisplay] = [:]
     var lingering: Set<SuggestionID> = []
     @ObservationIgnored var created: [SuggestionID: TodoID] = [:]
+    @ObservationIgnored var addedTodos: [SuggestionID: TodoID] = [:]
+    @ObservationIgnored var undoRequested: Set<SuggestionID> = []
     @ObservationIgnored var retryAction: (@MainActor () -> Void)?
     @ObservationIgnored private var watch: Task<Void, Never>?
 
@@ -36,7 +41,10 @@ public final class MeetingsStore {
         timeout: Duration = .seconds(5),
         writeTimeout: Duration = .seconds(30),
         linger: Duration = .milliseconds(1400),
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        actions: ActionCenter? = nil,
+        removeTodo: (@Sendable (TodoID) async throws -> Void)? = nil,
+        activity: ActivityTracker = ActivityTracker()
     ) {
         self.pipeline = pipeline
         self.focus = focus
@@ -45,25 +53,30 @@ public final class MeetingsStore {
         self.writeTimeout = writeTimeout
         self.linger = linger
         self.now = now
+        self.actions = actions
+        self.removeTodo = removeTodo
+        self.activity = activity
+        activity.watchSelection(in: .meetings) { [weak self] in self?.focusedItem }
     }
 
     public func start() {
         guard watch == nil else { return }
         let changes = pipeline.changes
         watch = Task { [weak self] in
-            await self?.refresh()
+            await self?.refresh(.open)
             for await _ in changes {
-                await self?.refresh()
+                await self?.refresh(.change)
             }
         }
     }
 
-    public func reload() {
-        Task { [weak self] in await self?.refresh() }
+    public func reload(_ trigger: RefreshTrigger = .manual) {
+        Task { [weak self] in await self?.refresh(trigger) }
     }
 
-    public func refresh() async {
+    public func refresh(_ trigger: RefreshTrigger = .change) async {
         let pipeline = pipeline
+        let started = activity.now()
         let moment = now()
         let sticky = Set(groups.map(\.id))
         let health = await pipeline.health
@@ -95,6 +108,8 @@ public final class MeetingsStore {
             isEmpty: { $0.meetings.isEmpty },
             emptyReason: Self.noRecordings
         )
+        activity.noteRefresh("meetings", trigger: trigger, started: started, result: result)
+        activity.noteCard("meetings", provider: "meetings", health: health, state: state, result: result)
         clampSelection()
     }
 
@@ -175,7 +190,7 @@ public final class MeetingsStore {
     }
 
     public func display(_ suggestion: SuggestedTodo) -> SuggestionDisplay {
-        switch activity[suggestion.id] {
+        switch inFlight[suggestion.id] {
         case .adding: return .added
         case .skipping: return .skipped
         case nil: break
@@ -219,7 +234,7 @@ public final class MeetingsStore {
     }
 
     func isVisible(_ suggestion: SuggestedTodo) -> Bool {
-        display(suggestion) == .pending || lingering.contains(suggestion.id) || activity[suggestion.id] != nil
+        display(suggestion) == .pending || lingering.contains(suggestion.id) || inFlight[suggestion.id] != nil
     }
 
     func clampSelection() {

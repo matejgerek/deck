@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 struct TranscriptList: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     var transcript: Transcript
     var store: MeetingPanelStore
@@ -33,7 +34,7 @@ struct TranscriptList: View {
                         .frame(width: Metrics.timeColumn, alignment: .leading)
                         .padding(.top, Spacing.xxs)
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Button { store.startRename(line.speaker.name) } label: {
+                        Button { click("panel.renameSpeaker") { store.startRename(line.speaker.name) } } label: {
                             Text(line.speaker.name)
                                 .font(TypeScale.speaker)
                                 .foregroundStyle(tint.color(for: line.speaker))

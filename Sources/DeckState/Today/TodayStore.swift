@@ -36,6 +36,10 @@ public final class TodayStore {
         didSet { rebuildList() }
     }
     @ObservationIgnored var graceTasks: [TodoID: Task<Void, Never>] = [:]
+    @ObservationIgnored var graceIntents: [TodoID: TodoGraceIntent] = [:]
+    @ObservationIgnored var confirmations: [TodoID: [CheckedContinuation<TodoID?, Never>]] = [:]
+    @ObservationIgnored var detailOpened: Date?
+    @ObservationIgnored var fieldsActivated = 0
     @ObservationIgnored private var watch: Task<Void, Never>?
 
     let provider: any TodoProvider
@@ -46,6 +50,7 @@ public final class TodayStore {
     let timeout: Duration
     let writeTimeout: Duration
     let now: @Sendable () -> Date
+    let activity: ActivityTracker
 
     public init(
         provider: any TodoProvider,
@@ -55,7 +60,8 @@ public final class TodayStore {
         timing: ActionTiming = ActionTiming(),
         timeout: Duration = .seconds(5),
         writeTimeout: Duration = .seconds(30),
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        activity: ActivityTracker = ActivityTracker()
     ) {
         self.provider = provider
         self.actions = actions
@@ -65,7 +71,9 @@ public final class TodayStore {
         self.timeout = timeout
         self.writeTimeout = writeTimeout
         self.now = now
+        self.activity = activity
         focus.onDismiss { [weak self] in self?.windDown() }
+        activity.watchSelection(in: .today) { [weak self] in self?.focusedItem }
     }
 
     private func rebuildList() {
@@ -73,7 +81,7 @@ public final class TodayStore {
         case let .content(snapshot): .content(build(snapshot))
         case let .degraded(snapshot, reason): .degraded(build(snapshot), reason: reason)
         case let .empty(reason):
-            if created.contains(where: { !$0.isUndone }) {
+            if created.contains(where: { !$0.isUndone && $0.showsInToday }) {
                 .content(build(TodaySnapshot(day: Day(now()), todos: [])))
             } else {
                 .empty(reason: reason)
@@ -88,19 +96,20 @@ public final class TodayStore {
         guard watch == nil else { return }
         let changes = provider.changes
         watch = Task { [weak self] in
-            await self?.refresh()
+            await self?.refresh(.open)
             for await _ in changes {
-                await self?.refresh()
+                await self?.refresh(.change)
             }
         }
     }
 
-    public func reload() {
-        Task { [weak self] in await self?.refresh() }
+    public func reload(_ trigger: RefreshTrigger = .manual) {
+        Task { [weak self] in await self?.refresh(trigger) }
     }
 
-    public func refresh() async {
+    public func refresh(_ trigger: RefreshTrigger = .change) async {
         let provider = provider
+        let started = activity.now()
         let health = await provider.health
         let result: Result<TodaySnapshot, any Error>
         do {
@@ -108,6 +117,7 @@ public final class TodayStore {
         } catch {
             result = .failure(error)
         }
+        activity.noteRefresh("things", trigger: trigger, started: started, result: result)
         state = CardResolver.resolve(
             health: health,
             result: result,
@@ -115,6 +125,7 @@ public final class TodayStore {
             isEmpty: { $0.todos.isEmpty },
             emptyReason: "Nothing in Today"
         )
+        activity.noteCard("today", provider: "things", health: health, state: state, result: result)
         if case let .success(snapshot) = result {
             reconcile(with: snapshot)
             closeDetailIfGone()

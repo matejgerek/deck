@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 public struct MeetingPanel: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     private let store: MeetingPanelStore
     private let now: () -> Date
@@ -38,15 +39,15 @@ public struct MeetingPanel: View {
                 HStack(spacing: Spacing.m) {
                     if store.hasSummary {
                         MeetingButton(title: store.justCopiedSummary ? "Copied" : "Copy summary", key: "⌥⌘C") {
-                            store.copySummary()
+                            click("panel.copySummary") { store.copySummary() }
                         }
                     }
                     if store.hasTranscript {
                         MeetingButton(title: store.justCopied ? "Copied" : "Copy transcript", key: "⌘⇧C") {
-                            store.copyTranscript()
+                            click("panel.copyTranscript") { store.copyTranscript() }
                         }
                     }
-                    MeetingButton(title: "Close", key: "esc") { store.close() }
+                    MeetingButton(title: "Close", key: "esc") { click("panel.close") { store.close() } }
                 }
             }
             .padding(.top, Spacing.panelTop)
@@ -90,11 +91,11 @@ public struct MeetingPanel: View {
                 if detail.meeting.state == .ready {
                     HStack(spacing: Spacing.tabGap) {
                         PanelTabButton(title: "Summary", isOn: store.tab == .summary, showsKey: store.tab == .transcript) {
-                            store.show(.summary)
+                            click("panel.tab") { store.show(.summary) }
                         }
                         if store.hasTranscript {
                             PanelTabButton(title: "Transcript", isOn: store.tab == .transcript, showsKey: store.tab == .summary) {
-                                store.show(.transcript)
+                                click("panel.tab") { store.show(.transcript) }
                             }
                         }
                     }
@@ -112,7 +113,7 @@ public struct MeetingPanel: View {
                         }
                     }
                 } else {
-                    PipelineProgress(state: detail.meeting.state) { store.retry() }
+                    PipelineProgress(state: detail.meeting.state) { click("panel.retry") { store.retry() } }
                         .padding(.top, Spacing.l)
                 }
             }
@@ -133,7 +134,7 @@ public struct MeetingPanel: View {
                         .font(TypeScale.asideTitle)
                     Spacer(minLength: .zero)
                     if store.pendingCount > 0 {
-                        MeetingButton(title: "Add all", key: "⇧A", height: Metrics.panelButton) { store.addAll() }
+                        MeetingButton(title: "Add all", key: "⇧A", height: Metrics.panelButton) { click("panel.addAll") { store.addAll() } }
                     }
                 }
                 .padding(.horizontal, Spacing.xxs)
@@ -153,8 +154,8 @@ public struct MeetingPanel: View {
                         display: store.meetings.display(suggestion),
                         now: now,
                         isSelected: suggestion.id == selected,
-                        onAdd: { store.add(suggestion) },
-                        onSkip: { store.skip(suggestion) }
+                        onAdd: { click("panel.add") { store.add(suggestion) } },
+                        onSkip: { click("panel.skip") { store.skip(suggestion) } }
                     )
                 }
             }

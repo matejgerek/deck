@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 struct TodayListView: View {
+    @Environment(\.click) private var click
     let store: TodayStore
     let list: TodayList
     let blockStarts: [String: Date]
@@ -35,8 +36,10 @@ struct TodayListView: View {
                             isSelected: isDoneRowSelected,
                             showsAction: store.isFocused && isDoneRowSelected
                         ) {
-                            store.selectDoneRow()
-                            store.toggleDone()
+                            click("today.done.toggle") {
+                                store.selectDoneRow()
+                                store.toggleDone()
+                            }
                         }
                         .id(TodayListView.doneRowID)
                         if store.showsDone {

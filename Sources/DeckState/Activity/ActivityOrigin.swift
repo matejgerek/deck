@@ -1,0 +1,28 @@
+import DeckCore
+import Foundation
+
+public struct ActivityOrigin: Hashable, Sendable {
+    @TaskLocal public static var current: ActivityOrigin?
+
+    public var actor: ActivityActor
+    public var source: ActivitySource
+    public var command: CommandID?
+    public var run: AgentRunID?
+
+    public init(actor: ActivityActor, source: ActivitySource, command: CommandID? = nil, run: AgentRunID? = nil) {
+        self.actor = actor
+        self.source = source
+        self.command = command
+        self.run = run
+    }
+
+    public static let system = ActivityOrigin(actor: .system, source: .auto)
+
+    public static func user(_ source: ActivitySource, command: CommandID? = nil) -> ActivityOrigin {
+        ActivityOrigin(actor: .user, source: source, command: command)
+    }
+
+    public static func agent(run: AgentRunID, source: ActivitySource = .mcp) -> ActivityOrigin {
+        ActivityOrigin(actor: .agent, source: source, run: run)
+    }
+}

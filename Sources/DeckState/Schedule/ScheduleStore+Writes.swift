@@ -2,24 +2,32 @@ import DeckCore
 import Foundation
 
 extension ScheduleStore {
-    func create(_ draft: EventDraft, doneText: String, failureText: String) {
+    func create(
+        _ draft: EventDraft,
+        doneText: String,
+        failureText: String,
+        event: String? = nil,
+        settled: (@MainActor (Result<EventID, any Error>) -> Void)? = nil
+    ) {
         let local = CalendarEvent(
             id: EventID("local-\(UUID().uuidString)"), title: draft.title, start: draft.start, end: draft.end, calendar: draft.calendar
         )
         localEvents.append(LocalEvent(event: local))
-        actions.done(doneText) { [weak self] in self?.undoCreate(local.id) }
+        actions.done(doneText, event: event) { [weak self] in self?.undoCreate(local.id) }
         let provider = provider
         Task { [weak self] in
             guard let self else { return }
             do {
                 let realID = try await Deadline.run(within: self.timeout) { try await provider.create(draft) }
+                settled?(.success(realID))
                 self.confirmCreate(local.id, as: realID)
                 await self.refresh()
             } catch {
                 StateLog.state.error("Adding an event failed: \(String(describing: error), privacy: .public)")
+                settled?(.failure(error))
                 self.localEvents.removeAll { $0.event.id == local.id }
-                self.actions.failed(failureText) { [weak self] in
-                    self?.create(draft, doneText: doneText, failureText: failureText)
+                self.actions.failed(failureText, event: event) { [weak self] in
+                    self?.create(draft, doneText: doneText, failureText: failureText, event: event, settled: settled)
                 }
             }
         }
@@ -30,8 +38,11 @@ extension ScheduleStore {
         if isUndo {
             actions.say("Undone · synced back to your calendar")
         } else {
-            actions.done(doneText) { [weak self] in self?.update(edited, to: original, doneText: doneText, isUndo: true) }
+            actions.done(doneText, event: "event.edited") { [weak self] in
+                self?.update(edited, to: original, doneText: doneText, isUndo: true)
+            }
         }
+        let started = activity.now()
         let edit = EventEdit(
             event: original.id,
             title: edited.title == original.title ? nil : edited.title,
@@ -43,12 +54,14 @@ extension ScheduleStore {
             guard let self else { return }
             do {
                 try await Deadline.run(within: self.timeout) { try await provider.update(edit, span: .thisEvent) }
+                if !isUndo { self.logEdit(original, to: edited, started: started, error: nil) }
                 self.eventOverrides[original.id]?.sentAt = self.clock()
                 await self.refresh()
             } catch {
                 StateLog.state.error("Saving an event failed: \(String(describing: error), privacy: .public)")
+                if !isUndo { self.logEdit(original, to: edited, started: started, error: error) }
                 self.eventOverrides[original.id] = nil
-                self.actions.failed("Couldn't save it to your calendar") { [weak self] in
+                self.actions.failed("Couldn't save it to your calendar", event: "event.edited") { [weak self] in
                     self?.update(original, to: edited, doneText: doneText, isUndo: isUndo)
                 }
             }

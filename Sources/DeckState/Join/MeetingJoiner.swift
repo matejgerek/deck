@@ -21,21 +21,34 @@ public final class MeetingJoiner {
 
     public func join() {
         guard let target else {
-            actions.say("Nothing left to join today")
+            refuse(withRecord: false)
             return
         }
-        schedule.join(target.event)
+        schedule.join(target.event, via: via)
     }
 
     public func joinAndRecord() {
         guard let target else {
-            actions.say("Nothing left to join today")
+            refuse(withRecord: true)
             return
         }
-        schedule.join(target.event)
+        schedule.join(target.event, via: via, withRecord: true)
         if !recording.isRecording {
             recording.record(target.event)
         }
+    }
+
+    private var via: String {
+        ActivityOrigin.current?.source == .click ? "now_button" : "key_j"
+    }
+
+    private func refuse(withRecord: Bool) {
+        schedule.activity.log(
+            "event.joined",
+            outcome: .failed,
+            p: ["via": .string(via), "with_record": .bool(withRecord), "reason": "nothing_left"]
+        )
+        actions.say("Nothing left to join today")
     }
 
     public func stopRecording() {

@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 public struct MeetingsColumn: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     private let store: MeetingsStore
     private let panel: MeetingPanelStore
@@ -30,7 +31,7 @@ public struct MeetingsColumn: View {
                 CardMessage(text: reason)
                 olderHint
             case let .unavailable(reason, fix):
-                CardMessage(text: reason, fix: fix) { store.reload() }
+                CardMessage(text: reason, fix: fix) { click("board.refresh") { store.reload() } }
             }
         }
     }
@@ -52,7 +53,7 @@ public struct MeetingsColumn: View {
         let palette = Palette.current(scheme)
         return VStack(alignment: .leading, spacing: .zero) {
             if let failure = store.failure {
-                FailureLine(text: failure) { store.retry() }
+                FailureLine(text: failure) { click("meetings.retry") { store.retry() } }
             }
             if groups.isEmpty {
                 Text(store.emptyText)
@@ -81,8 +82,10 @@ public struct MeetingsColumn: View {
                     .frame(height: Metrics.recentHeader)
                 ForEach(store.recent) { meeting in
                     RecentMeetingRow(meeting: meeting, now: digest.now, isSelected: selected == .recent(meeting.id)) {
-                        store.select(.recent(meeting.id))
-                        panel.open(meeting)
+                        click("panel.open") {
+                            store.select(.recent(meeting.id))
+                            panel.open(meeting, via: .column)
+                        }
                     }
                     .id(MeetingsColumnRow.recent(meeting.id))
                 }
@@ -97,8 +100,8 @@ public struct MeetingsColumn: View {
             group: group,
             now: now,
             isSelected: selected == .group(group.id),
-            onToggle: { store.toggle(group.id) },
-            onAddAll: { store.addAll(from: group.meeting, suggestions: group.suggestions) }
+            onToggle: { click("meetings.toggle") { store.toggle(group.id) } },
+            onAddAll: { click("meetings.addAll") { store.addAll(from: group.meeting, suggestions: group.suggestions) } }
         )
         .id(MeetingsColumnRow.group(group.id))
         if group.isExpanded {
@@ -108,8 +111,8 @@ public struct MeetingsColumn: View {
                     display: store.display(suggestion),
                     now: now,
                     isSelected: selected == .suggestion(group.id, suggestion.id),
-                    onAdd: { store.add(suggestion, from: group.meeting) },
-                    onSkip: { store.skip(suggestion, from: group.meeting) }
+                    onAdd: { click("meetings.add") { store.add(suggestion, from: group.meeting) } },
+                    onSkip: { click("meetings.skip") { store.skip(suggestion, from: group.meeting) } }
                 )
                 .id(MeetingsColumnRow.suggestion(group.id, suggestion.id))
                 .transition(.opacity)

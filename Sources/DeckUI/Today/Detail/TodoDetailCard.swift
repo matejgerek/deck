@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 struct TodoDetailCard: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     let store: TodayStore
     let item: TodayItem
@@ -46,7 +47,7 @@ struct TodoDetailCard: View {
     private func header(_ palette: Palette) -> some View {
         box(.title) {
             HStack(alignment: .top, spacing: Spacing.xl) {
-                CheckBox(isOn: item.isDone) { store.completeFromDetail() }
+                CheckBox(isOn: item.isDone) { click("today.detail.complete") { store.completeFromDetail() } }
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     if editing == .title(todo.id) {
                         TodoTitleField(store: store, placeholder: "To-do title", font: TypeScale.detailTitle)
@@ -154,7 +155,11 @@ struct TodoDetailCard: View {
     }
 
     private func box(_ candidate: DetailField, @ViewBuilder content: () -> some View) -> some View {
-        DetailFieldBox(isRinged: isRinged(candidate), action: { store.focusField(candidate) }, content: content)
+        DetailFieldBox(
+            isRinged: isRinged(candidate),
+            action: { click("today.detail.focus") { store.focusField(candidate) } },
+            content: content
+        )
             .id(DetailAnchor(todo: todo.id, field: candidate))
     }
 }

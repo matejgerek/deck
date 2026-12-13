@@ -7,13 +7,14 @@ import Observation
 public final class TimeBlockStore {
     public private(set) var menu: TimeBlockMenu?
 
-    private let today: TodayStore
-    private let schedule: ScheduleStore
-    private let actions: ActionCenter
+    let today: TodayStore
+    let schedule: ScheduleStore
+    let actions: ActionCenter
+    let activity: ActivityTracker
     private let focus: FocusModel
-    private let preferredCalendar: @MainActor () -> CalendarID?
+    let preferredCalendar: @MainActor () -> CalendarID?
     private let dayEnd: TimeOfDay
-    private let defaultMinutes: Int
+    let defaultMinutes: Int
 
     public init(
         today: TodayStore,
@@ -22,7 +23,8 @@ public final class TimeBlockStore {
         focus: FocusModel,
         preferredCalendar: @escaping @MainActor () -> CalendarID? = { nil },
         dayEnd: TimeOfDay = TimeOfDay(hour: 18, minute: 30),
-        defaultMinutes: Int = 30
+        defaultMinutes: Int = 30,
+        activity: ActivityTracker = ActivityTracker()
     ) {
         self.today = today
         self.schedule = schedule
@@ -31,16 +33,22 @@ public final class TimeBlockStore {
         self.preferredCalendar = preferredCalendar
         self.dayEnd = dayEnd
         self.defaultMinutes = defaultMinutes
+        self.activity = activity
         focus.onDismiss { [weak self] in self?.cancel() }
     }
 
     public func begin() {
-        guard menu == nil, let item = today.selectedItem else { return }
+        guard menu == nil, let item = today.selectedItem else {
+            if menu == nil { refuse("no_selection") }
+            return
+        }
         guard !item.isDone else {
+            refuse("done")
             actions.say("That to-do is already done")
             return
         }
         guard let target = target(among: schedule.knownCalendars) else {
+            refuse("no_calendar")
             actions.say("No calendar Deck can add events to")
             return
         }
@@ -48,6 +56,7 @@ public final class TimeBlockStore {
         let end = dayEnd.on(Day(now, calendar: schedule.calendar), calendar: schedule.calendar) ?? now
         let slots = FreeSlots.find(in: schedule.shownDay?.events ?? [], from: now, until: end, calendar: schedule.calendar)
         guard !slots.isEmpty else {
+            refuse("no_free_time")
             actions.say("No free time left today")
             return
         }
@@ -59,28 +68,32 @@ public final class TimeBlockStore {
             slots: slots,
             selected: 0
         )
+        var properties: [String: ActivityValue] = [
+            "from": today.detail == nil ? "today" : "detail", "slot_count": .int(slots.count),
+        ]
+        if let estimate = item.estimateMinutes { properties["estimate_min"] = .int(estimate) }
+        activity.log("timeblock.opened", .attention, target: .todo(item.id), label: item.todo.title, p: properties)
         focus.area = .today
         focus.push(.timeBlockMenu)
     }
 
     public func block(into gap: FreeGap) {
         guard let item = today.selectedItem, !item.isDone else {
+            refuse("no_selection")
             actions.say("Select an open to-do in Today first")
             return
         }
         guard let target = target(among: schedule.knownCalendars) else {
+            refuse("no_calendar")
             actions.say("No calendar Deck can add events to")
             return
         }
         let start = FreeSlots.roundUp(gap.start, to: Self.gapStep, calendar: schedule.calendar)
         let minutes = min(item.estimateMinutes ?? defaultMinutes, Int(gap.end.timeIntervalSince(start) / 60))
         guard minutes > 0 else { return }
-        let end = start.addingTimeInterval(TimeInterval(minutes * 60))
-        schedule.create(
-            EventDraft(title: item.todo.title, start: start, end: end, calendar: target.id),
-            doneText: "Blocked \(ClockText.range(from: start, to: end)) on your \(target.title) calendar",
-            failureText: "Couldn't block it on your calendar"
-        )
+        place(item.id, title: item.todo.title, at: start, minutes: minutes, on: target, properties: [
+            "via": "gap", "fits_estimate": .bool(minutes >= (item.estimateMinutes ?? defaultMinutes)),
+        ])
     }
 
     public func move(by offset: Int) {
@@ -89,68 +102,19 @@ public final class TimeBlockStore {
 
     public func pick(at index: Int) {
         guard let menu, menu.slots.indices.contains(index) else { return }
-        close()
+        close(cancelled: false)
         let slot = menu.slots[index]
-        let end = slot.start.addingTimeInterval(TimeInterval(min(menu.minutes, slot.minutes) * 60))
-        schedule.create(
-            EventDraft(title: menu.title, start: slot.start, end: end, calendar: menu.calendar.id),
-            doneText: "Blocked \(ClockText.range(from: slot.start, to: end)) on your \(menu.calendar.title) calendar",
-            failureText: "Couldn't block it on your calendar"
-        )
+        place(menu.todo, title: menu.title, at: slot.start, minutes: min(menu.minutes, slot.minutes), on: menu.calendar, properties: [
+            "via": "menu", "slot_index": .int(index + 1), "fits_estimate": .bool(menu.fits(slot)),
+        ])
     }
 
     public func cancel() {
         guard menu != nil else { return }
-        close()
+        close(cancelled: true)
     }
 
-    public func register(in registry: CommandRegistry) {
-        let block = Command(
-            id: CommandID("today.block"),
-            title: "Time-block",
-            shortcut: KeyShortcut(.character("b")),
-            area: .today,
-            showsInHints: true,
-            hintTitle: "Block",
-            isAvailable: { [weak self] in self?.today.selection != nil },
-            perform: { [weak self] in self?.begin() }
-        )
-        let menuCommands = MenuCommands(
-            prefix: "today.block.menu",
-            layer: .timeBlockMenu,
-            menu: { [weak self] in self?.menu },
-            move: { [weak self] in self?.move(by: $0) },
-            pick: { [weak self] in self?.pick(at: $0) },
-            cancel: { [weak self] in self?.cancel() }
-        ).commands
-        let detailBlock = Command(
-            id: CommandID("today.detail.block"),
-            title: "Time-block",
-            shortcut: KeyShortcut(.character("b")),
-            layer: .todoDetail,
-            isAvailable: { [weak self] in self?.today.detail != nil },
-            perform: { [weak self] in self?.begin() }
-        )
-        let gapBlock = Command(
-            id: CommandID("schedule.gap.block"),
-            title: "Block the selected to-do in this free time",
-            shortcut: KeyShortcut(.character("b")),
-            area: .schedule,
-            showsInHints: true,
-            hintTitle: "Block a to-do",
-            isAvailable: { [weak self] in self?.schedule.selectedGap != nil },
-            perform: { [weak self] in
-                guard let self, let gap = self.schedule.selectedGap else { return }
-                self.block(into: gap)
-            }
-        )
-        registry.register([block], after: TodayStore.deferCommand)
-        registry.register([gapBlock])
-        registry.register([detailBlock])
-        registry.register(menuCommands)
-    }
-
-    private func target(among calendars: [CalendarInfo]) -> CalendarInfo? {
+    func target(among calendars: [CalendarInfo]) -> CalendarInfo? {
         let writable = calendars.filter(\.isWritable)
         let preferred = preferredCalendar()
         return writable.first { $0.id == preferred } ?? writable.first
@@ -158,8 +122,8 @@ public final class TimeBlockStore {
 
     private static let gapStep = 5
 
-    private func close() {
+    private func close(cancelled: Bool) {
         menu = nil
-        focus.remove(.timeBlockMenu)
+        focus.remove(.timeBlockMenu, cancelled: cancelled)
     }
 }

@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 public struct TimeBlockMenuView: View {
+    @Environment(\.click) private var click
     private let store: TimeBlockStore
 
     public init(store: TimeBlockStore) {
@@ -18,7 +19,7 @@ public struct TimeBlockMenuView: View {
                 titleFont: TypeScale.menuSlot,
                 title: { "\(DeckFormat.time($0.start)) – \(DeckFormat.time($0.end))" },
                 hint: { hint($0, in: menu) },
-                pick: { store.pick(at: $0) }
+                pick: { index in click("today.block.menu.pick\(index + 1)") { store.pick(at: index) } }
             )
         }
     }

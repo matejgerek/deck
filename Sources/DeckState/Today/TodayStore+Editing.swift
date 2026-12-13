@@ -33,7 +33,7 @@ extension TodayStore {
                 return
             }
             editText = ""
-            perform(.appendChecklist([text]), on: id)
+            edit(id, TodoEdit(appendChecklist: [text]), properties: [:])
         default:
             finishEdit()
         }
@@ -47,20 +47,20 @@ extension TodayStore {
             saveNotes(raw, of: id)
             return
         }
-        endEditing()
+        endEditing(cancelled: editing == .newTodo && text.isEmpty)
         switch editing {
         case let .title(id):
             guard !text.isEmpty, currentList?.item(id)?.todo.title != text else { return }
-            perform(.rename(text), on: id)
+            edit(id, TodoEdit(title: text), properties: [:])
         case .newTodo:
             capture(text)
         case let .tags(id):
             let tags = TodayStore.tags(from: text)
             guard let current = currentList?.item(id)?.todo.tags, current != tags else { return }
-            perform(.tags(tags), on: id)
+            edit(id, TodoEdit(tags: tags), properties: [:])
         case let .checklistItem(id):
             guard !text.isEmpty else { return }
-            perform(.appendChecklist([text]), on: id)
+            edit(id, TodoEdit(appendChecklist: [text]), properties: [:])
         case .notes:
             break
         }
@@ -69,7 +69,7 @@ extension TodayStore {
     public func cancelEdit() {
         guard let editing else { return }
         if editing == .newTodo {
-            endEditing()
+            endEditing(cancelled: true)
         } else {
             finishEdit()
         }
@@ -87,9 +87,10 @@ extension TodayStore {
             actions.say("Notes can be up to 10,000 characters")
             return
         }
+        let conflict = notesChangedElsewhere
         endEditing()
         guard notes != todo.notes.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
-        perform(.notes(notes), on: id)
+        edit(id, TodoEdit(notes: notes), properties: ["notes_conflict": .bool(conflict)])
     }
 
     public func useTheirNotes() {
@@ -103,79 +104,21 @@ extension TodayStore {
         return todo.notes != base
     }
 
-    func endEditing() {
+    func endEditing(cancelled: Bool = false) {
         editing = nil
         editText = ""
         notesBase = nil
-        focus.remove(.todoEditor)
+        focus.remove(.todoEditor, cancelled: cancelled)
     }
 
     public func capture(_ text: String) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         focus.area = .today
-        create(TodayStore.draft(from: text))
+        create(TodayStore.draft(from: text), selecting: true)
     }
 
-    func create(_ draft: TodoDraft) {
-        let local = Todo(id: TodoID("local-\(UUID().uuidString)"), title: draft.title, tags: draft.tags)
-        created.append(LocalTodo(todo: local, draft: draft))
-        selectedID = local.id
-        picksDoneRow = false
-        markFresh(local.id)
-        actions.done("Added to Today") { [weak self] in self?.undoCreate(local.id) }
-        let provider = provider
-        Task { [weak self] in
-            guard let self else { return }
-            do {
-                let realID = try await Deadline.run(within: self.writeTimeout) { try await provider.create(draft) }
-                self.confirmCreate(local.id, as: realID)
-                await self.refresh()
-            } catch {
-                StateLog.state.error("Adding a to-do failed: \(String(describing: error), privacy: .public)")
-                self.keepPosition(of: local.id) { self.created.removeAll { $0.todo.id == local.id } }
-                self.actions.failed("Couldn't add it") { [weak self] in self?.create(draft) }
-            }
-        }
-    }
-
-    private func confirmCreate(_ localID: TodoID, as realID: TodoID) {
-        guard let index = created.firstIndex(where: { $0.todo.id == localID }) else { return }
-        created[index].realID = realID
-        created[index].createdAt = now()
-        if created[index].isUndone {
-            trash(realID)
-            return
-        }
-        if selectedID == localID { selectedID = realID }
-        if fresh.remove(localID) != nil { fresh.insert(realID) }
-    }
-
-    private func undoCreate(_ localID: TodoID) {
-        guard let index = created.firstIndex(where: { $0.todo.id == localID }) else { return }
-        created[index].isUndone = true
-        actions.say("Undone · removed")
-        if let realID = created[index].realID {
-            trash(realID)
-        }
-    }
-
-    private func trash(_ id: TodoID) {
-        hidden.insert(id)
-        let provider = provider
-        Task { [weak self] in
-            guard let self else { return }
-            do {
-                _ = try await Deadline.run(within: self.writeTimeout) { try await provider.apply(.trash, to: id) }
-            } catch {
-                StateLog.state.error("Removing a to-do failed: \(String(describing: error), privacy: .public)")
-                self.hidden.remove(id)
-                self.actions.failed("Couldn't remove it") { [weak self] in self?.trash(id) }
-            }
-        }
-    }
-
-    private func markFresh(_ id: TodoID) {
+    func markFresh(_ id: TodoID) {
         fresh.insert(id)
         let span = timing.fresh
         Task { [weak self] in

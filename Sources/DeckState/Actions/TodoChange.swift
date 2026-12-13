@@ -4,25 +4,21 @@ import Foundation
 public enum TodoChange: Hashable, Sendable {
     case complete
     case reopen
+    case cancel
     case evening
     case today
-    case rename(String)
-    case notes(String)
-    case tags([String])
-    case deadline(Day?)
-    case appendChecklist([String])
+    case edit(TodoEdit)
+    case move(TodoPlace, title: String?)
 
     var mutation: TodoMutation {
         switch self {
         case .complete: .complete
         case .reopen: .reopen
+        case .cancel: .cancel
         case .evening: .schedule(.evening)
         case .today: .schedule(.today)
-        case let .rename(title): .edit(TodoEdit(title: title))
-        case let .notes(notes): .edit(TodoEdit(notes: notes))
-        case let .tags(tags): .edit(TodoEdit(tags: tags))
-        case let .deadline(day): .edit(TodoEdit(deadline: day.map(DeadlineChange.set) ?? .clear))
-        case let .appendChecklist(items): .edit(TodoEdit(appendChecklist: items))
+        case let .edit(edit): .edit(edit)
+        case let .move(place, _): .move(place)
         }
     }
 
@@ -31,36 +27,50 @@ public enum TodoChange: Hashable, Sendable {
         switch self {
         case .complete: changed.status = .completed
         case .reopen: changed.status = .open
+        case .cancel: changed.status = .canceled
         case .evening: changed.isEvening = true
         case .today: changed.isEvening = false
-        case let .rename(title): changed.title = title
-        case let .notes(notes): changed.notes = notes
-        case let .tags(tags): changed.tags = tags
-        case let .deadline(day): changed.deadline = day
-        case let .appendChecklist(items):
-            changed.checklistItems += items.map { ChecklistItem(title: $0) }
-            let progress = changed.checklist ?? ChecklistProgress(done: 0, total: 0)
-            changed.checklist = ChecklistProgress(done: progress.done, total: progress.total + items.count)
+        case let .edit(edit): changed = edit.applied(to: todo)
+        case let .move(place, title):
+            changed.headingID = nil
+            changed.heading = nil
+            switch place {
+            case .noProjectOrArea:
+                (changed.projectID, changed.project, changed.areaID, changed.area) = (nil, nil, nil, nil)
+            case let .area(id):
+                (changed.projectID, changed.project, changed.areaID, changed.area) = (nil, nil, id, title)
+            case let .project(id, heading):
+                (changed.projectID, changed.project, changed.areaID, changed.area) = (id, title, nil, nil)
+                changed.headingID = heading
+            }
         }
         return changed
     }
 
     var isUndoable: Bool {
-        if case .appendChecklist = self { return false }
-        return true
+        guard case let .edit(edit) = self else { return true }
+        return edit.title != nil || edit.notes != nil || edit.appendNotes != nil || edit.tags != nil || edit.deadline != nil
     }
 
     func inverse(of original: Todo) -> TodoChange {
         switch self {
         case .complete: .reopen
-        case .reopen: .complete
+        case .reopen: original.status == .canceled ? .cancel : .complete
+        case .cancel: .reopen
         case .evening: .today
         case .today: .evening
-        case .rename: .rename(original.title)
-        case .notes: .notes(original.notes)
-        case .tags: .tags(original.tags)
-        case .deadline: .deadline(original.deadline)
-        case .appendChecklist: self
+        case let .edit(edit): .edit(edit.inverse(of: original))
+        case .move: .move(original.place, title: original.project ?? original.area)
+        }
+    }
+
+    var event: String {
+        switch self {
+        case .complete: "todo.completed"
+        case .reopen: "todo.reopened"
+        case .cancel: "todo.canceled"
+        case .evening, .today, .move: "todo.moved"
+        case .edit: "todo.edited"
         }
     }
 
@@ -68,14 +78,11 @@ public enum TodoChange: Hashable, Sendable {
         switch self {
         case .complete: "Completed"
         case .reopen: "Reopened"
+        case .cancel: "Canceled"
         case .evening: "Moved to This Evening"
         case .today: "Moved to Today"
-        case .rename: "Renamed"
-        case .notes: "Notes saved"
-        case .tags: "Tags saved"
-        case .deadline(nil): "Deadline cleared"
-        case .deadline: "Deadline set"
-        case .appendChecklist: "Added to the checklist"
+        case let .edit(edit): edit.doneText
+        case let .move(_, title): "Moved to \(title ?? "No project or area")"
         }
     }
 
@@ -83,12 +90,9 @@ public enum TodoChange: Hashable, Sendable {
         switch self {
         case .complete: "Couldn't complete it"
         case .reopen: "Couldn't reopen it"
-        case .evening, .today: "Couldn't move it"
-        case .rename: "Couldn't rename it"
-        case .notes: "Couldn't save the notes"
-        case .tags: "Couldn't save the tags"
-        case .deadline: "Couldn't change the deadline"
-        case .appendChecklist: "Couldn't add to the checklist"
+        case .cancel: "Couldn't cancel it"
+        case .evening, .today, .move: "Couldn't move it"
+        case let .edit(edit): edit.failureText
         }
     }
 }

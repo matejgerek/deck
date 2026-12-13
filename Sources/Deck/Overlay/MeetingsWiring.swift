@@ -19,6 +19,7 @@ struct MeetingsWiring {
         board: Board,
         focus: FocusModel,
         registry: CommandRegistry,
+        activity: ActivityTracker = ActivityTracker(),
         copier: TextCopier = .none,
         leave: @escaping @MainActor () -> Void = {},
         now: @escaping @Sendable () -> Date
@@ -30,23 +31,25 @@ struct MeetingsWiring {
             recorder: recorder,
             pipeline: pipeline,
             focus: focus,
-            currentMeeting: {
-                if case let .inMeeting(entry, _, _)? = schedule.nowStatus { return entry.event }
-                return nil
-            },
-            now: now
+            currentMeeting: { Self.currentMeeting(in: schedule) },
+            now: now,
+            activity: activity
         )
-        meetings = MeetingsStore(pipeline: pipeline, focus: focus, addTodo: addTodo, now: now)
+        meetings = MeetingsStore(
+            pipeline: pipeline, focus: focus, addTodo: addTodo, now: now, actions: board.actions,
+            removeTodo: { try await todos.apply(.trash, to: $0) }, activity: activity
+        )
         panel = MeetingPanelStore(
             meetings: meetings,
             pipeline: pipeline,
             focus: focus,
             actions: board.actions,
             copier: copier,
-            leave: leave
+            leave: leave,
+            activity: activity
         )
         let panel = panel
-        today.meetingOpener = { panel.open($0) }
+        today.meetingOpener = { panel.open($0, via: .todoLink) }
         palette = PaletteStore(
             registry: registry,
             focus: focus,
@@ -60,22 +63,13 @@ struct MeetingsWiring {
             selectTodo: { id in
                 today.select(id)
                 focus.area = .today
-            }
+            },
+            activity: activity
         )
         triggers = RecordingTriggers(
-            schedule: schedule,
-            recording: recording,
-            focus: focus,
-            micActivity: recorder.micActivity,
-            now: now
+            schedule: schedule, recording: recording, focus: focus, micActivity: recorder.micActivity, now: now, activity: activity
         )
-        commands = MeetingsCommandSet(
-            registry: registry,
-            meetings: meetings,
-            panel: panel,
-            recording: recording,
-            palette: palette
-        )
+        commands = MeetingsCommandSet(registry: registry, meetings: meetings, panel: panel, recording: recording, palette: palette)
         commands.install()
         let meetings = meetings
         focus.setSelectable(.meetings) { !meetings.rows.isEmpty }
@@ -84,11 +78,17 @@ struct MeetingsWiring {
         registry.register(triggers.commands() + [Self.refreshCommand(today: today, schedule: schedule, meetings: meetings)])
     }
 
+    private static func currentMeeting(in schedule: ScheduleStore) -> CalendarEvent? {
+        if case let .inMeeting(entry, _, _)? = schedule.nowStatus { return entry.event }
+        return nil
+    }
+
     private static func refreshCommand(today: TodayStore, schedule: ScheduleStore, meetings: MeetingsStore) -> Command {
         Command(
             id: CommandID("board.refresh"),
             title: "Refresh Today, Schedule and meetings",
-            shortcut: KeyShortcut(.character("r"), modifiers: .command)
+            shortcut: KeyShortcut(.character("r"), modifiers: .command),
+            logsRun: true
         ) {
             today.reload()
             schedule.reload()
@@ -105,7 +105,7 @@ struct MeetingsWiring {
 
     func review() {
         if let id = recording.readyMeeting ?? meetings.latest?.id {
-            panel.open(id)
+            panel.open(id, via: .latest)
         }
     }
 }

@@ -16,15 +16,23 @@ struct Board {
         calendar: any CalendarProvider,
         focus: FocusModel,
         registry: CommandRegistry,
+        activity: ActivityTracker = ActivityTracker(),
         blockCalendar: @escaping @MainActor () -> CalendarID? = { nil },
         opener: LinkOpener = LinkOpener { NSWorkspace.shared.open($0) },
         now: @escaping @Sendable () -> Date
     ) {
-        let actions = ActionCenter(timing: ActionTiming(grace: Motion.completionGrace, toast: Motion.toast))
+        let actions = ActionCenter(timing: ActionTiming(grace: Motion.completionGrace, toast: Motion.toast), activity: activity)
         self.actions = actions
-        today = TodayStore(provider: todos, actions: actions, focus: focus, opener: opener, now: now)
-        schedule = ScheduleStore(provider: calendar, actions: actions, focus: focus, opener: opener, now: now)
-        blocks = TimeBlockStore(today: today, schedule: schedule, actions: actions, focus: focus, preferredCalendar: blockCalendar)
+        today = TodayStore(provider: todos, actions: actions, focus: focus, opener: opener, now: now, activity: activity)
+        schedule = ScheduleStore(provider: calendar, actions: actions, focus: focus, opener: opener, now: now, activity: activity)
+        blocks = TimeBlockStore(
+            today: today,
+            schedule: schedule,
+            actions: actions,
+            focus: focus,
+            preferredCalendar: blockCalendar,
+            activity: activity
+        )
         today.register(in: registry)
         blocks.register(in: registry)
         schedule.register(in: registry)

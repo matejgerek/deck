@@ -19,13 +19,18 @@ extension TodayStore {
 
     public func pickDeadline(at index: Int) {
         guard let menu = deadlineMenu, menu.options.indices.contains(index) else { return }
-        closeDeadlineMenu()
-        let day = menu.options[index].day(after: menu.today)
+        closeDeadlineMenu(cancelled: false)
+        let option = menu.options[index]
+        let day = option.day(after: menu.today)
         guard day != menu.current else {
             actions.say(day == nil ? "It has no deadline" : "That's already the deadline")
             return
         }
-        perform(.deadline(day), on: menu.todo)
+        edit(
+            menu.todo,
+            TodoEdit(deadline: day.map(DeadlineChange.set) ?? .clear),
+            properties: ["deadline_option": .string(option.activityOption)]
+        )
     }
 
     public func clearDeadline() {
@@ -34,12 +39,12 @@ extension TodayStore {
     }
 
     public func cancelDeadline() {
-        closeDeadlineMenu()
+        closeDeadlineMenu(cancelled: true)
     }
 
-    func closeDeadlineMenu() {
+    func closeDeadlineMenu(cancelled: Bool = true) {
         guard deadlineMenu != nil else { return }
         deadlineMenu = nil
-        focus.remove(.deadlineMenu)
+        focus.remove(.deadlineMenu, cancelled: cancelled)
     }
 }

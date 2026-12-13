@@ -2,6 +2,7 @@ import DeckState
 import SwiftUI
 
 public struct ConsoleBar: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     private let store: PaletteStore
 
@@ -12,7 +13,7 @@ public struct ConsoleBar: View {
     public var body: some View {
         let palette = Palette.current(scheme)
         Button {
-            store.open()
+            click(PaletteStore.openCommand.rawValue) { store.open() }
         } label: {
             HStack(spacing: Spacing.xl) {
                 Image(systemName: "magnifyingglass")

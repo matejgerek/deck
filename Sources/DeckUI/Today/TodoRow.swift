@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 struct TodoRow: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     @Environment(\.columnFocus) private var columnFocus
     let store: TodayStore
@@ -18,7 +19,7 @@ struct TodoRow: View {
         let palette = Palette.current(scheme)
         let style = SelectionStyle(palette: palette, focus: columnFocus)
         Row(isSelected: isSelected, isLinked: isLinked, tint: tint(palette)) {
-            CheckBox(isOn: item.isDone) { store.toggleComplete(item.id) }
+            CheckBox(isOn: item.isDone) { click("today.complete.x") { store.toggleComplete(item.id) } }
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 if isEditing {
                     TodoTitleField(store: store, placeholder: "To-do title")
@@ -34,8 +35,8 @@ struct TodoRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
-            .onTapGesture { store.select(item.id) }
-            .simultaneousGesture(TapGesture(count: 2).onEnded { store.openDetail(item.id) })
+            .onTapGesture { click("today.select") { store.select(item.id) } }
+            .simultaneousGesture(TapGesture(count: 2).onEnded { click("today.detail") { store.openDetail(item.id) } })
         }
     }
 

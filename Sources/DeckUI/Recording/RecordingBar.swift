@@ -3,6 +3,7 @@ import DeckState
 import SwiftUI
 
 public struct RecordingBar: View {
+    @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     private let store: RecordingStore
     private let triggers: RecordingTriggers
@@ -34,19 +35,19 @@ public struct RecordingBar: View {
         case let .prompt(event):
             RecordDot(color: palette.record, pulses: true)
             line(event.title, " is starting. Record mic and system audio?")
-            MeetingButton(title: "Record", key: "R", style: .record) { store.record() }
-            MeetingButton(title: "Skip", key: "esc") { store.skipPrompt() }
+            MeetingButton(title: "Record", key: "R", style: .record) { click("recording.prompt.record") { store.record() } }
+            MeetingButton(title: "Skip", key: "esc") { click("recording.prompt.skip") { store.skipPrompt() } }
         case let .recording(session):
             RecordDot(color: palette.record, pulses: true)
             Text(session.title).font(TypeScale.recordingTitle).foregroundStyle(palette.text).lineLimit(1)
             if let ending = triggers.ending {
                 PillCountdown(ending: ending, subtle: palette.text2).font(TypeScale.note).foregroundStyle(palette.warn).lineLimit(1)
                 Spacer(minLength: Spacing.m)
-                MeetingButton(title: "Keep recording", key: "esc") { triggers.keepRecording() }
-                MeetingButton(title: "Stop now", key: "R") { triggers.stopNow() }
+                MeetingButton(title: "Keep recording", key: "esc") { click("recording.ending.keep") { triggers.keepRecording() } }
+                MeetingButton(title: "Stop now", key: "R") { click("recording.ending.stop") { triggers.stopNow() } }
             } else {
                 RecordingMeter(store: store, palette: palette)
-                MeetingButton(title: "Stop", key: "R") { store.stop() }
+                MeetingButton(title: "Stop", key: "R") { click("recording.stop") { store.stop() } }
             }
         case let .processing(session, step):
             RecordDot(color: palette.warn)
@@ -55,11 +56,11 @@ public struct RecordingBar: View {
         case let .ready(session, suggestions):
             RecordDot(color: palette.ok)
             line(session.title, " summary is ready · \(RecordingText.suggestions(suggestions))")
-            MeetingButton(title: "Review V", style: .primary, action: onReview)
+            MeetingButton(title: "Review V", style: .primary) { click("meetings.openLatest") { onReview() } }
         case let .failed(session, failure):
             RecordDot(color: palette.record)
             line(session.title, " · \(RecordingText.failure(failure))")
-            MeetingButton(title: "Retry", key: "⇧R") { store.retry() }
+            MeetingButton(title: "Retry", key: "⇧R") { click("recording.retry") { store.retry() } }
         }
     }
 

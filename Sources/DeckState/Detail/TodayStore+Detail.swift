@@ -19,6 +19,8 @@ extension TodayStore {
             return
         }
         detail = TodoDetail(todo: item.id, field: .notes)
+        detailOpened = activity.now()
+        fieldsActivated = 0
         focus.area = .today
         focus.push(.todoDetail)
     }
@@ -35,6 +37,7 @@ extension TodayStore {
         guard detail != nil else { return }
         if editing != nil, editing != .newTodo { finishEdit() }
         closeDeadlineMenu()
+        if let detail { detailClosed(detail) }
         detail = nil
         focus.remove(.todoDetail)
     }
@@ -43,6 +46,7 @@ extension TodayStore {
         guard let detail, currentList?.item(detail.todo) == nil else { return }
         if editing?.todo == detail.todo { endEditing() }
         closeDeadlineMenu()
+        detailClosed(detail)
         self.detail = nil
         focus.remove(.todoDetail)
     }
@@ -61,15 +65,19 @@ extension TodayStore {
     }
 
     public func stepDetail(by offset: Int) {
-        guard detail != nil else { return }
+        guard let current = detail else { return }
         move(by: offset)
-        guard let id = selection, id != detail?.todo else { return }
+        guard let id = selection, id != current.todo else { return }
+        detailClosed(current)
         detail = TodoDetail(todo: id, field: .notes)
+        detailOpened = activity.now()
+        fieldsActivated = 0
     }
 
     public func activateField() {
         guard let detail, let item = detailItem else { return }
         let todo = item.todo
+        fieldsActivated += 1
         if item.isDone, detail.field != .meeting {
             actions.say("Reopen it with ⌘. to change it")
             return
@@ -92,6 +100,7 @@ extension TodayStore {
     }
 
     public func explainChecklistTick() {
+        activity.log("command.refused", p: ["key": .string(KeyShortcut(.space).label), "reason": "unsupported"])
         actions.say("Ticking checklist items isn't possible from here yet · O opens the to-do")
     }
 
@@ -104,7 +113,7 @@ extension TodayStore {
 
     private func beginNotes(_ todo: Todo) {
         if let unsaved = unsavedNotes[todo.id] {
-            perform(.notes(unsaved), on: todo.id)
+            edit(todo.id, TodoEdit(notes: unsaved), properties: [:])
             return
         }
         beginEditing(.notes(todo.id), text: MeetingReference.split(todo.notes).notes)

@@ -14,6 +14,7 @@ public final class RecordingTriggers {
     private let micActivity: AsyncStream<Bool>
     private let timing: RecordingTriggerTiming
     private let now: @Sendable () -> Date
+    private let activity: ActivityTracker
     @ObservationIgnored private var prompted: Set<EventID> = []
     @ObservationIgnored private var micSeen = false
     @ObservationIgnored private var micReleased: Date?
@@ -27,7 +28,8 @@ public final class RecordingTriggers {
         focus: FocusModel,
         micActivity: AsyncStream<Bool>,
         timing: RecordingTriggerTiming = .standard,
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        activity: ActivityTracker = ActivityTracker()
     ) {
         self.schedule = schedule
         self.recording = recording
@@ -35,6 +37,7 @@ public final class RecordingTriggers {
         self.micActivity = micActivity
         self.timing = timing
         self.now = now
+        self.activity = activity
         quiet = QuietTracker(timing: timing)
         focus.onSummon { [weak self] in self?.restoreEndingFocus() }
     }
@@ -71,12 +74,21 @@ public final class RecordingTriggers {
         micSeen = false
         micReleased = nil
         keptUntil = now().addingTimeInterval(timing.snooze.timeInterval)
-        endCountdown()
+        endCountdown("kept")
     }
 
     public func stopNow() {
-        endCountdown()
-        recording.stop()
+        guard ending != nil else {
+            recording.stop()
+            return
+        }
+        endCountdown("stopped_now")
+        recording.stop(via: "countdown")
+    }
+
+    private func stopAutomatically(_ reason: RecordingEndingReason) {
+        endCountdown("auto_stopped", automatic: true)
+        recording.stop(via: reason == .callEnded ? "call_ended" : "quiet")
     }
 
     func check() {
@@ -104,22 +116,24 @@ public final class RecordingTriggers {
             let joined = callAppUsesMic && event.start.addingTimeInterval(-lead) <= moment
             return starting || joined
         }
-        guard let event = entry?.event else { return }
+        guard let entry else { return }
+        let event = entry.event
         prompted.insert(event.id)
-        recording.prompt(for: event)
+        let starting = event.start <= moment && moment.timeIntervalSince(event.start) < window
+        recording.prompt(for: event, trigger: starting ? "schedule" : "mic")
     }
 
     private func watch(at moment: Date) {
         if callAppUsesMic {
             micSeen = true
             micReleased = nil
-            if ending?.reason == .callEnded { endCountdown() }
+            if ending?.reason == .callEnded { endCountdown("activity_resumed", automatic: true) }
         } else if micSeen, micReleased == nil {
             micReleased = moment
         }
         trackQuiet(at: moment)
         if let ending {
-            if moment >= ending.deadline { stopNow() }
+            if moment >= ending.deadline { stopAutomatically(ending.reason) }
             return
         }
         if let released = micReleased, moment.timeIntervalSince(released) >= timing.micRelease.timeInterval {
@@ -132,7 +146,7 @@ public final class RecordingTriggers {
     private func trackQuiet(at moment: Date) {
         let inConversation = recording.status.inConversation
         quiet.observe(inConversation: inConversation, at: moment)
-        if inConversation, ending?.reason == .quiet { endCountdown() }
+        if inConversation, ending?.reason == .quiet { endCountdown("activity_resumed", automatic: true) }
     }
 
     private func begin(_ reason: RecordingEndingReason, at moment: Date) {
@@ -144,10 +158,17 @@ public final class RecordingTriggers {
         if focus.isPresented { restoreEndingFocus() }
     }
 
-    private func endCountdown() {
-        guard ending != nil else { return }
-        ending = nil
-        focus.remove(.recordingEnding)
+    private func endCountdown(_ result: String? = nil, automatic: Bool = false) {
+        guard let ending else { return }
+        self.ending = nil
+        if let result {
+            activity.log(
+                "recording.countdown_ended",
+                automatic ? .system : .intent,
+                p: ["reason": ending.reason == .callEnded ? "call_ended" : "quiet", "result": .string(result)]
+            )
+        }
+        focus.remove(.recordingEnding, cancelled: result != "stopped_now")
     }
 
     private func reset() {

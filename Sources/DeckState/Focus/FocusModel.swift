@@ -12,6 +12,7 @@ public final class FocusModel {
     @ObservationIgnored private var dismissHandlers: [@MainActor () -> Void] = []
     @ObservationIgnored var selectable: [FocusArea: @MainActor () -> Bool] = [:]
     @ObservationIgnored var watchesSelectable = false
+    @ObservationIgnored weak var activity: ActivityTracker?
 
     public init() {}
 
@@ -19,16 +20,19 @@ public final class FocusModel {
 
     public func push(_ layer: FocusLayer) {
         layers.append(layer)
+        activity?.layerEntered(layer)
     }
 
-    public func remove(_ layer: FocusLayer) {
-        guard layer != .board else { return }
+    public func remove(_ layer: FocusLayer, cancelled: Bool = false) {
+        guard layer != .board, layers.contains(layer) else { return }
         layers.removeAll { $0 == layer }
+        activity?.layerLeft(layer, cancelled: cancelled)
     }
 
     public func reset() {
         layers = [.board]
         area = .today
+        activity?.layersReset()
     }
 
     public func summon() {

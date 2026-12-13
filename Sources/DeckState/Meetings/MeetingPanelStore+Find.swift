@@ -47,7 +47,16 @@ extension MeetingPanelStore {
     }
 
     public func closeFind() {
-        focus.remove(.transcriptFind)
+        guard focus.layers.contains(.transcriptFind) else { return }
+        if let id = detail?.meeting.id, !findNeedle.isEmpty {
+            activity.log(
+                "meeting.searched",
+                .attention,
+                target: .meeting(id),
+                p: ["where": "transcript", "hits": .int(findMatches.count), "timed_out": false]
+            )
+        }
+        focus.remove(.transcriptFind, cancelled: findNeedle.isEmpty)
         findQuery = ""
     }
 

@@ -62,20 +62,26 @@ extension MeetingPanelStore {
         let choices = renameChoices
         let typed = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
         let name = choices.isEmpty ? typed : choices[min(renameChoice, choices.count - 1)]
-        rename(to: name)
+        rename(to: name, choseSuggestion: !choices.isEmpty)
     }
 
     public func cancelRename() {
-        focus.remove(.speakerRename)
+        endRename(cancelled: true)
+    }
+
+    private func endRename(cancelled: Bool) {
+        focus.remove(.speakerRename, cancelled: cancelled)
         renamingSpeaker = nil
         renameText = ""
     }
 
-    public func rename(to newName: String) {
+    public func rename(to newName: String, choseSuggestion: Bool = true) {
         let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let old = renamingSpeaker, let id = detail?.meeting.id else { return }
-        cancelRename()
-        guard !name.isEmpty, name != old, let before = detail?.transcript else { return }
+        let changes = !name.isEmpty && name != old
+        endRename(cancelled: !changes)
+        guard changes, let before = detail?.transcript else { return }
+        activity.log("meeting.speaker_renamed", target: .meeting(id), p: ["chose_suggestion": .bool(choseSuggestion)])
         detail?.transcript = Self.renamed(before, from: old, to: name)
         if speakerFilter == old { speakerFilter = name }
         let pipeline = pipeline
