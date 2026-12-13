@@ -144,8 +144,9 @@ public final class ScheduleStore {
     }
 
     public func move(by offset: Int) {
-        guard let rows = shownAgenda?.rows, !rows.isEmpty else { return }
-        let index = selectedRowID.flatMap { id in rows.firstIndex { $0.id == id } } ?? 0
+        let agenda = shownAgenda
+        guard let rows = agenda?.rows, !rows.isEmpty else { return }
+        let index = selectedRowID(in: agenda).flatMap { id in rows.firstIndex { $0.id == id } } ?? 0
         selectedRow = rows[max(0, min(rows.count - 1, index + offset))].id
     }
 

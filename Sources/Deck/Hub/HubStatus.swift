@@ -5,7 +5,9 @@ import Foundation
 @MainActor
 final class HubStatus {
     private static let request = Notification.Name("com.matejgerek.hub.status.request")
+    private static let activationGap: Duration = .seconds(60)
     private var observers: [any NSObjectProtocol] = []
+    private var lastReport: ContinuousClock.Instant?
 
     func start() {
         observers.append(DistributedNotificationCenter.default().addObserver(forName: Self.request, object: nil, queue: .main) { _ in
@@ -16,13 +18,20 @@ final class HubStatus {
             object: nil,
             queue: .main
         ) { _ in
-            MainActor.assumeIsolated { self.report() }
+            MainActor.assumeIsolated { self.reportAfterActivation() }
         })
+        report()
+    }
+
+    // Summoning the overlay activates Deck every time; Hub asks for a fresh report itself when it needs one.
+    private func reportAfterActivation() {
+        if let lastReport, ContinuousClock.now - lastReport < Self.activationGap { return }
         report()
     }
 
     func report() {
         guard let folder = Self.statusFolder, let id = Bundle.main.bundleIdentifier else { return }
+        lastReport = .now
         Task {
             Self.write(await PermissionReader.current(), id: id, to: folder)
         }

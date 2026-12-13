@@ -4,16 +4,16 @@ import SwiftUI
 
 public struct TodayCard: View {
     private let store: TodayStore
-    private let blockedAt: (TodayItem) -> Date?
+    private let blockStarts: () -> [String: Date]
     private let linkedTitle: () -> String?
 
     public init(
         store: TodayStore,
-        blockedAt: @escaping (TodayItem) -> Date? = { _ in nil },
+        blockStarts: @escaping () -> [String: Date] = { [:] },
         linkedTitle: @escaping () -> String? = { nil }
     ) {
         self.store = store
-        self.blockedAt = blockedAt
+        self.blockStarts = blockStarts
         self.linkedTitle = linkedTitle
     }
 
@@ -25,10 +25,10 @@ public struct TodayCard: View {
         } content: {
             switch store.list {
             case let .content(list):
-                TodayListView(store: store, list: list, blockedAt: blockedAt, linkedTitle: linkedTitle())
+                TodayListView(store: store, list: list, blockStarts: blockStarts(), linkedTitle: linkedTitle())
             case let .degraded(list, reason):
                 CardMessage(text: reason)
-                TodayListView(store: store, list: list, blockedAt: blockedAt, linkedTitle: linkedTitle())
+                TodayListView(store: store, list: list, blockStarts: blockStarts(), linkedTitle: linkedTitle())
             case let .empty(reason):
                 if store.editing == .newTodo {
                     NewTodoRow(store: store)
@@ -38,5 +38,4 @@ public struct TodayCard: View {
                 CardMessage(text: reason, fix: fix) { store.reload() }
             }
         }
-    }
-}
+    }}

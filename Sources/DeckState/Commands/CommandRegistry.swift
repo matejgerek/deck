@@ -38,9 +38,16 @@ public final class CommandRegistry {
 
     public var hints: [Command] {
         let active = available
+        var winners: [KeyShortcut: Command] = [:]
+        for command in active {
+            guard let shortcut = command.shortcut?.normalized else { continue }
+            if winners[shortcut] == nil || (winners[shortcut]?.area == nil && command.area != nil) {
+                winners[shortcut] = command
+            }
+        }
         return active.filter { command in
-            guard command.showsInHints, let shortcut = command.shortcut else { return false }
-            return resolve(shortcut, among: active)?.id == command.id
+            guard command.showsInHints, let shortcut = command.shortcut?.normalized else { return false }
+            return winners[shortcut]?.id == command.id
         }
     }
 

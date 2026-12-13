@@ -55,8 +55,11 @@ public final class SettingsModel {
     }
 
     public func refresh() async {
+        readStoredSecrets()
         loginItem = login.state
-        await refreshSetup()
+        claudePath = locateClaude()?.path(percentEncoded: false)
+        permissions = await readPermissions()
+        await refreshSpending()
         let provider = calendar
         let health = await provider.health
         let result: Result<[CalendarInfo], any Error>
@@ -72,13 +75,6 @@ public final class SettingsModel {
             isEmpty: \.isEmpty,
             emptyReason: "No calendars on this Mac"
         )
-    }
-
-    public func refreshSetup() async {
-        readStoredSecrets()
-        claudePath = locateClaude()?.path(percentEncoded: false)
-        permissions = await readPermissions()
-        await refreshSpending()
     }
 
     private func readStoredSecrets() {

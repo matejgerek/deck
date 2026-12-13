@@ -13,17 +13,19 @@ public struct MeetingsColumn: View {
     }
 
     public var body: some View {
+        let groups = store.groups
+        let pending = groups.reduce(0) { $0 + $1.pending }
         Card("From meetings", isPrimary: true) {
-            if store.pendingTotal > 0 {
-                Text("\(store.pendingTotal) suggested")
+            if pending > 0 {
+                Text("\(pending) suggested")
             }
         } content: {
             switch store.state {
             case let .content(digest):
-                content(digest)
+                content(digest, groups: groups)
             case let .degraded(digest, reason):
                 CardMessage(text: reason)
-                content(digest)
+                content(digest, groups: groups)
             case let .empty(reason):
                 CardMessage(text: reason)
                 olderHint
@@ -33,30 +35,25 @@ public struct MeetingsColumn: View {
         }
     }
 
-    private func content(_ digest: MeetingsDigest) -> some View {
-        ViewThatFits(in: .vertical) {
-            list(digest)
-            ScrollViewReader { proxy in
-                ScrollView {
-                    list(digest)
-                }
-                .scrollIndicators(.never)
-                .onChange(of: store.selectedRow) { _, row in
-                    guard let row else { return }
-                    proxy.scrollTo(row)
-                }
+    private func content(_ digest: MeetingsDigest, groups: [SuggestionGroup]) -> some View {
+        let selected = store.cursorRow(among: groups)
+        return ScrollViewReader { proxy in
+            FitScrollView {
+                list(digest, groups: groups, selected: selected)
+            }
+            .onChange(of: store.isFocused ? selected : nil) { _, row in
+                guard let row else { return }
+                proxy.scrollTo(row)
             }
         }
     }
 
-    private func list(_ digest: MeetingsDigest) -> some View {
+    private func list(_ digest: MeetingsDigest, groups: [SuggestionGroup], selected: MeetingsColumnRow?) -> some View {
         let palette = Palette.current(scheme)
-        let selected = store.cursorRow
         return VStack(alignment: .leading, spacing: .zero) {
             if let failure = store.failure {
                 FailureLine(text: failure) { store.retry() }
             }
-            let groups = store.groups
             if groups.isEmpty {
                 Text(store.emptyText)
                     .font(TypeScale.body)

@@ -5,7 +5,10 @@ import Observation
 @MainActor
 @Observable
 public final class TodayStore {
-    public private(set) var state: CardState<TodaySnapshot> = .empty(reason: "Nothing in Today")
+    public private(set) var state: CardState<TodaySnapshot> = .empty(reason: "Nothing in Today") {
+        didSet { rebuildList() }
+    }
+    public private(set) var list: CardState<TodayList> = .empty(reason: "Nothing in Today")
     public internal(set) var editing: TodoEditing?
     public internal(set) var deferMenu: DeferMenu?
     public internal(set) var detail: TodoDetail?
@@ -17,11 +20,21 @@ public final class TodayStore {
     @ObservationIgnored public var meetingOpener: (@MainActor (MeetingID) -> Void)?
     var selectedID: TodoID?
     var picksDoneRow = false
-    var overrides: [TodoID: TodoOverride] = [:]
-    var created: [LocalTodo] = []
-    var hidden: Set<TodoID> = []
-    var lingering: Set<TodoID> = []
-    var fresh: Set<TodoID> = []
+    var overrides: [TodoID: TodoOverride] = [:] {
+        didSet { rebuildList() }
+    }
+    var created: [LocalTodo] = [] {
+        didSet { rebuildList() }
+    }
+    var hidden: Set<TodoID> = [] {
+        didSet { rebuildList() }
+    }
+    var lingering: Set<TodoID> = [] {
+        didSet { rebuildList() }
+    }
+    var fresh: Set<TodoID> = [] {
+        didSet { rebuildList() }
+    }
     @ObservationIgnored var graceTasks: [TodoID: Task<Void, Never>] = [:]
     @ObservationIgnored private var watch: Task<Void, Never>?
 
@@ -55,8 +68,8 @@ public final class TodayStore {
         focus.onDismiss { [weak self] in self?.windDown() }
     }
 
-    public var list: CardState<TodayList> {
-        switch state {
+    private func rebuildList() {
+        list = switch state {
         case let .content(snapshot): .content(build(snapshot))
         case let .degraded(snapshot, reason): .degraded(build(snapshot), reason: reason)
         case let .empty(reason):

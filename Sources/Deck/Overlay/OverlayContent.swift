@@ -19,7 +19,7 @@ enum OverlayContent {
                 RecordingBar(store: meetings.recording, triggers: meetings.triggers) { meetings.review() }
                 TodayCard(
                     store: board.today,
-                    blockedAt: { board.schedule.blockStart(for: $0.todo.title) },
+                    blockStarts: { board.schedule.blockStarts },
                     linkedTitle: { board.schedule.focusedBlockTitle }
                 )
             }

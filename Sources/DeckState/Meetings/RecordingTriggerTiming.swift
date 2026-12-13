@@ -9,6 +9,7 @@ public struct RecordingTriggerTiming: Sendable {
     public var countdown: Duration = .seconds(2 * 60)
     public var snooze: Duration = .seconds(15 * 60)
     public var interval: Duration = .seconds(1)
+    public var idleInterval: Duration = .seconds(5)
 
     public init() {}
 

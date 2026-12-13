@@ -45,11 +45,7 @@ public struct RecordingBar: View {
                 MeetingButton(title: "Keep recording", key: "esc") { triggers.keepRecording() }
                 MeetingButton(title: "Stop now", key: "R") { triggers.stopNow() }
             } else {
-                if let warning = store.warning {
-                    Text(RecordingText.warning(warning)).font(TypeScale.note).foregroundStyle(palette.warn).lineLimit(1)
-                }
-                LevelBars(levels: store.levels).frame(maxWidth: .infinity, alignment: .leading)
-                Text(MeetingFormat.clock(store.status.elapsed)).font(TypeScale.elapsed).foregroundStyle(palette.text)
+                RecordingMeter(store: store, palette: palette)
                 MeetingButton(title: "Stop", key: "R") { store.stop() }
             }
         case let .processing(session, step):

@@ -131,11 +131,11 @@ public final class MeetingsStore {
         }
     }
 
-    public var pendingTotal: Int {
-        groups.reduce(0) { $0 + $1.pending }
+    public var rows: [MeetingsColumnRow] {
+        rows(for: groups)
     }
 
-    public var rows: [MeetingsColumnRow] {
+    private func rows(for groups: [SuggestionGroup]) -> [MeetingsColumnRow] {
         var rows: [MeetingsColumnRow] = []
         for group in groups {
             rows.append(.group(group.id))
@@ -155,7 +155,11 @@ public final class MeetingsStore {
     }
 
     public var cursorRow: MeetingsColumnRow? {
-        let rows = rows
+        cursorRow(among: groups)
+    }
+
+    public func cursorRow(among groups: [SuggestionGroup]) -> MeetingsColumnRow? {
+        let rows = rows(for: groups)
         guard !rows.isEmpty else { return nil }
         return rows[min(selection, rows.count - 1)]
     }

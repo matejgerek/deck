@@ -8,6 +8,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let model: SettingsModel
     private let onRefresh: @MainActor () -> Void
     private var window: NSWindow?
+    private var refreshing: Task<Void, Never>?
 
     init(model: SettingsModel, onRefresh: @escaping @MainActor () -> Void) {
         self.model = model
@@ -24,14 +25,20 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
-        Task {
-            await model.refresh()
-            onRefresh()
-        }
+        refresh()
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
-        Task { await model.refreshSetup() }
+        refresh()
+    }
+
+    private func refresh() {
+        guard refreshing == nil else { return }
+        refreshing = Task {
+            await model.refresh()
+            onRefresh()
+            refreshing = nil
+        }
     }
 
     func windowWillClose(_ notification: Notification) {
