@@ -75,7 +75,7 @@ public final class ActivityTracker {
             outcome: outcome,
             milliseconds: ms,
             correlation: corr,
-            properties: properties,
+            properties: origin.client.map { properties.merging(["client": .string($0)]) { kept, _ in kept } } ?? properties,
             appVersion: appVersion,
             build: build,
             flavor: flavor

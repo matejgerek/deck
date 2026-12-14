@@ -15,7 +15,11 @@ public final class SettingsModel {
     public private(set) var claudePath: String?
     public private(set) var requesting: PermissionKind?
     public private(set) var spending: Spending?
+    public private(set) var copiedSetup: AgentSetupKind?
+    public private(set) var desktopProblem: String?
+    public private(set) var isAddingToDesktop = false
     public var hotKeyProblem: String?
+    public let agentSetup: AgentSetup
     public var secretDrafts: [SecretKind: String] = [:]
 
     private let calendar: any CalendarProvider
@@ -38,8 +42,10 @@ public final class SettingsModel {
         request: @escaping @MainActor (PermissionKind) async -> Void = { _ in },
         claude: @escaping @MainActor () -> URL? = { nil },
         spending: @escaping @Sendable () async -> Spending? = { nil },
+        agentSetup: AgentSetup = .none,
         activity: ActivityTracker = ActivityTracker()
     ) {
+        self.agentSetup = agentSetup
         self.settings = settings
         self.calendar = calendar
         self.secrets = secrets
@@ -146,6 +152,26 @@ public final class SettingsModel {
             loginItemProblem = enabled ? "Couldn't add Deck to your login items" : "Couldn't remove Deck from your login items"
         }
         loginItem = login.state
+    }
+
+    public func copySetup(_ kind: AgentSetupKind) {
+        guard let text = agentSetup.text(for: kind) else { return }
+        agentSetup.copy(text)
+        copiedSetup = kind
+        activity.log("setting.agent_setup_copied", origin: ActivityOrigin.current ?? .user(.click), p: ["kind": .string(kind.rawValue)])
+    }
+
+    public func addToClaudeDesktop() async {
+        guard !isAddingToDesktop else { return }
+        isAddingToDesktop = true
+        desktopProblem = await agentSetup.addToClaudeDesktop()
+        isAddingToDesktop = false
+        activity.log(
+            "setting.agent_setup_opened",
+            outcome: desktopProblem == nil ? .ok : .failed,
+            origin: ActivityOrigin.current ?? .user(.click),
+            p: ["kind": "claude_desktop"]
+        )
     }
 
     private func update(_ fresh: [Permission], requestedByUser: Bool) {

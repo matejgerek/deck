@@ -1,4 +1,5 @@
 import AppKit
+import DeckMeetings
 import DeckState
 
 extension AppDelegate {
@@ -13,6 +14,21 @@ extension AppDelegate {
         AppLog.app.error("Another Deck is already running; quitting this copy")
         NSApp.terminate(nil)
         return true
+    }
+
+    static func settingsModel(composition: Composition, settings: AppSettings, activity: ActivityTracker) -> SettingsModel {
+        SettingsModel(
+            settings: settings,
+            calendar: composition.calendar,
+            secrets: Keychain(),
+            loginItem: LoginItem(),
+            permissions: { await PermissionReader.current() },
+            request: { await PermissionRequester.request($0) },
+            claude: { ClaudeLocator.executable() },
+            spending: { [pipeline = composition.pipeline] in await pipeline.spending() },
+            agentSetup: .live,
+            activity: activity
+        )
     }
 
     static func needsSetupOnFirstLaunch(defaults: UserDefaults = .standard) -> Bool {

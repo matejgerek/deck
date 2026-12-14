@@ -53,6 +53,12 @@ public final class AppSettings {
             changed(Keys.voiceLocale, .string(voiceLocale))
         }
     }
+    public var outsideAgents: Bool {
+        didSet {
+            defaults.set(outsideAgents, forKey: Keys.outsideAgents)
+            changed(Keys.outsideAgents, .bool(outsideAgents))
+        }
+    }
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let activity: ActivityTracker
@@ -86,6 +92,7 @@ public final class AppSettings {
         removeFillers = defaults.object(forKey: Keys.removeFillers) as? Bool ?? true
         voiceCommands = defaults.object(forKey: Keys.voiceCommands) as? Bool ?? true
         voiceLocale = defaults.string(forKey: Keys.voiceLocale) ?? Self.defaultVoiceLocale
+        outsideAgents = defaults.object(forKey: Keys.outsideAgents) as? Bool ?? true
     }
 
     public static let defaultVoiceLocale = "en-US"
@@ -127,5 +134,6 @@ public final class AppSettings {
         static let removeFillers = "removeFillers"
         static let voiceCommands = "voiceCommands"
         static let voiceLocale = "voiceLocale"
+        static let outsideAgents = "outsideAgents"
     }
 }

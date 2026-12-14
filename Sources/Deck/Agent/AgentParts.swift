@@ -13,5 +13,6 @@ struct AgentParts {
     let now: @Sendable () -> Date
     var locale: @MainActor () -> Locale = { Locale(identifier: AppSettings.defaultVoiceLocale) }
     var isEnabled: @MainActor () -> Bool = { true }
+    var outsideEnabled: @MainActor @Sendable () -> Bool = { false }
     var scriptedSentence: String?
 }

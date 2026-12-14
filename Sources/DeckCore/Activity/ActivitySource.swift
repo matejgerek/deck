@@ -6,6 +6,7 @@ public enum ActivitySource: String, Hashable, Sendable, Codable {
     case palette
     case voice
     case mcp
+    case external
     case deeplink
     case auto
 }

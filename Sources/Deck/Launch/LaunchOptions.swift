@@ -8,6 +8,7 @@ struct LaunchOptions {
     var unknownFixtures: String?
     var snapshot: String?
     var liveAgent = false
+    var mcp = false
 
     init(arguments: [String]) {
         let values = Array(arguments.dropFirst())
@@ -24,6 +25,8 @@ struct LaunchOptions {
                 snapshot = next
             case "--live-agent":
                 liveAgent = true
+            case "--mcp":
+                mcp = true
             default:
                 continue
             }

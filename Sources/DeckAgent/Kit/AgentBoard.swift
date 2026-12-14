@@ -9,6 +9,7 @@ public struct AgentBoard {
     public var panel: MeetingPanelStore
     public var recording: RecordingStore
     public var focus: FocusModel
+    public var actions: ActionCenter
 
     public init(
         today: TodayStore,
@@ -16,7 +17,8 @@ public struct AgentBoard {
         blocks: TimeBlockStore,
         panel: MeetingPanelStore,
         recording: RecordingStore,
-        focus: FocusModel
+        focus: FocusModel,
+        actions: ActionCenter
     ) {
         self.today = today
         self.schedule = schedule
@@ -24,6 +26,7 @@ public struct AgentBoard {
         self.panel = panel
         self.recording = recording
         self.focus = focus
+        self.actions = actions
     }
 
     var meetings: MeetingsStore { panel.meetings }

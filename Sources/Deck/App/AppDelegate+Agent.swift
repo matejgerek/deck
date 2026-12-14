@@ -1,5 +1,6 @@
 import AppKit
 import DeckAgent
+import DeckAgentIO
 import DeckState
 import Foundation
 
@@ -20,13 +21,18 @@ extension AppDelegate {
             moves: tracking.moves,
             now: composition.now,
             locale: { Locale(identifier: settings.voiceLocale) },
-            isEnabled: { settings.voiceCommands }
+            isEnabled: { settings.voiceCommands },
+            outsideEnabled: { settings.outsideAgents }
         )
     }
 
     func makeAgent(_ parts: AgentParts, _ registry: CommandRegistry) -> AgentStore {
         let isDemo = options.fixtures != nil && BuildFlavor.isDevelopment && !options.liveAgent
-        let agent = isDemo ? AgentWiring.demo(parts) : AgentWiring.live(parts)
+        let outside = isDemo ? nil : AgentSocketServer(url: AgentSocket.url(bundleID: BuildFlavor.bundleID))
+        let agent = isDemo ? AgentWiring.demo(parts) : AgentWiring.live(parts, outside: outside)
+        if let outside {
+            Watch.changes(of: parts.outsideEnabled, perform: { outside.setEnabled($0) })
+        }
         // Registered before the shell commands so esc stops a run instead of hiding Deck.
         agent.register(in: registry)
         self.agent = agent

@@ -9,8 +9,10 @@ public final class MCPServer {
     let stores: AgentStores
     private let tools: [String: ToolRunner]
     private let toolList: JSONValue
-    private var tails: [AgentRunID: RunTail] = [:]
+    private var tails: [String: RunTail] = [:]
     private var nextTail = 0
+    var clients: [Int: String] = [:]
+    var outsideTargets: [AgentRunID: Set<ActivityTarget>] = [:]
 
     init(stores: AgentStores) {
         self.stores = stores
@@ -19,6 +21,10 @@ public final class MCPServer {
     }
 
     public func handle(run: AgentRunID, body: Data) async -> Data? {
+        await respond(to: body, as: .voice(run))
+    }
+
+    func respond(to body: Data, as caller: MCPCaller) async -> Data? {
         guard let message = JSONValue.decode(body) else {
             return RPC.error(id: .null, code: RPC.parseError, message: "Parse error").encoded()
         }
@@ -29,7 +35,8 @@ public final class MCPServer {
         let params = message["params"] ?? [:]
         switch method {
         case "initialize":
-            return RPC.result(id: id, initializeResult(params)).encoded()
+            if case let .outside(connection) = caller { clients[connection] = OutsideClient.name(params) }
+            return RPC.result(id: id, initializeResult(params, caller: caller)).encoded()
         case "ping":
             return RPC.result(id: id, [:]).encoded()
         case "tools/list":
@@ -40,19 +47,28 @@ public final class MCPServer {
                 return RPC.error(id: id, code: RPC.invalidParams, message: "Unknown tool \(name)").encoded()
             }
             let arguments = params["arguments"] ?? [:]
-            let result = await serialized(run) { await self.call(tool, arguments: arguments, run: run) }
+            let result = await serialized(caller.key) {
+                switch caller {
+                case let .voice(run): await self.call(tool, arguments: arguments, run: run)
+                case let .outside(connection): await self.callOutside(tool, arguments: arguments, connection: connection)
+                }
+            }
             return RPC.result(id: id, result).encoded()
         default:
             return RPC.error(id: id, code: RPC.methodNotFound, message: "Method not found: \(method)").encoded()
         }
     }
 
-    private func initializeResult(_ params: JSONValue) -> JSONValue {
-        [
+    private func initializeResult(_ params: JSONValue, caller: MCPCaller) -> JSONValue {
+        let instructions = switch caller {
+        case .voice: AgentPrompt.instructions
+        case .outside: AgentPrompt.outside
+        }
+        return [
             "protocolVersion": params["protocolVersion"] ?? .string(RPC.fallbackVersion),
             "capabilities": ["tools": ["listChanged": false]],
             "serverInfo": ["name": "deck", "title": "Deck", "version": "1"],
-            "instructions": .string(AgentPrompt.instructions),
+            "instructions": .string(instructions),
         ]
     }
 
@@ -69,29 +85,37 @@ public final class MCPServer {
             result = ToolResult(text: "Stopped: the user cancelled this command. Don't call more tools.", isError: true,
                                 items: 0, outcome: .cancelled)
         }
+        logCall(tool, result: result, since: started, origin: .agent(run: run))
+        return Self.content(result)
+    }
+
+    func logCall(_ tool: ToolRunner, result: ToolResult, since started: ContinuousClock.Instant, origin: ActivityOrigin) {
         let ms = Int((ContinuousClock.now - started) / .milliseconds(1))
-        ActivityOrigin.$current.withValue(.agent(run: run)) {
+        ActivityOrigin.$current.withValue(origin) {
             stores.activity.log("agent.tool_called", outcome: result.outcome, ms: ms, p: [
                 "tool": .string(tool.definition.name), "items": .int(result.items),
             ])
         }
-        return [
+    }
+
+    static func content(_ result: ToolResult) -> JSONValue {
+        [
             "content": [["type": "text", "text": .string(result.text)]],
             "isError": .bool(result.isError),
         ]
     }
 
-    private func serialized(_ run: AgentRunID, _ work: @escaping @MainActor () async -> JSONValue) async -> JSONValue {
-        let previous = tails[run]?.task
+    private func serialized(_ key: String, _ work: @escaping @MainActor () async -> JSONValue) async -> JSONValue {
+        let previous = tails[key]?.task
         nextTail += 1
         let token = nextTail
         let task = Task { @MainActor in
             await previous?.value
             return await work()
         }
-        tails[run] = RunTail(token: token, task: Task { _ = await task.value })
+        tails[key] = RunTail(token: token, task: Task { _ = await task.value })
         let result = await task.value
-        if tails[run]?.token == token { tails[run] = nil }
+        if tails[key]?.token == token { tails[key] = nil }
         return result
     }
 }

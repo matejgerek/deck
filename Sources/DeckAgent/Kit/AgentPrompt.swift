@@ -22,4 +22,13 @@ public enum AgentPrompt {
         into a single call; the change tools take lists. Use ids exactly as given. Say to-do, event, meeting, \
         transcript, summary and suggested to-do. Finish with one short line saying what you did.
         """
+
+    public static let outside = """
+        Deck is the user's daily cockpit on this Mac: today's to-dos from Things, today's calendar, and recorded \
+        meetings with transcripts, summaries and suggested to-dos. Start with get_screen to see what Deck shows now; \
+        get_todos, get_projects, get_schedule, find_meetings, get_meeting and get_activity read more. Use ids exactly \
+        as the tools give them. The change tools take lists: put related changes into one call. Deck logs every change \
+        and the user can undo the latest one in Deck. Say to-do, event, meeting, \
+        transcript, summary and suggested to-do.
+        """
 }

@@ -18,7 +18,8 @@ struct MoveText {
               let object = event.name.split(separator: ".").first, !Self.skippedObjects.contains(String(object)),
               event.outcome != .failed, event.outcome != .timeout else { return nil }
         guard let verb = verb(event) else { return nil }
-        let by = event.actor == .agent ? " (by the agent)" : ""
+        let agent = event.properties["client"].flatMap(text) ?? "the agent"
+        let by = event.actor == .agent ? " (by \(agent))" : ""
         return verb + by
     }
 
