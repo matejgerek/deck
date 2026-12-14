@@ -9,7 +9,15 @@ struct ToolDefinition: Sendable {
     let readOnly: Bool
     let idempotent: Bool
 
-    var json: JSONValue {
+    var json: JSONValue { json(properties) }
+
+    var voiceJSON: JSONValue {
+        guard !readOnly, case var .object(fields) = properties else { return json }
+        fields[DoneLine.argument] = Self.text(DoneLine.description)
+        return json(.object(fields))
+    }
+
+    private func json(_ properties: JSONValue) -> JSONValue {
         var schema: [String: JSONValue] = ["type": "object", "properties": properties]
         if !required.isEmpty { schema["required"] = .array(required.map(JSONValue.string)) }
         return [

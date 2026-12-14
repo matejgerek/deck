@@ -9,6 +9,7 @@ public final class MCPServer {
     let stores: AgentStores
     private let tools: [String: ToolRunner]
     private let toolList: JSONValue
+    private let voiceToolList: JSONValue
     private var tails: [String: RunTail] = [:]
     private var nextTail = 0
     var clients: [Int: String] = [:]
@@ -18,6 +19,7 @@ public final class MCPServer {
         self.stores = stores
         tools = Dictionary(ToolRunner.all.map { ($0.definition.name, $0) }, uniquingKeysWith: { first, _ in first })
         toolList = .array(ToolRunner.all.map(\.definition.json))
+        voiceToolList = .array(ToolRunner.all.map(\.definition.voiceJSON))
     }
 
     public func handle(run: AgentRunID, body: Data) async -> Data? {
@@ -40,7 +42,8 @@ public final class MCPServer {
         case "ping":
             return RPC.result(id: id, [:]).encoded()
         case "tools/list":
-            return RPC.result(id: id, ["tools": toolList]).encoded()
+            let list = if case .voice = caller { voiceToolList } else { toolList }
+            return RPC.result(id: id, ["tools": list]).encoded()
         case "tools/call":
             guard let name = params["name"]?.string, let tool = tools[name] else {
                 let name = params["name"]?.string ?? ""
@@ -74,13 +77,14 @@ public final class MCPServer {
 
     private func call(_ tool: ToolRunner, arguments: JSONValue, run: AgentRunID) async -> JSONValue {
         let started = ContinuousClock.now
-        let result: ToolResult
+        var result: ToolResult
         if observer.isLive(run) {
             let context = ToolContext(stores: stores, run: run, observer: observer)
             result = await ActivityOrigin.$current.withValue(.agent(run: run)) {
                 await tool.call(arguments, context)
             }
             observer.ended(run)
+            if arguments[DoneLine.argument] != nil { result = DoneLine.checked(result) }
         } else {
             result = ToolResult(text: "Stopped: the user cancelled this command. Don't call more tools.", isError: true,
                                 items: 0, outcome: .cancelled)

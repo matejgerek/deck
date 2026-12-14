@@ -8,6 +8,9 @@ struct RunMonitor {
     private var pending = Data()
     private var outputOpen = true
     private var exitedAt: ContinuousClock.Instant?
+    private var turn = ToolTurn()
+    private var turns = 0
+    private let started = ContinuousClock.now
     private(set) var exitCode: Int32?
     private(set) var reply: AgentReply?
     private(set) var diagnostics = Data()
@@ -47,5 +50,13 @@ struct RunMonitor {
         if decoded.isInit, !decoded.serverConnected("deck") { throw .serverNotConnected }
         if decoded.isTurnLimit { throw .timedOut }
         if let reply = decoded.reply { self.reply = reply }
+        if decoded.startsMessage {
+            turn = ToolTurn()
+            turns += 1
+        }
+        turn.note(decoded)
+        if reply == nil, let line = turn.finalLine {
+            reply = AgentReply(text: line, duration: started.duration(to: .now), turns: turns)
+        }
     }
 }

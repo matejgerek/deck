@@ -6,6 +6,7 @@ struct ToolResult: Sendable {
     var isError: Bool
     var items: Int
     var outcome: ActivityOutcome
+    var isComplete = true
 
     static func ok(_ text: String, items: Int = 1) -> ToolResult {
         ToolResult(text: text, isError: false, items: items, outcome: .ok)
@@ -26,6 +27,7 @@ struct ToolResult: Sendable {
 
     static func changes(_ report: ChangeReport) -> ToolResult {
         var result = ok(lines: report.lines, items: report.attempted)
+        result.isComplete = !report.stopped && report.done == report.attempted
         if report.stopped {
             result.outcome = .cancelled
         } else if report.done == 0 {

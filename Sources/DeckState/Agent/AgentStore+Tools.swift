@@ -31,20 +31,11 @@ extension AgentStore {
         return cursor.label
     }
 
-    func waitForSteps() async {
-        guard !steps.isEmpty else { return }
-        for index in steps.indices { steps[index].isOpen = false }
-        advance()
-        guard !steps.isEmpty else { return }
-        await withCheckedContinuation { drained.append($0) }
-    }
-
     func clearSteps() {
         stepTimer?.cancel()
         steps = []
         stepShown = nil
         cursor = nil
-        resumeDrained()
     }
 
     private func advance() {
@@ -67,7 +58,6 @@ extension AgentStore {
                 cursor = nil
             }
         }
-        if steps.isEmpty { resumeDrained() }
     }
 
     private func present(_ step: AgentStep, restart: Bool) {
@@ -93,11 +83,5 @@ extension AgentStore {
             guard let self, confirmed != target, self.cursor?.target == target else { return }
             self.cursor?.target = confirmed
         }
-    }
-
-    private func resumeDrained() {
-        let waiting = drained
-        drained = []
-        for continuation in waiting { continuation.resume() }
     }
 }

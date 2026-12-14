@@ -188,6 +188,7 @@ public final class ClaudeRunner: AgentRunner {
             "-p",
             "--output-format", "stream-json",
             "--verbose",
+            "--include-partial-messages",
             "--model", request.model,
             "--effort", request.effort,
             "--max-turns", String(maxTurns),

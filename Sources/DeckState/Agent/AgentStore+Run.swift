@@ -23,7 +23,7 @@ extension AgentStore {
                 result = .failure(error)
             }
             await services.endpoint.revoke(id)
-            await self?.finished(id, result)
+            self?.finished(id, result)
         }
         run = active
         changes = 0
@@ -58,9 +58,7 @@ extension AgentStore {
         return (made, undoable, note)
     }
 
-    private func finished(_ id: AgentRunID, _ result: Result<AgentReply, AgentRunError>) async {
-        guard isLive(id) else { return }
-        await waitForSteps()
+    private func finished(_ id: AgentRunID, _ result: Result<AgentReply, AgentRunError>) {
         guard isLive(id) else { return }
         switch result {
         case let .success(reply) where !reply.isError:
