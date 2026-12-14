@@ -56,19 +56,28 @@ public final class MeetingJoiner {
     }
 
     public var commands: [Command] {
-        [
-            Command(
-                id: CommandID("board.join"),
-                title: "Join the current or next meeting",
-                shortcut: KeyShortcut(.character("j")),
-                perform: { [weak self] in self?.join() }
-            ),
-            Command(
-                id: CommandID("board.joinAndRecord"),
-                title: "Join and record the current or next meeting",
-                shortcut: KeyShortcut(.character("j"), modifiers: .shift),
-                perform: { [weak self] in self?.joinAndRecord() }
-            ),
-        ]
+        [FocusLayer.board, .recordingPrompt].flatMap { layer in
+            let suffix = layer == .board ? "" : ".prompt"
+            return [
+                Command(
+                    id: CommandID("board.join" + suffix),
+                    title: "Join the current or next meeting",
+                    shortcut: KeyShortcut(.character("j")),
+                    layer: layer,
+                    showsInHints: layer == .recordingPrompt,
+                    hintTitle: "Join",
+                    perform: { [weak self] in self?.join() }
+                ),
+                Command(
+                    id: CommandID("board.joinAndRecord" + suffix),
+                    title: "Join and record the current or next meeting",
+                    shortcut: KeyShortcut(.character("j"), modifiers: .shift),
+                    layer: layer,
+                    showsInHints: layer == .recordingPrompt,
+                    hintTitle: "Join & record",
+                    perform: { [weak self] in self?.joinAndRecord() }
+                ),
+            ]
+        }
     }
 }
