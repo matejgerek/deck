@@ -32,11 +32,29 @@ jobs:
           if [[ "$TRUSTED" == true && $AGE -lt 150 ]]; then RUNNER=deck-mac; else RUNNER=macos-26; fi
           echo "Mac runner last seen ${AGE}s ago, trusted: $TRUSTED, building on $RUNNER"
           echo "runner=$RUNNER" >> "$GITHUB_OUTPUT"
+  lint:
+    # Pull requests only lint; the full build, sign and verify runs once, on the push to main.
+    # On the Mac this is the SwiftLint the release build uses; elsewhere the same version in Docker.
+    if: github.event_name == 'pull_request'
+    needs: runner
+    runs-on: ${{ needs.runner.outputs.runner == 'deck-mac' && 'deck-mac' || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: SwiftLint
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            swiftlint version
+            swiftlint lint --strict --quiet
+          else
+            docker run --rm -v "$PWD:/work" -w /work ghcr.io/realm/swiftlint:0.65.1 swiftlint lint --strict --quiet
+          fi
   release:
+    if: github.event_name != 'pull_request'
     needs: runner
     uses: matejgerek/hub/.github/workflows/release.yml@v1
     with:
-      publish: ${{ github.event_name != 'pull_request' }}
+      publish: true
       runner: ${{ needs.runner.outputs.runner }}
     permissions:
       contents: write
