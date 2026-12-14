@@ -16,37 +16,25 @@ extension MeetingPanelStore {
         findQuery.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    // Summary points first, then transcript lines, so stepping walks the meeting top to bottom.
-    public var findHits: [FindHit] {
-        let needle = findNeedle
-        guard isFinding, !needle.isEmpty, let detail else { return [] }
-        let points = detail.summary?.points ?? []
-        let lines = detail.transcript?.lines ?? []
-        let summary = points.indices.filter { points[$0].localizedCaseInsensitiveContains(needle) }
-        let transcript = visibleLines.filter { lines[$0].text.localizedCaseInsensitiveContains(needle) }
-        return summary.map { FindHit(tab: .summary, index: $0) } + transcript.map { FindHit(tab: .transcript, index: $0) }
-    }
-
-    public var currentHit: FindHit? {
-        let hits = findHits
-        guard !hits.isEmpty else { return nil }
-        return hits[min(findMatch, hits.count - 1)]
-    }
-
     public var findMatches: [Int] {
-        findHits.filter { $0.tab == tab }.map(\.index)
+        let needle = findNeedle
+        guard isFinding, !needle.isEmpty, let lines = detail?.transcript?.lines else { return [] }
+        return visibleLines.filter { lines[$0].text.localizedCaseInsensitiveContains(needle) }
     }
 
     public var currentMatch: Int? {
-        currentHit.flatMap { $0.tab == tab ? $0.index : nil }
+        let matches = findMatches
+        guard !matches.isEmpty else { return nil }
+        return matches[min(findMatch, matches.count - 1)]
     }
 
     public var canFind: Bool {
-        (hasTranscript || hasSummary) && detail?.meeting.state == .ready
+        hasTranscript && detail?.meeting.state == .ready
     }
 
     public func openFind() {
         guard canFind, focus.layer == .meeting else { return }
+        show(.transcript)
         focus.push(.transcriptFind)
     }
 
@@ -65,27 +53,16 @@ extension MeetingPanelStore {
                 "meeting.searched",
                 .attention,
                 target: .meeting(id),
-                p: ["where": "meeting", "hits": .int(findHits.count), "timed_out": false]
+                p: ["where": "transcript", "hits": .int(findMatches.count), "timed_out": false]
             )
         }
         focus.remove(.transcriptFind, cancelled: findNeedle.isEmpty)
         findQuery = ""
     }
 
-    func findQueryChanged() {
-        findMatch = findHits.firstIndex { $0.tab == tab } ?? 0
-        followMatch()
-    }
-
     private func stepMatch(by offset: Int) {
-        let count = findHits.count
+        let count = findMatches.count
         guard count > 0 else { return }
         findMatch = (min(findMatch, count - 1) + offset + count) % count
-        followMatch()
-    }
-
-    private func followMatch() {
-        guard let hit = currentHit, hit.tab != tab else { return }
-        show(hit.tab)
     }
 }

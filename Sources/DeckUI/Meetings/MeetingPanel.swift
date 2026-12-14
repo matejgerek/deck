@@ -77,7 +77,7 @@ public struct MeetingPanel: View {
             ScrollViewReader { reader in
                 scroller(detail)
                     .onChange(of: store.highlightedLine) { _, line in scroll(to: line, with: reader) }
-                    .onChange(of: store.currentHit) { _, hit in scroll(to: hit?.index, with: reader) }
+                    .onChange(of: store.currentMatch) { _, line in scroll(to: line, with: reader) }
             }
         }
     }
@@ -115,7 +115,7 @@ public struct MeetingPanel: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .help("Find in the summary and transcript")
+                            .help("Find in the transcript")
                         }
                     }
                     if let problem = store.problem {
@@ -124,7 +124,7 @@ public struct MeetingPanel: View {
                     switch store.tab {
                     case .summary:
                         if let summary = detail.summary {
-                            SummaryList(summary: summary, store: store)
+                            SummaryList(summary: summary)
                         }
                     case .transcript:
                         if let transcript = detail.transcript {

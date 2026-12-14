@@ -12,7 +12,7 @@ extension MeetingsCommandSet {
                 isAvailable: { $0.canFind }, perform: { $0.openFind() }
             ),
             transcriptCommand(
-                "panel.findSlash", "Find in meeting", KeyShortcut(.character("/")), layer: .meeting,
+                "panel.findSlash", "Find in transcript", KeyShortcut(.character("/")), layer: .meeting,
                 isAvailable: { $0.canFind }, perform: { $0.openFind() }
             ),
             transcriptCommand("find.next", "Next", KeyShortcut(.enter), layer: .transcriptFind, hint: true) { $0.nextMatch() },
