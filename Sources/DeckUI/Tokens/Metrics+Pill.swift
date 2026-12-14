@@ -7,4 +7,5 @@ extension Metrics {
     public static let pillWindowHeight: CGFloat = 80
     public static let pillShadowRadius: CGFloat = 16
     public static let pillShadowY: CGFloat = 8
+    public static let pillDrop: CGFloat = 8
 }
