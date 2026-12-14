@@ -13,9 +13,7 @@ extension TimeBlockStore {
         guard let target = target(among: schedule.knownCalendars) else {
             return .refused("No calendar Deck can add events to; pick one in Settings")
         }
-        var properties: [String: ActivityValue] = ["via": "explicit"]
-        if let estimate = item?.estimateMinutes { properties["fits_estimate"] = .bool(minutes >= estimate) }
-        let line = place(todo, title: name, at: start, minutes: minutes, on: target, properties: properties)
+        let line = place(todo, title: name, at: start, minutes: minutes, on: target, properties: ["via": "explicit"])
         return .ok("\(line): \(name)")
     }
 

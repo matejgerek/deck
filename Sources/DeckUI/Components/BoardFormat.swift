@@ -3,7 +3,7 @@ import DeckState
 import Foundation
 
 enum BoardFormat {
-    static func estimate(_ count: Int) -> String {
+    static func length(_ count: Int) -> String {
         guard count >= 60 else { return "\(count)m" }
         let rest = count % 60
         return rest == 0 ? "\(count / 60)h" : "\(count / 60)h \(rest)m"

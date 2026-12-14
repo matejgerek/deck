@@ -24,9 +24,6 @@ struct TodoMeta: View {
                 }
             }
             ForEach(item.tags, id: \.self) { Tag($0) }
-            if let estimate = item.estimate {
-                Text("· \(estimate)")
-            }
             if let deadline = todo.deadline {
                 Text("⚑ \(BoardFormat.deadline(deadline, today: today))")
                     .foregroundStyle(deadline <= today ? palette.hot : palette.text2)

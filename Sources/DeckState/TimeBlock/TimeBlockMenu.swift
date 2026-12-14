@@ -10,8 +10,4 @@ public struct TimeBlockMenu: OptionMenu, Hashable, Sendable {
     public var selected: Int
 
     public var options: [FreeSlot] { slots }
-
-    public func fits(_ slot: FreeSlot) -> Bool {
-        slot.minutes >= minutes
-    }
 }

@@ -22,7 +22,7 @@ enum FixtureLibraryTodos {
         return [
             Todo(
                 id: TodoID("u1"), title: "Prepare Kovac quarterly review", project: "Kovac rollout",
-                projectID: FixturePlaces.rollout, tags: ["work", "1h"], deadline: date(5), when: .date(date(3))
+                projectID: FixturePlaces.rollout, tags: ["work"], deadline: date(5), when: .date(date(3))
             ),
             Todo(
                 id: TodoID("u2"), title: "Pay rent", area: "Personal", areaID: FixturePlaces.personal,

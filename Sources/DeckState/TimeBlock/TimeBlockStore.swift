@@ -63,7 +63,7 @@ public final class TimeBlockStore {
         menu = TimeBlockMenu(
             todo: item.id,
             title: item.todo.title,
-            minutes: item.estimateMinutes ?? defaultMinutes,
+            minutes: defaultMinutes,
             calendar: target,
             slots: slots,
             selected: 0
@@ -71,7 +71,6 @@ public final class TimeBlockStore {
         var properties: [String: ActivityValue] = [
             "from": today.detail == nil ? "today" : "detail", "slot_count": .int(slots.count),
         ]
-        if let estimate = item.estimateMinutes { properties["estimate_min"] = .int(estimate) }
         activity.log("timeblock.opened", .attention, target: .todo(item.id), label: item.todo.title, p: properties)
         focus.area = .today
         focus.push(.timeBlockMenu)
@@ -89,11 +88,9 @@ public final class TimeBlockStore {
             return
         }
         let start = FreeSlots.roundUp(gap.start, to: Self.gapStep, calendar: schedule.calendar)
-        let minutes = min(item.estimateMinutes ?? defaultMinutes, Int(gap.end.timeIntervalSince(start) / 60))
+        let minutes = min(defaultMinutes, Int(gap.end.timeIntervalSince(start) / 60))
         guard minutes > 0 else { return }
-        place(item.id, title: item.todo.title, at: start, minutes: minutes, on: target, properties: [
-            "via": "gap", "fits_estimate": .bool(minutes >= (item.estimateMinutes ?? defaultMinutes)),
-        ])
+        place(item.id, title: item.todo.title, at: start, minutes: minutes, on: target, properties: ["via": "gap"])
     }
 
     public func move(by offset: Int) {
@@ -105,7 +102,7 @@ public final class TimeBlockStore {
         close(cancelled: false)
         let slot = menu.slots[index]
         place(menu.todo, title: menu.title, at: slot.start, minutes: min(menu.minutes, slot.minutes), on: menu.calendar, properties: [
-            "via": "menu", "slot_index": .int(index + 1), "fits_estimate": .bool(menu.fits(slot)),
+            "via": "menu", "slot_index": .int(index + 1),
         ])
     }
 
