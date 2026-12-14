@@ -20,7 +20,8 @@ public enum TodoContext {
             let shown = notes.count > notesLimit ? String(notes.prefix(notesLimit)) + "… (cut, the rest is in Deck)" : notes
             lines += ["Notes:", shown]
         }
-        lines.append(split.reference == nil ? "The to-do can be read through Deck's MCP." : "The to-do and the meeting can be read through Deck's MCP.")
+        let readable = split.reference == nil ? "The to-do" : "The to-do and the meeting"
+        lines.append("\(readable) can be read through Deck's MCP.")
         return lines.joined(separator: "\n")
     }
 
