@@ -54,7 +54,6 @@ struct TranscriptList: View {
                     in: RoundedRectangle(cornerRadius: Radius.button, style: .continuous)
                 )
                 .padding(-Spacing.highlightInset)
-                .animation(.easeOut(duration: Motion.lineHighlight), value: isLit)
                 .id(index)
             }
         }

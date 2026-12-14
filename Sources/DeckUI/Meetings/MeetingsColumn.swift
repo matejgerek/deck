@@ -71,7 +71,6 @@ public struct MeetingsColumn: View {
                 .padding(.horizontal, Spacing.xs)
                 .padding(.top, Spacing.xxs)
                 .padding(.bottom, Spacing.s)
-                .animation(Motion.easeOut(Motion.suggestionFade), value: groups.map(\.suggestions))
             }
             if !store.recent.isEmpty {
                 Text("RECENT RECORDINGS")
@@ -117,7 +116,6 @@ public struct MeetingsColumn: View {
                 )
                 .id(MeetingsColumnRow.suggestion(group.id, suggestion.id))
                 .agentRing(store.index(of: suggestion.id, in: group.id).map { ActivityTarget.suggestion($0, of: group.id) })
-                .transition(.opacity)
             }
         }
     }

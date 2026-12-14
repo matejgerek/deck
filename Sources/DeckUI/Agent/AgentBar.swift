@@ -32,7 +32,6 @@ public struct AgentBar: View {
         .background(palette.popover, in: shape)
         .clipShape(shape)
         .overlay { shape.strokeBorder(border(phase, palette, agent), lineWidth: Spacing.hairline) }
-        .background { if phase.isBusy { AgentPulse(shape: shape, period: Motion.agentBarRing) } }
         .animation(reduceMotion ? nil : Motion.easeOut(Motion.agentStateChange), value: kind(phase))
     }
 
@@ -41,10 +40,8 @@ public struct AgentBar: View {
         switch phase {
         case let .listening(partial):
             AgentListeningContent(partial: partial)
-        case let .thinking(request):
-            AgentBusyContent(request: request, action: "Understanding your request")
-        case let .working(request, action):
-            AgentBusyContent(request: request, action: action)
+        case let .thinking(request), let .working(request, _):
+            AgentBusyContent(request: request, action: busyAction(phase))
         case let .done(summary):
             AgentResultContent(head: summary.head, text: summary.text, note: summary.note, isDone: true, store: store)
         case let .failed(message, _):
@@ -52,6 +49,11 @@ public struct AgentBar: View {
         case .idle:
             EmptyView()
         }
+    }
+
+    private func busyAction(_ phase: AgentPhase) -> String {
+        if case let .working(_, action) = phase { return action }
+        return "Understanding your request"
     }
 
     private func border(_ phase: AgentPhase, _ palette: Palette, _ agent: AgentPalette) -> Color {

@@ -110,7 +110,6 @@ public struct ScheduleCard: View {
                                 .padding(.bottom, Spacing.xl)
                         }
                     }
-                    .animation(Motion.easeOut(Motion.rowChange), value: agenda.rows)
                 }
                 .onChange(of: selected) { _, id in
                     guard let id else { return }

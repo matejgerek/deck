@@ -23,18 +23,21 @@ struct AgentBusyContent: View {
                 .foregroundStyle(AgentPalette.current(scheme).ink)
                 .lineLimit(1)
                 .id(action)
-                .transition(insertion)
+                .transition(step)
         }
         .frame(maxWidth: Metrics.agentActionMax, alignment: .leading)
         .fixedSize(horizontal: true, vertical: false)
         .clipped()
-        .animation(reduceMotion ? nil : Motion.easeOut(Motion.agentTick), value: action)
+        .animation(Motion.easeOut(Motion.agentTick), value: action)
         .accessibilityLabel(action)
         Keycap("esc")
     }
 
-    private var insertion: AnyTransition {
-        guard !reduceMotion else { return .identity }
-        return .asymmetric(insertion: .opacity.combined(with: .offset(y: Metrics.agentTickRise)), removal: .identity)
+    private var step: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .opacity.combined(with: .offset(y: Metrics.agentTickRise)),
+            removal: .opacity.combined(with: .offset(y: -Metrics.agentTickRise))
+        )
     }
 }

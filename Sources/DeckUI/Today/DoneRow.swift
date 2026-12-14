@@ -37,7 +37,6 @@ struct DoneRow: View {
         .contentShape(shape)
         .onTapGesture(perform: toggle)
         .padding(.top, Spacing.s)
-        .animation(Motion.easeOut(Motion.columnFocus), value: isExpanded)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }

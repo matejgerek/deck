@@ -50,7 +50,6 @@ public struct Card<Accessory: View, Content: View>: View {
             }
         }
         .shadow(color: palette.shadow, radius: Metrics.shadowRadius, y: Metrics.shadowY)
-        .animation(Motion.easeOut(Motion.columnFocus), value: isFocused)
     }
 }
 

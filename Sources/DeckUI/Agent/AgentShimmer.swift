@@ -10,7 +10,7 @@ struct AgentShimmer: View {
             if reduceMotion {
                 line(width).offset(x: (proxy.size.width - width) / 2)
             } else {
-                TimelineView(.animation(minimumInterval: Motion.pulseFrame)) { context in
+                TimelineView(.animation) { context in
                     let progress = Motion.cycle(at: context.date, period: Motion.agentShimmer)
                     line(width).offset(x: -width + progress * (proxy.size.width + width))
                 }

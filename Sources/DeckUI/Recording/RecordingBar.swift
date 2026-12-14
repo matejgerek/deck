@@ -38,7 +38,7 @@ public struct RecordingBar: View {
             MeetingButton(title: "Record", key: "R", style: .record) { click("recording.prompt.record") { store.record() } }
             MeetingButton(title: "Skip", key: "esc") { click("recording.prompt.skip") { store.skipPrompt() } }
         case let .recording(session):
-            RecordDot(color: palette.record, pulses: true)
+            RecordDot(color: palette.record)
             Text(session.title).font(TypeScale.recordingTitle).foregroundStyle(palette.text).lineLimit(1)
             if let ending = triggers.ending {
                 PillCountdown(ending: ending, subtle: palette.text2).font(TypeScale.note).foregroundStyle(palette.warn).lineLimit(1)
