@@ -22,7 +22,7 @@ enum OverlayContent {
             }
         } right: {
             VStack(spacing: Spacing.xxl) {
-                NowCard(schedule: board.schedule, today: board.today, joiner: meetings.joiner)
+                NowCard(schedule: board.schedule, joiner: meetings.joiner)
                 ScheduleCard(store: board.schedule)
             }
         } floating: {

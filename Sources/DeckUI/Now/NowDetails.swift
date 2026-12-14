@@ -5,7 +5,6 @@ import SwiftUI
 struct NowDetails<Hints: View>: View {
     @Environment(\.colorScheme) private var scheme
     let status: NowStatus
-    let openCount: Int?
     let joinHint: JoinHint?
     @ViewBuilder let hints: (JoinHint) -> Hints
 
@@ -28,10 +27,7 @@ struct NowDetails<Hints: View>: View {
                     detail([BoardFormat.range(next.event), place(next.event)].compactMap(\.self))
                 }
             case .clear:
-                title("Nothing else on the calendar")
-                if let openCount {
-                    detail([openCount == 1 ? "1 to-do in Now" : "\(openCount) to-dos in Now"])
-                }
+                EmptyView()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
