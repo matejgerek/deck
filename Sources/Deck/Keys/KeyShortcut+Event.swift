@@ -14,13 +14,28 @@ extension KeyShortcut {
             self.init(key, modifiers: modifiers)
             return
         }
-        guard let base = event.characters(byApplyingModifiers: [])?.first else { return nil }
-        if base.isLetter || !modifiers.contains(.shift) {
-            self.init(.character(Character(base.lowercased())), modifiers: modifiers)
+        // Slovak, Czech and French layouts type letters on the number row and need Shift for digits.
+        if let digit = Self.digit(Int(event.keyCode)) {
+            self.init(.character(digit), modifiers: modifiers.subtracting(.shift))
             return
         }
-        guard let shifted = event.characters(byApplyingModifiers: .shift)?.first else { return nil }
-        self.init(.character(shifted), modifiers: modifiers.subtracting(.shift))
+        // A shifted symbol counts as itself, even where its key types a letter without Shift, as ú and / on Slovak.
+        if modifiers.contains(.shift), let shifted = event.characters(byApplyingModifiers: .shift)?.first, !shifted.isLetter {
+            self.init(.character(shifted), modifiers: modifiers.subtracting(.shift))
+            return
+        }
+        guard let base = event.characters(byApplyingModifiers: [])?.first else { return nil }
+        self.init(.character(Character(base.lowercased())), modifiers: modifiers)
+    }
+
+    private static func digit(_ code: Int) -> Character? {
+        let row = [kVK_ANSI_0, kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5, kVK_ANSI_6, kVK_ANSI_7, kVK_ANSI_8, kVK_ANSI_9]
+        let pad = [
+            kVK_ANSI_Keypad0, kVK_ANSI_Keypad1, kVK_ANSI_Keypad2, kVK_ANSI_Keypad3, kVK_ANSI_Keypad4,
+            kVK_ANSI_Keypad5, kVK_ANSI_Keypad6, kVK_ANSI_Keypad7, kVK_ANSI_Keypad8, kVK_ANSI_Keypad9,
+        ]
+        guard let value = row.firstIndex(of: code) ?? pad.firstIndex(of: code) else { return nil }
+        return Character(String(value))
     }
 
     private static func namedKey(_ code: Int) -> Key? {
