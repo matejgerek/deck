@@ -8,7 +8,7 @@ struct MoveText {
     let activity: ActivityTracker
 
     static let skipped: Set<String> = [
-        "layer.entered", "layer.left", "command.run", "command.refused", "todo.write_settled", "timeblock.opened",
+        "layer.entered", "layer.left", "command.run", "command.refused", "todo.write_settled",
         "palette.opened", "palette.closed", "recording.warning_changed", "recording.countdown_ended",
     ]
     private static let skippedObjects: Set<String> = ["app", "health", "permission", "setting", "pipeline", "agent"]
@@ -44,7 +44,6 @@ struct MoveText {
         case "meeting.searched": return "searched meetings"
         case "event.joined": return "joined \(thing)"
         case "event.edited": return "edited event \(thing)"
-        case "timeblock.created": return "blocked time for \(thing)"
         case "recording.started": return "started recording"
         case "recording.stopped": return "stopped recording"
         case "action.undone": return "undid the last change"

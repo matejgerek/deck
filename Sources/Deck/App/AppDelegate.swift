@@ -41,7 +41,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             focus: focus,
             registry: registry,
             activity: activity,
-            blockCalendar: { settings.timeBlockCalendarID },
             opener: LinkOpener { [weak self] url in
                 // Get out of the way so the app that opens the link comes to the front.
                 self?.overlay?.hide(via: "link_open", restoringFocus: false)

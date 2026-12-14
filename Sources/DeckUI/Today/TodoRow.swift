@@ -9,17 +9,15 @@ struct TodoRow: View {
     let store: TodayStore
     let item: TodayItem
     let today: Day
-    let blockedAt: Date?
     let isSelected: Bool
     let isEditing: Bool
     let isUnsaved: Bool
-    var isLinked = false
     var showsPlace = true
 
     var body: some View {
         let palette = Palette.current(scheme)
         let style = SelectionStyle(palette: palette, focus: columnFocus)
-        Row(isSelected: isSelected, isLinked: isLinked, tint: tint(palette)) {
+        Row(isSelected: isSelected, tint: tint(palette)) {
             CheckBox(isOn: item.isDone) { click("today.complete.x") { store.toggleComplete(item.id) } }
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 if isEditing {
@@ -31,7 +29,7 @@ struct TodoRow: View {
                         .foregroundStyle(item.isDone ? palette.text3 : isSelected ? style.text : palette.text)
                 }
                 if !item.isDone || item.isLingering {
-                    TodoMeta(item: item, today: today, blockedAt: blockedAt, isUnsaved: isUnsaved, showsPlace: showsPlace)
+                    TodoMeta(item: item, today: today, isUnsaved: isUnsaved, showsPlace: showsPlace)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -50,7 +50,7 @@ extension MeetingsStore {
             target: .todo(todo),
             outcome: .ok,
             label: draft.title,
-            p: ["via": "meeting", "tag_count": 0, "has_estimate": false, "has_deadline": .bool(draft.deadline != nil)]
+            p: ["via": "meeting", "tag_count": 0, "has_deadline": .bool(draft.deadline != nil)]
         )
     }
 

@@ -6,23 +6,27 @@ public struct NowCard: View {
     @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     private let schedule: ScheduleStore
-    private let today: TodayStore
     private let joiner: MeetingJoiner
 
-    public init(schedule: ScheduleStore, today: TodayStore, joiner: MeetingJoiner) {
+    public init(schedule: ScheduleStore, joiner: MeetingJoiner) {
         self.schedule = schedule
-        self.today = today
         self.joiner = joiner
     }
 
     public var body: some View {
-        if let status = schedule.nowStatus {
+        if schedule.nowStatus == .clear {
+            Card(title(.clear), isPrimary: true) {
+                Text(accessory(.clear))
+            } content: {
+                EmptyView()
+            }
+        } else if let status = schedule.nowStatus {
             Card(title(status), isPrimary: true) {
                 Text(accessory(status))
             } content: {
                 HStack(alignment: .center, spacing: Spacing.ringGap) {
                     ring(status)
-                    NowDetails(status: status, openCount: today.currentList?.nowCount, joinHint: joinHint(status)) {
+                    NowDetails(status: status, joinHint: joinHint(status)) {
                         JoinHintLine(
                             hint: $0,
                             join: { click("board.join") { joiner.join() } },

@@ -9,7 +9,6 @@ extension TodayStore {
             properties["list"] = item.todo.isEvening ? "evening" : "today"
             properties["overdue"] = .bool(item.todo.deadline.map { $0 < (currentList?.day ?? Day(now())) } ?? false)
             properties["from"] = detail?.todo == item.id ? "detail" : "list"
-            if let minutes = item.estimateMinutes { properties["estimate_min"] = .int(minutes) }
         case .evening:
             properties["to"] = "evening"
         case .today, .intoNow:

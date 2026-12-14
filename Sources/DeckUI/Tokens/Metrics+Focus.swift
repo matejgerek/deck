@@ -5,8 +5,6 @@ extension Metrics {
     public static let focusGlowOpacity: Double = 0.07
     public static let focusGlow: CGFloat = 3
     public static let unfocusedColumnOpacity: Double = 0.86
-    public static let linkTint: Double = 0.07
-    public static let linkDash: [CGFloat] = [4, 3]
     public static let joinSoonMinutes: Int = 10
     public static let joinKeyTint: Double = 0.2
     public static let joinKeyBorder: Double = 0.45

@@ -6,11 +6,9 @@ public struct ScheduleCard: View {
     @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     private let store: ScheduleStore
-    private let linkedTitle: () -> String?
 
-    public init(store: ScheduleStore, linkedTitle: @escaping () -> String? = { nil }) {
+    public init(store: ScheduleStore) {
         self.store = store
-        self.linkedTitle = linkedTitle
     }
 
     public var body: some View {
@@ -86,7 +84,6 @@ public struct ScheduleCard: View {
     private func list(_ agenda: ScheduleAgenda?) -> some View {
         if let agenda {
             let selected = store.selectedRowID(in: agenda)
-            let linked = store.showsTomorrow ? nil : linkedTitle()
             ScrollViewReader { proxy in
                 FitScrollView {
                     LazyVStack(alignment: .leading, spacing: .zero) {
@@ -94,7 +91,7 @@ public struct ScheduleCard: View {
                             if agenda.nowLineBefore == row.id {
                                 NowLine(now: agenda.now)
                             }
-                            rowView(row, selected: selected, linked: linked)
+                            rowView(row, selected: selected)
                                 .id(row.id)
                                 .onTapGesture { click("schedule.select") { store.select(row: row.id) } }
                         }
@@ -120,16 +117,12 @@ public struct ScheduleCard: View {
     }
 
     @ViewBuilder
-    private func rowView(_ row: ScheduleRow, selected: ScheduleRowID?, linked: String?) -> some View {
+    private func rowView(_ row: ScheduleRow, selected: ScheduleRowID?) -> some View {
         switch row {
         case let .event(entry):
-            EventRow(
-                entry: entry,
-                isSelected: selected == row.id,
-                isLinked: linked == entry.event.title && !entry.event.isAllDay && !entry.isDeclined
-            )
+            EventRow(entry: entry, isSelected: selected == row.id)
         case let .gap(gap):
-            GapRow(gap: gap, isSelected: selected == row.id, showsAction: store.isFocused && selected == row.id)
+            GapRow(gap: gap, isSelected: selected == row.id)
         }
     }
 }

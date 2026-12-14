@@ -7,8 +7,6 @@ struct TodayListView: View {
     @Environment(\.colorScheme) private var scheme
     let store: TodayStore
     let list: TodayList
-    let blockStarts: [String: Date]
-    let linkedTitle: String?
 
     var body: some View {
         let selection = store.selection
@@ -136,11 +134,9 @@ struct TodayListView: View {
                         store: store,
                         item: item,
                         today: list.day,
-                        blockedAt: item.isDone ? nil : blockStarts[item.todo.title],
                         isSelected: selection == item.id,
                         isEditing: editing == .title(item.id),
                         isUnsaved: unsaved[item.id] != nil,
-                        isLinked: linkedTitle == item.todo.title,
                         showsPlace: showsPlace
                     )
                 }

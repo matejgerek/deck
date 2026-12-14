@@ -3,12 +3,6 @@ import DeckState
 import Foundation
 
 enum BoardFormat {
-    static func estimate(_ count: Int) -> String {
-        guard count >= 60 else { return "\(count)m" }
-        let rest = count % 60
-        return rest == 0 ? "\(count / 60)h" : "\(count / 60)h \(rest)m"
-    }
-
     static func since(_ day: Day, today: Day, calendar: Calendar = .current) -> String {
         guard let date = day.start(in: calendar) else { return day.description }
         if let week = day.adding(days: 7, calendar: calendar), week > today {

@@ -7,6 +7,7 @@ import Observation
 public final class ScheduleStore {
     public private(set) var state: CardState<ScheduleDay> = .empty(reason: "Nothing scheduled today")
     public private(set) var now: Date
+    private var hasLoaded = false
     public private(set) var showsEarlier = false
     public internal(set) var showsTomorrow = false
     public internal(set) var tomorrow: ScheduleDay?
@@ -67,6 +68,7 @@ public final class ScheduleStore {
     }
 
     public var nowStatus: NowStatus? {
+        guard hasLoaded else { return nil }
         if let day = shownDay { return ScheduleAgenda(day: day, now: now, showsEarlier: true).status }
         if case .unavailable = state { return nil }
         return .clear
@@ -129,6 +131,7 @@ public final class ScheduleStore {
             isEmpty: { $0.events.isEmpty },
             emptyReason: "Nothing scheduled today"
         )
+        hasLoaded = true
         activity.noteRefresh("calendar", trigger: trigger, started: started, result: result)
         activity.noteCard("schedule", provider: "calendar", health: health, state: state, result: result)
         if case let .success(day) = result {

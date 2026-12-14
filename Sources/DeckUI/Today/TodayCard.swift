@@ -5,17 +5,8 @@ import SwiftUI
 public struct TodayCard: View {
     @Environment(\.click) private var click
     private let store: TodayStore
-    private let blockStarts: () -> [String: Date]
-    private let linkedTitle: () -> String?
-
-    public init(
-        store: TodayStore,
-        blockStarts: @escaping () -> [String: Date] = { [:] },
-        linkedTitle: @escaping () -> String? = { nil }
-    ) {
+    public init(store: TodayStore) {
         self.store = store
-        self.blockStarts = blockStarts
-        self.linkedTitle = linkedTitle
     }
 
     public var body: some View {
@@ -26,10 +17,10 @@ public struct TodayCard: View {
         } content: {
             switch store.list {
             case let .content(list):
-                TodayListView(store: store, list: list, blockStarts: blockStarts(), linkedTitle: linkedTitle())
+                TodayListView(store: store, list: list)
             case let .degraded(list, reason):
                 CardMessage(text: reason)
-                TodayListView(store: store, list: list, blockStarts: blockStarts(), linkedTitle: linkedTitle())
+                TodayListView(store: store, list: list)
             case let .empty(reason):
                 if store.editing == .newTodo {
                     NewTodoRow(store: store)

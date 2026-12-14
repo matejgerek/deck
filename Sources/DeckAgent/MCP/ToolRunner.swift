@@ -23,6 +23,5 @@ struct ToolRunner {
         ToolRunner(AddProjectsTool.self),
         ToolRunner(UpdateProjectsTool.self),
         ToolRunner(ReviewSuggestionsTool.self),
-        ToolRunner(BlockTimeTool.self),
     ]
 }

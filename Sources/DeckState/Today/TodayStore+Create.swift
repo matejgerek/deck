@@ -99,8 +99,7 @@ extension TodayStore {
         }
         var properties: [String: ActivityValue] = [
             "via": .string(via),
-            "tag_count": .int(draft.tags.filter { !TodayItem.isEstimate($0) }.count),
-            "has_estimate": .bool(draft.tags.contains(where: TodayItem.isEstimate)),
+            "tag_count": .int(draft.tags.count),
             "has_deadline": .bool(draft.deadline != nil),
             "when": .string(draft.when.activityOption),
         ]
