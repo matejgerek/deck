@@ -22,7 +22,7 @@ struct TodayListView: View {
                     if editing == .newTodo {
                         NewTodoRow(store: store).id(TodayListView.newRowID)
                     }
-                    nowSection
+                    nowSection.id(TodayListView.nowRowID)
                     ForEach(list.groups) { group in
                         GroupLabel(title: group.title, detail: Self.detail(group))
                         rows(group.items, showsPlace: false)
@@ -66,7 +66,7 @@ struct TodayListView: View {
             }
             .onChange(of: selection) { _, id in
                 guard let id else { return }
-                proxy.scrollTo(id)
+                scroll(to: id, with: proxy)
             }
             .onChange(of: isDoneRowSelected) { _, isSelected in
                 guard isSelected else { return }
@@ -78,12 +78,31 @@ struct TodayListView: View {
             }
             .onChange(of: detail) { _, detail in
                 guard let detail else { return }
+                if isInNow(detail.todo) { proxy.scrollTo(TodayListView.nowRowID) }
                 proxy.scrollTo(DetailAnchor(todo: detail.todo, field: detail.field))
             }
             .onChange(of: editing) { _, editing in
                 guard editing == .newTodo else { return }
                 proxy.scrollTo(TodayListView.newRowID)
             }
+        }
+    }
+
+    private func isInNow(_ id: TodoID) -> Bool {
+        list.now.contains { $0.id == id }
+    }
+
+    // Now's rows live inside one section view, which the lazy list drops once it's far off screen,
+    // so bring the section back before scrolling to the row.
+    private func scroll(to id: TodoID, with proxy: ScrollViewProxy) {
+        guard isInNow(id) else {
+            proxy.scrollTo(id)
+            return
+        }
+        proxy.scrollTo(TodayListView.nowRowID)
+        Task { @MainActor in
+            await Task.yield()
+            proxy.scrollTo(id)
         }
     }
 
@@ -142,4 +161,5 @@ struct TodayListView: View {
     private static let newRowID = "new-todo"
     private static let olderRowID = "older-row"
     private static let doneRowID = "done-row"
+    private static let nowRowID = "now-section"
 }
