@@ -4,11 +4,40 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+concurrency:
+  # A newer push to a pull request cancels its older run; every push to main runs to the end.
+  group: release-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  runner:
+    # Build on Matej's Mac (warm caches, the same Xcode as local builds) while its runner is online,
+    # else on GitHub's hosted Mac. The Mac stamps MAC_RUNNER_HEARTBEAT every minute while its runner is
+    # online. Fork pull requests always go to the hosted Mac; the runner also refuses them itself.
+    runs-on: ubuntu-latest
+    outputs:
+      runner: ${{ steps.pick.outputs.runner }}
+    steps:
+      - id: pick
+        env:
+          HEARTBEAT: ${{ vars.MAC_RUNNER_HEARTBEAT }}
+          TRUSTED: >-
+            ${{ github.event_name == 'push'
+              || (github.event_name == 'workflow_dispatch' && github.triggering_actor == github.repository_owner)
+              || (github.event_name == 'pull_request'
+                  && github.event.pull_request.head.repo.full_name == github.repository
+                  && github.event.pull_request.user.login == github.repository_owner
+                  && github.triggering_actor == github.repository_owner) }}
+        run: |
+          AGE=$(( $(date +%s) - ${HEARTBEAT:-0} ))
+          if [[ "$TRUSTED" == true && $AGE -lt 150 ]]; then RUNNER=deck-mac; else RUNNER=macos-26; fi
+          echo "Mac runner last seen ${AGE}s ago, trusted: $TRUSTED, building on $RUNNER"
+          echo "runner=$RUNNER" >> "$GITHUB_OUTPUT"
   release:
+    needs: runner
     uses: matejgerek/hub/.github/workflows/release.yml@v1
     with:
       publish: ${{ github.event_name != 'pull_request' }}
+      runner: ${{ needs.runner.outputs.runner }}
     permissions:
       contents: write
     secrets:
