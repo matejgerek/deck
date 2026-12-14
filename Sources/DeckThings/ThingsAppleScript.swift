@@ -41,7 +41,7 @@ struct ThingsAppleScript: Sendable {
         case .trash: return trash(id)
         case let .move(place): return move(state, to: place)
         case let .schedule(when, reminder):
-            guard reminder == nil || when == .someday else { return nil }
+            guard reminder == nil || when == .someday || when == .anytime else { return nil }
             return schedule(when, of: id, today: today)
         case let .edit(edit):
             guard edit.appendChecklist == nil else { return nil }
@@ -73,6 +73,7 @@ struct ThingsAppleScript: Sendable {
         case .today: return ThingsAppleScript(name: "today", lines: ["move \(todo) to list \"Today\""], arguments: [id])
         case .evening: return nil
         case .someday: return ThingsAppleScript(name: "someday", lines: ["move \(todo) to list \"Someday\""], arguments: [id])
+        case .anytime: return ThingsAppleScript(name: "anytime", lines: ["move \(todo) to list \"Anytime\""], arguments: [id])
         case .tomorrow:
             return ThingsAppleScript(name: "tomorrow", lines: ["schedule \(todo) for (current date) + 1 * days"], arguments: [id])
         case let .date(day) where day <= today:

@@ -11,9 +11,11 @@ enum UpdateTodosTool: AgentTool {
     static let definition = ToolDefinition(
         name: "update_todos",
         title: "Update to-dos",
-        description: "Change one or more to-dos in one call, in Today or any other Things list: mark done, reopen, "
+        description: "Change one or more to-dos in one call, in Open work or any other Things list: mark done, reopen, "
             + "cancel, move to another day, rename, edit notes, tags, deadline or checklist, or move to another "
-            + "project, area or heading. Use ids from the screen text or get_todos. Put every to-do the user mentioned "
+            + "project, area or heading. Now is Things Today for work to-dos and holds at most 3: when \"now\" "
+            + "puts a to-do in Now and \"anytime\" takes it out. If Now is full, ask which one to take out. "
+            + "Use ids from the screen text or get_todos. Put every to-do the user mentioned "
             + "into this one call. Example: {\"changes\": [{\"id\": \"todo:R7KQ2A\", \"status\": \"done\"}, "
             + "{\"id\": \"todo:H1PX7M\", \"when\": \"tomorrow\"}, {\"id\": \"todo:C4LM9B\", \"when\": \"2026-12-15\", "
             + "\"project\": \"project:L4SS2Q\"}]}.",
@@ -21,7 +23,9 @@ enum UpdateTodosTool: AgentTool {
             "changes": ToolDefinition.list(of: [
                 "id": ToolDefinition.text("A to-do id such as todo:R7KQ2A"),
                 "status": ["enum": ["done", "open", "canceled"]],
-                "when": ToolDefinition.text("today, evening, tomorrow, someday, a weekday name, or YYYY-MM-DD"),
+                "when": ToolDefinition.text(
+                    "now (same as today), anytime (out of Now), evening, tomorrow, someday, a weekday name, or YYYY-MM-DD"
+                ),
                 "title": ToolDefinition.text("New title"),
                 "notes": ToolDefinition.text("Replaces the notes"),
                 "append_notes": ToolDefinition.text("Added under the existing notes"),

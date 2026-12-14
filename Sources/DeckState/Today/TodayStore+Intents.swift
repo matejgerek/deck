@@ -68,15 +68,37 @@ extension TodayStore {
                 actions.say("Already in This Evening")
                 return .refused("It's already in This Evening: \(item.todo.title)")
             }
+            if !item.todo.isInToday, let full = nowIsFull() { return full }
             return perform(.evening, on: id, context: context)
         case .today:
-            guard item.todo.isEvening else { return .refused("It's already in Today: \(item.todo.title)") }
-            return perform(.today, on: id, context: context)
+            if item.todo.isEvening { return perform(.today, on: id, context: context) }
+            guard !item.todo.isInToday else { return .refused("It's already in Now: \(item.todo.title)") }
+            if let full = nowIsFull() { return full }
+            return perform(.intoNow, on: id, context: context)
+        case .anytime:
+            guard item.todo.isInToday else { return .refused("It isn't in Now: \(item.todo.title)") }
+            return perform(.outOfNow, on: id, context: context)
         case .tomorrow, .date, .someday:
             var properties = positionProperties(item)
             properties["option"] = .string(option ?? when.activityOption)
             return deferTodo(item, to: when, label: label, properties: properties)
         }
+    }
+
+    public func toggleNow(_ id: TodoID) {
+        guard let item = currentList?.item(id) else { return }
+        schedule(id, to: item.todo.isInToday ? .anytime : .today)
+    }
+
+    public func moveToSomeday(_ id: TodoID) {
+        _ = schedule(id, to: .someday, label: TodoSchedule.someday.label(), option: "someday")
+    }
+
+    func nowIsFull() -> IntentOutcome? {
+        guard let list = currentList, list.nowCount >= Self.nowLimit else { return nil }
+        actions.say("Now holds \(Self.nowLimit). Take one out with T first")
+        let titles = list.now.filter { !$0.isDone }.map(\.todo.title).joined(separator: "; ")
+        return .refused("Now is full (\(Self.nowLimit) to-dos): \(titles). Ask which one to take out first")
     }
 
     func edit(_ id: TodoID, _ edit: TodoEdit, properties: [String: ActivityValue]) -> IntentOutcome {
@@ -113,7 +135,8 @@ extension TodayStore {
     private func undoDefer(_ id: TodoID, original: Todo) {
         hidden.remove(id)
         actions.say("Undone")
-        sendSchedule(original.isEvening ? .evening : .today, to: id, corr: nil) { [weak self] in
+        let back: TodoSchedule = original.isEvening ? .evening : original.isInToday ? .today : .anytime
+        sendSchedule(back, to: id, corr: nil) { [weak self] in
             self?.actions.failed("Couldn't move it back") { [weak self] in self?.undoDefer(id, original: original) }
         }
     }

@@ -17,7 +17,7 @@ extension FixtureTodoProvider {
         switch todo.when {
         case .today, .evening: return true
         case let .date(date): return date <= day
-        case .tomorrow, .someday, nil: return false
+        case .tomorrow, .anytime, .someday, nil: return false
         }
     }
 

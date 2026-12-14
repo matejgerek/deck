@@ -93,6 +93,38 @@ public actor ThingsTodoProvider: TodoProvider {
         return TodaySnapshot(day: day, todos: rule.todos(from: rows))
     }
 
+    public func openWork() async throws -> TodaySnapshot {
+        let date = now()
+        let day = Day(date, calendar: calendar)
+        let dayStart = calendar.startOfDay(for: date)
+        let (todayRows, anytimeRows, grouped) = try await database().read { db in
+            let grouped = try Bool.fetchOne(db, sql: ThingsSQL.groupTodayByParent) ?? false
+            var todayRows = try ThingsTodoRow.fetchAll(
+                db,
+                sql: ThingsSQL.todayCandidates,
+                arguments: ["dayStart": dayStart.timeIntervalSince1970]
+            )
+            var anytimeRows = try ThingsTodoRow.fetchAll(
+                db,
+                sql: ThingsSQL.anytimeTodos,
+                arguments: ["today": ThingsPackedDate.encode(day)]
+            )
+            try Self.attachDetails(to: &todayRows, in: db)
+            try Self.attachDetails(to: &anytimeRows, in: db)
+            return (todayRows, anytimeRows, grouped)
+        }
+        let rule = ThingsTodayRule(
+            day: day,
+            dayStart: dayStart,
+            calendar: calendar,
+            order: ThingsTodayOrder(groupedByParent: grouped)
+        )
+        let inToday = rule.todos(from: todayRows)
+        let seen = Set(inToday.map(\.id))
+        let anytime = anytimeRows.map { $0.todo(today: day, calendar: calendar) }.filter { !seen.contains($0.id) }
+        return TodaySnapshot(day: day, todos: inToday + anytime)
+    }
+
     var tokenOverride: String? {
         tokenSource().flatMap { $0.isEmpty ? nil : $0 }
     }

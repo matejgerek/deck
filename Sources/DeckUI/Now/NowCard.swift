@@ -22,7 +22,7 @@ public struct NowCard: View {
             } content: {
                 HStack(alignment: .center, spacing: Spacing.ringGap) {
                     ring(status)
-                    NowDetails(status: status, openCount: today.currentList?.openCount, joinHint: joinHint(status)) {
+                    NowDetails(status: status, openCount: today.currentList?.nowCount, joinHint: joinHint(status)) {
                         JoinHintLine(
                             hint: $0,
                             join: { click("board.join") { joiner.join() } },

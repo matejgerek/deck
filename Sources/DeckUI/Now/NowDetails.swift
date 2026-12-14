@@ -30,7 +30,7 @@ struct NowDetails<Hints: View>: View {
             case .clear:
                 title("Nothing else on the calendar")
                 if let openCount {
-                    detail([openCount == 1 ? "1 to-do still open" : "\(openCount) to-dos still open"])
+                    detail([openCount == 1 ? "1 to-do in Now" : "\(openCount) to-dos in Now"])
                 }
             }
         }

@@ -12,8 +12,10 @@ extension TodayStore {
             if let minutes = item.estimateMinutes { properties["estimate_min"] = .int(minutes) }
         case .evening:
             properties["to"] = "evening"
-        case .today:
+        case .today, .intoNow:
             properties["to"] = "today"
+        case .outOfNow:
+            properties["to"] = "anytime"
         case let .move(place, _):
             switch place {
             case .noProjectOrArea:
@@ -37,7 +39,7 @@ extension TodayStore {
 
     func positionProperties(_ item: TodayItem) -> [String: ActivityValue] {
         var properties: [String: ActivityValue] = ["has_deadline": .bool(item.todo.deadline != nil)]
-        if let list = currentList, let index = (list.today + list.evening).firstIndex(where: { $0.id == item.id }) {
+        if let list = currentList, let index = list.open.firstIndex(where: { $0.id == item.id }) {
             properties["position"] = .int(index + 1)
         }
         if let projectID = item.todo.projectID { properties["project_id"] = .string(projectID.rawValue) }

@@ -8,6 +8,7 @@ extension TodayStore {
     }
 
     public var isDoneRowSelected: Bool { cursor == .doneRow }
+    public var isOlderRowSelected: Bool { cursor == .olderRow }
 
     public var selectedItem: TodayItem? {
         selection.flatMap { currentList?.item($0) }
@@ -22,6 +23,9 @@ extension TodayStore {
         if currentList?.done.contains(where: { $0.id == id }) == true {
             showsDone = true
         }
+        if currentList?.older.contains(where: { $0.id == id }) == true {
+            showsOlder = true
+        }
         place(.todo(id))
         focus.area = .today
     }
@@ -29,6 +33,18 @@ extension TodayStore {
     public func selectDoneRow() {
         place(.doneRow)
         focus.area = .today
+    }
+
+    public func selectOlderRow() {
+        place(.olderRow)
+        focus.area = .today
+    }
+
+    public func toggleOlder() {
+        if showsOlder, let id = selection, currentList?.older.contains(where: { $0.id == id }) == true {
+            place(.olderRow)
+        }
+        showsOlder.toggle()
     }
 
     public func toggleDone() {
@@ -61,13 +77,18 @@ extension TodayStore {
         let cursors = cursors
         guard !cursors.isEmpty else { return nil }
         if picksDoneRow, cursors.contains(.doneRow) { return .doneRow }
+        if picksOlderRow, cursors.contains(.olderRow) { return .olderRow }
         if let selectedID, cursors.contains(.todo(selectedID)) { return .todo(selectedID) }
         return cursors.first
     }
 
     private var cursors: [TodayCursor] {
         guard let list = currentList else { return [] }
-        var result = (list.today + list.evening).map { TodayCursor.todo($0.id) }
+        var result = (list.now + list.groups.flatMap(\.items)).map { TodayCursor.todo($0.id) }
+        if !list.older.isEmpty {
+            result.append(.olderRow)
+            if showsOlder { result += list.older.map { .todo($0.id) } }
+        }
         guard !list.done.isEmpty else { return result }
         result.append(.doneRow)
         if showsDone {
@@ -81,8 +102,13 @@ extension TodayStore {
         case let .todo(id):
             selectedID = id
             picksDoneRow = false
+            picksOlderRow = false
+        case .olderRow:
+            picksOlderRow = true
+            picksDoneRow = false
         case .doneRow:
             picksDoneRow = true
+            picksOlderRow = false
         }
     }
 }

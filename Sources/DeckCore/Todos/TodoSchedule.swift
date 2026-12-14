@@ -5,5 +5,6 @@ public enum TodoSchedule: Hashable, Sendable, Codable {
     case evening
     case tomorrow
     case date(Day)
+    case anytime
     case someday
 }

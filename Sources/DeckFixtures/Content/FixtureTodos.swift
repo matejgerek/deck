@@ -39,12 +39,15 @@ enum FixtureTodos {
             ),
             Todo(
                 id: TodoID("t4"), title: "Send November invoice", project: "Finance", projectID: FixturePlaces.finance,
-                tags: ["admin", "15m"], deadline: day.next("Fri"), when: .today
+                tags: ["admin", "15m"], deadline: day.next("Fri"), when: nil, created: day.at(9, 0, daysFromToday: -5)
             ),
-            Todo(id: TodoID("t5"), title: "Reply to Martina about offsite", tags: ["email", "10m"], when: .today),
+            Todo(
+                id: TodoID("t5"), title: "Reply to Martina about offsite", tags: ["email", "10m"], when: nil,
+                created: day.at(10, 0, daysFromToday: -30), modified: day.at(10, 0, daysFromToday: -21)
+            ),
             Todo(
                 id: TodoID("t6"), title: "Share Figma link with Tomáš", project: "Deck", projectID: FixturePlaces.deck,
-                tags: ["work", "5m"], when: .today
+                tags: ["work", "5m"], when: nil, created: day.at(8, 30)
             ),
             Todo(
                 id: TodoID("t7"), title: "Book dentist appointment", isEvening: true, area: "Personal",
@@ -88,20 +91,21 @@ enum FixtureTodos {
         [
             Todo(
                 id: TodoID("t15"), title: "Check analytics export fields for Petra", project: "Deck",
-                projectID: FixturePlaces.deck, tags: ["work", "30m"], deadline: day.next("Thu"), when: .today
+                projectID: FixturePlaces.deck, tags: ["work", "30m"], deadline: day.next("Thu"), when: nil,
+                created: day.at(9, 0, daysFromToday: -4)
             ),
             Todo(
                 id: TodoID("t16"), title: "Prepare Q1 capacity plan", area: "Kovac Logistics", areaID: FixturePlaces.kovac,
-                tags: ["deep", "1h"], when: .today
+                tags: ["deep", "1h"], when: nil, created: day.at(9, 0, daysFromToday: -1)
             ),
             Todo(
                 id: TodoID("t11"), title: "Update onboarding copy", project: "Deck", projectID: FixturePlaces.deck,
                 tags: ["writing"], deadline: day.day.adding(days: -1, calendar: day.calendar),
-                checklist: ChecklistProgress(done: 2, total: 5), when: .today
+                checklist: ChecklistProgress(done: 2, total: 5), when: nil, created: day.at(9, 0, daysFromToday: -9)
             ),
             Todo(
                 id: TodoID("t12"), title: "Book a room for final rounds", area: "Hiring", areaID: FixturePlaces.hiring,
-                tags: ["admin", "5m"], when: .today
+                tags: ["admin", "5m"], when: nil, created: day.at(9, 0, daysFromToday: -6)
             ),
             Todo(
                 id: TodoID("t13"), title: "Water the plants", isEvening: true, area: "Personal", areaID: FixturePlaces.personal,

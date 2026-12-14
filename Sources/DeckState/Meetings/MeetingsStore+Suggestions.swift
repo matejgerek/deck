@@ -220,7 +220,7 @@ extension MeetingsStore {
         case let (nil, .other(name)): shown = "\(name): \(suggestion.title)"
         }
         let reference = MeetingReference(title: meeting.title, id: meeting.id)
-        return TodoDraft(title: shown, notes: reference.block, when: .today, deadline: suggestion.due, place: place)
+        return TodoDraft(title: shown, notes: reference.block, when: .anytime, deadline: suggestion.due, place: place)
     }
 
     private static func handled(_ suggestion: SuggestedTodo) -> IntentOutcome {

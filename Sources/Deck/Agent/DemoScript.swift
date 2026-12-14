@@ -49,7 +49,7 @@ final class DemoScript {
 
     private func moveToFriday(in run: AgentRunID) async throws(AgentRunError) {
         guard let list = today.currentList,
-              let item = list.today.first(where: { $0.todo.title == "Send November invoice" }) ?? list.today.last,
+              let item = list.open.first(where: { $0.todo.title == "Send November invoice" }) ?? list.open.last,
               let friday = Self.nextFriday(after: list.day)
         else { return }
         activity.remember(item.todo.title, for: .todo(item.id))

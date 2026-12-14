@@ -10,7 +10,7 @@ public enum ThingsProbe {
         let provider = ThingsTodoProvider()
         var report = ThingsProbeReport(health: await provider.health)
         do {
-            report.content = try await provider.today()
+            report.content = try await provider.openWork()
         } catch {
             report.error = String(describing: error)
         }

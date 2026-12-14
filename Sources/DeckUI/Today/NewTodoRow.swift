@@ -11,7 +11,7 @@ struct NewTodoRow: View {
             CheckBox(isOn: false) {}
                 .disabled(true)
             ZStack(alignment: .leading) {
-                TodoTitleField(store: store, placeholder: "New to-do for Today, e.g. Call the bank #admin @project")
+                TodoTitleField(store: store, placeholder: "New to-do, e.g. Call the bank #admin @project")
                 if let place = store.newTodoPlace {
                     HStack(spacing: Spacing.s) {
                         Text(store.editText).font(TypeScale.todoTitle).lineLimit(1).fixedSize().hidden()
@@ -20,7 +20,7 @@ struct NewTodoRow: View {
                     .allowsHitTesting(false)
                 }
             }
-            Text("Today")
+            Text("Anytime")
                 .font(TypeScale.caption)
                 .foregroundStyle(palette.text2)
                 .fixedSize()

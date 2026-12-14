@@ -43,6 +43,13 @@ public actor FixtureTodoProvider: TodoProvider {
         return TodaySnapshot(day: day, todos: todos.filter(isInToday))
     }
 
+    public func openWork() async throws -> TodaySnapshot {
+        try check()
+        let inToday = todos.filter(isInToday)
+        let seen = Set(inToday.map(\.id))
+        return TodaySnapshot(day: day, todos: inToday + list(.anytime, days: 0).filter { !seen.contains($0.id) })
+    }
+
     @discardableResult
     public func apply(_ mutation: TodoMutation, to todo: TodoID) async throws -> TodoWriteReport {
         try check()
@@ -84,7 +91,7 @@ public actor FixtureTodoProvider: TodoProvider {
 
     private func schedule(_ index: Int, _ when: TodoSchedule) {
         let normalized = normalize(when)
-        todos[index].when = normalized
+        todos[index].when = normalized == .anytime ? nil : normalized
         todos[index].isEvening = normalized == .evening
         inbox.remove(todos[index].id)
     }

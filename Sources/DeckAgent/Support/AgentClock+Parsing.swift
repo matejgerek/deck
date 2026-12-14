@@ -8,6 +8,7 @@ extension AgentClock {
         case "evening", "this evening", "tonight": return .evening
         case "tomorrow": return .tomorrow
         case "someday", "later": return .someday
+        case "anytime", "out of now", "not now": return .anytime
         default:
             guard let day = day(text) else { return nil }
             if day == today { return .today }

@@ -16,6 +16,9 @@ extension TodayStore {
         }
         let complete = onSelection { $0.toggleComplete($1) }
         let evening = onSelection { $0.toggleEvening($1) }
+        let now = onSelection { $0.toggleNow($1) }
+        let someday = onSelection { $0.moveToSomeday($1) }
+        let isOpen: @MainActor () -> Bool = { [weak self] in self?.selectedItem.map { !$0.isDone } ?? false }
         let postpone: @MainActor () -> Void = { [weak self] in self?.beginDefer() }
         let open = onSelection { $0.openInThings($1) }
         return [
@@ -25,7 +28,29 @@ extension TodayStore {
             command("today.complete", "Done", .character("."), modifiers: .command, hints: true, when: hasSelection, complete),
             command("today.complete.x", "Complete or reopen", .character("x"), when: hasSelection, complete),
             command(TodayStore.deferCommand.rawValue, "Defer", .character("d"), hints: true, when: hasSelection, postpone),
-            command("today.evening", "This Evening", .character("e"), hints: true, when: hasSelection, evening),
+            command("today.evening", "This Evening", .character("e"), when: hasSelection, evening),
+            Command(
+                id: CommandID("today.now"),
+                title: "Now",
+                shortcut: KeyShortcut(.character("t")),
+                area: .today,
+                showsInHints: true,
+                liveHintTitle: { [weak self] in self?.selectedItem?.todo.isInToday == true ? "Out of Now" : "Now" },
+                isAvailable: isOpen,
+                perform: now
+            ),
+            command("today.someday", "Someday", .character("s"), hints: true, when: isOpen, someday),
+            Command(
+                id: CommandID("today.older.toggle"),
+                title: "Expand or collapse older to-dos",
+                shortcut: KeyShortcut(.enter),
+                area: .today,
+                showsInHints: true,
+                liveHintTitle: { [weak self] in self?.showsOlder == true ? "Collapse older" : "Expand older" },
+                logsRun: true,
+                isAvailable: { [weak self] in self?.isOlderRowSelected ?? false },
+                perform: { [weak self] in self?.toggleOlder() }
+            ),
             command("today.detail", "Open", .enter, hints: true, when: hasSelection) { [weak self] in self?.openDetail() },
             Command(
                 id: CommandID("today.done.toggle"),

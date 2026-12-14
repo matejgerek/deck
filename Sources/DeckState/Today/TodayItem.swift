@@ -6,12 +6,14 @@ public struct TodayItem: Identifiable, Hashable, Sendable {
     public var isLingering: Bool
     public var isFresh: Bool
     public var hasNotes: Bool
+    public var isNew = false
 
     public var id: TodoID { todo.id }
     public var isDone: Bool { todo.status != .open }
     public var estimate: String? { todo.tags.first(where: Self.isEstimate) }
     public var tags: [String] { todo.tags.filter { !Self.isEstimate($0) } }
     public var place: String? { todo.project ?? todo.area }
+    public var meeting: MeetingReference? { MeetingReference.split(todo.notes).reference }
 
     public var estimateMinutes: Int? {
         guard let estimate, let unit = estimate.last, let count = Int(estimate.dropLast()) else { return nil }

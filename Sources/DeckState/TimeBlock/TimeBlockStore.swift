@@ -80,7 +80,7 @@ public final class TimeBlockStore {
     public func block(into gap: FreeGap) {
         guard let item = today.selectedItem, !item.isDone else {
             refuse("no_selection")
-            actions.say("Select an open to-do in Today first")
+            actions.say("Select an open to-do in Open work first")
             return
         }
         guard let target = target(among: schedule.knownCalendars) else {

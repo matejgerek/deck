@@ -12,7 +12,7 @@ enum DetailFormat {
 
     static func when(_ todo: Todo, isDone: Bool) -> String {
         if isDone { return todo.status == .canceled ? "Canceled" : "Done" }
-        var parts = [todo.isEvening ? "This Evening" : "Today"]
+        var parts = [todo.isEvening ? "Now, this evening" : todo.isInToday ? "Now" : "Anytime"]
         if let reminder = todo.reminder { parts.append("reminder \(DeckFormat.time(reminder))") }
         if todo.repeats { parts.append("repeats") }
         return parts.joined(separator: " · ")

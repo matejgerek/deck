@@ -44,7 +44,7 @@ struct ScreenText {
     }
 
     private func todayFocus() -> String {
-        guard let item = stores.today.selectedItem else { return "Focus: Today, nothing selected" }
+        guard let item = stores.today.selectedItem else { return "Focus: Open work, nothing selected" }
         var notes: [String] = []
         if item.isDone { notes.append("done") }
         if item.todo.isEvening { notes.append("evening") }
@@ -52,7 +52,7 @@ struct ScreenText {
         if let place = text.place(item.todo) { notes.append(place) }
         if stores.today.detail?.todo == item.id { notes.append("details open") }
         let suffix = notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))"
-        return "Focus: Today › \(item.todo.title.quoted()) [\(stores.ids.todo(item.id))]\(suffix)"
+        return "Focus: Open work › \(item.todo.title.quoted()) [\(stores.ids.todo(item.id))]\(suffix)"
     }
 
     private func scheduleFocus() -> String {
@@ -82,14 +82,19 @@ struct ScreenText {
     }
 
     private func todayLine() -> String {
-        guard let list = stores.today.currentList else { return "Today: \(Self.reason(stores.today.list))" }
-        let open = (list.today + list.evening).filter { !$0.isDone }
-        guard !open.isEmpty else { return "Today: nothing open" }
-        var items = open.prefix(Self.todayLimit).map { item in
+        guard let list = stores.today.currentList else { return "Open work: \(Self.reason(stores.today.list))" }
+        let open = list.open.filter { !$0.isDone }
+        guard !open.isEmpty else { return "Open work: nothing open" }
+        let now = list.now.filter { !$0.isDone }
+        let rest = open.filter { !$0.todo.isInToday }
+        let line = { (item: TodayItem) in
             "[\(stores.ids.todo(item.id))] \(item.todo.title)" + (item.todo.isEvening ? " (evening)" : "")
         }
-        if open.count > Self.todayLimit { items.append("+\(open.count - Self.todayLimit) below") }
-        return "Today, \(open.count) open: " + items.joined(separator: " · ")
+        var parts = ["Now \(now.count) of \(TodayStore.nowLimit): " + (now.isEmpty ? "empty" : now.map(line).joined(separator: " · "))]
+        var items = rest.prefix(Self.todayLimit).map { item in line(item) + (item.place.map { " (\($0))" } ?? "") }
+        if rest.count > Self.todayLimit { items.append("+\(rest.count - Self.todayLimit) below") }
+        if !items.isEmpty { parts.append("By project: " + items.joined(separator: " · ")) }
+        return "Open work, \(open.count) open. " + parts.joined(separator: ". ")
     }
 
     private func scheduleLine() -> String {
