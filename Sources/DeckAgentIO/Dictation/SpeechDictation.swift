@@ -7,7 +7,7 @@ public actor SpeechDictation: Dictation {
     private static let prepareLimit: Duration = .seconds(10)
     private static let finishLimit: Duration = .seconds(5)
     private static let installLimit: Duration = .seconds(300)
-    private static let tapFrames: AVAudioFrameCount = 4096
+    private static let tapFrames: AVAudioFrameCount = 1024
 
     private var session: DictationSession?
     private var generation = 0
