@@ -6,6 +6,7 @@ public struct CommandPalette: View {
     @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
     @Environment(\.overlayTop) private var overlayTop
+    @Environment(\.appearsActive) private var appearsActive
     @Bindable private var store: PaletteStore
     @FocusState private var isFieldFocused: Bool
     private let now: () -> Date
@@ -57,9 +58,21 @@ public struct CommandPalette: View {
         .frame(width: Metrics.centreColumn)
         .padding(.top, overlayTop)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .onAppear { isFieldFocused = true }
+        .onAppear { focusField() }
         .onChange(of: store.isFrontmost) { _, isFrontmost in
-            if isFrontmost { isFieldFocused = true }
+            if isFrontmost { focusField() }
+        }
+        .onChange(of: appearsActive) { _, isActive in
+            if isActive, store.isFrontmost { focusField() }
+        }
+    }
+
+    // Setting focus while the field is being inserted can be dropped, and a stale true makes later sets no-ops.
+    private func focusField() {
+        isFieldFocused = false
+        Task { @MainActor in
+            await Task.yield()
+            isFieldFocused = true
         }
     }
 

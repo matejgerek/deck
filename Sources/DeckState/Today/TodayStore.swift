@@ -20,6 +20,7 @@ public final class TodayStore {
     public var areas: Set<AreaID>? {
         didSet { if areas != oldValue { rebuildList() } }
     }
+    public var copyContext: (@MainActor (Todo) -> Void)?
     public var showsNoArea = true {
         didSet { if showsNoArea != oldValue { rebuildList() } }
     }

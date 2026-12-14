@@ -52,6 +52,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         board.today.areas = settings.shownAreaIDs
         board.today.showsNoArea = settings.showsNoArea
+        board.today.copyContext = { [weak self] todo in
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(TodoContext.text(for: todo), forType: .string)
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(600))
+                self?.overlay?.hide(via: "copy_leave")
+            }
+        }
         let meetings = makeMeetings(composition: composition, board: board, focus: focus, registry: registry, activity: activity)
         meetingsWiring = meetings
         let agent = makeAgent(agentParts(composition, board, meetings, settings, (focus, activity, moves)), registry)
