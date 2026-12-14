@@ -58,7 +58,7 @@ extension TodayStore {
             return Self.stillAdding
         }
         var context = TodoIntentContext()
-        if let option {
+        if let option, when != .today, when != .anytime {
             context.event = "todo.deferred"
             context.properties["option"] = .string(option)
         }

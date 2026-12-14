@@ -6,6 +6,7 @@ struct GroupLabel: View {
     var detail: String?
     var isAccent = false
     var isWarning = false
+    var key: (cap: String, label: String)?
 
     var body: some View {
         let palette = Palette.current(scheme)
@@ -20,6 +21,14 @@ struct GroupLabel: View {
                     .foregroundStyle(isWarning ? palette.warn : palette.text3)
             }
             Spacer(minLength: .zero)
+            if let key {
+                HStack(spacing: Spacing.xs) {
+                    Keycap(key.cap)
+                    Text(key.label)
+                        .font(TypeScale.caption)
+                        .foregroundStyle(palette.text3)
+                }
+            }
         }
         .lineLimit(1)
         .padding(.horizontal, Spacing.xl)
