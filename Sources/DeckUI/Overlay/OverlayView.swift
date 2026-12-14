@@ -58,7 +58,6 @@ public struct OverlayView<Left: View, Centre: View, Right: View, Floating: View>
         return content
             .environment(\.columnFocus, state)
             .opacity(state == .unfocused ? Metrics.unfocusedColumnOpacity : 1)
-            .animation(Motion.easeOut(Motion.columnFocus), value: state)
             .frame(width: width, alignment: .top)
             .frame(maxHeight: .infinity, alignment: .top)
     }

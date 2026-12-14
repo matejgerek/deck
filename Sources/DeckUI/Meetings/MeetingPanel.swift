@@ -86,7 +86,7 @@ public struct MeetingPanel: View {
         guard let line else { return }
         Task { @MainActor in
             await Task.yield()
-            withAnimation(.easeOut(duration: Motion.lineHighlight)) { reader.scrollTo(line, anchor: .center) }
+            reader.scrollTo(line, anchor: .center)
         }
     }
 

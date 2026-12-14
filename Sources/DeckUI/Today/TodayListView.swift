@@ -62,7 +62,6 @@ struct TodayListView: View {
                         }
                     }
                 }
-                .animation(Motion.easeOut(Motion.rowChange), value: list)
             }
             .onChange(of: selection) { _, id in
                 guard let id else { return }

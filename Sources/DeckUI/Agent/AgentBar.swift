@@ -32,7 +32,6 @@ public struct AgentBar: View {
         .background(palette.popover, in: shape)
         .clipShape(shape)
         .overlay { shape.strokeBorder(border(phase, palette, agent), lineWidth: Spacing.hairline) }
-        .background { if phase.isBusy { AgentPulse(shape: shape, period: Motion.agentBarRing) } }
         .animation(reduceMotion ? nil : Motion.easeOut(Motion.agentStateChange), value: kind(phase))
     }
 
