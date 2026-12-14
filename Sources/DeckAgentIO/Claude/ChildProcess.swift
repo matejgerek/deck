@@ -12,6 +12,10 @@ final class ChildProcess: Sendable {
 
     private let state = Mutex(State())
 
+    var hasExited: Bool {
+        state.withLock { $0.exited }
+    }
+
     func launched(pid: Int32) {
         state.withLock { $0.pid = pid }
     }

@@ -2,28 +2,33 @@ import DeckCore
 import Foundation
 
 extension AgentStore {
-    func startRun(_ request: String, listened: Int) {
-        let id = AgentRunID("r_" + String(UInt64.random(in: .min ... .max), radix: 36))
+    func startRun(_ request: String, listened: Int, runID: AgentRunID, warmup: Task<AgentAccess?, Never>) {
         let prompt = request + "\n\n" + context.screenText()
         let services = services
         let systemPrompt = context.systemPrompt
-        var active = AgentActiveRun(id: id, request: request, started: activity.now())
+        var active = AgentActiveRun(id: runID, request: request, started: activity.now())
         activity.log(
             "agent.run_started",
-            origin: voice(id),
+            origin: voice(runID),
             p: ["words": .int(request.split(whereSeparator: \.isWhitespace).count), "listen_ms": .int(listened)]
         )
         active.task = Task { [weak self] in
             let result: Result<AgentReply, AgentRunError>
             do throws(AgentRunError) {
-                let access = try await services.endpoint.open(for: id)
-                let request = AgentRequest(run: id, prompt: prompt, systemPrompt: systemPrompt, access: access)
+                let access: AgentAccess
+                if let warmed = await warmup.value {
+                    access = warmed
+                } else {
+                    access = try await services.endpoint.open(for: runID)
+                }
+                let request = AgentRequest(run: runID, prompt: prompt, systemPrompt: systemPrompt, access: access)
                 result = .success(try await services.runner.run(request))
             } catch {
                 result = .failure(error)
             }
-            await services.endpoint.revoke(id)
-            await self?.finished(id, result)
+            await services.runner.discard(runID)
+            await services.endpoint.revoke(runID)
+            await self?.finished(runID, result)
         }
         run = active
         changes = 0
