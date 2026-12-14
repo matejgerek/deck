@@ -6,6 +6,7 @@ public struct RecordingPill: View {
     private let recording: RecordingStore
     private let triggers: RecordingTriggers
     private let hotKey: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(recording: RecordingStore, triggers: RecordingTriggers, hotKey: String) {
         self.recording = recording
@@ -14,6 +15,24 @@ public struct RecordingPill: View {
     }
 
     public var body: some View {
+        ZStack { phaseContent }
+            .animation(reduceMotion ? nil : Motion.easeOut(Motion.pillEnter), value: isShowing)
+            .animation(reduceMotion ? nil : Motion.easeOut(Motion.pillChange), value: triggers.ending != nil)
+    }
+
+    private var isShowing: Bool {
+        switch recording.phase {
+        case .prompt, .recording: true
+        case .idle, .processing, .ready, .failed: false
+        }
+    }
+
+    private var entrance: AnyTransition {
+        let insertion: AnyTransition = reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -Metrics.pillDrop))
+        return .asymmetric(insertion: insertion, removal: .identity)
+    }
+
+    @ViewBuilder private var phaseContent: some View {
         let palette = Palette.dark
         switch recording.phase {
         case let .prompt(event):
@@ -23,6 +42,7 @@ public struct RecordingPill: View {
                 PillHint(keys: [hotKey, "R"], text: "to record", tint: palette.recordText)
             }
             .accessibilityLabel("\(event.title) started. Press \(hotKey), then R, to record.")
+            .transition(entrance)
         case let .recording(session):
             if let ending = triggers.ending {
                 capsule(trailing: Spacing.pillTrailing, ending: ending) {

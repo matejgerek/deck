@@ -5,6 +5,7 @@ import SwiftUI
 public struct MeetingPanel: View {
     @Environment(\.click) private var click
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let store: MeetingPanelStore
     private let now: () -> Date
 
@@ -139,8 +140,10 @@ public struct MeetingPanel: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, Spacing.l)
             .padding(.horizontal, Spacing.panelHorizontal)
+            .animation(reduceMotion ? nil : Motion.easeOut(Motion.processingDone), value: detail.meeting.state == .ready)
         }
         .scrollIndicators(.never)
+        .id(detail.meeting.id)
     }
 
     private func aside(_ detail: MeetingDetail, now: Date) -> some View {
