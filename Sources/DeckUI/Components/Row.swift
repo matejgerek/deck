@@ -5,7 +5,6 @@ public struct Row<Content: View>: View {
     @Environment(\.columnFocus) private var columnFocus
     private let isSelected: Bool
     private let isHighlighted: Bool
-    private let isLinked: Bool
     private let tint: Color?
     private let spacing: CGFloat
     private let content: Content
@@ -13,14 +12,12 @@ public struct Row<Content: View>: View {
     public init(
         isSelected: Bool = false,
         isHighlighted: Bool = false,
-        isLinked: Bool = false,
         tint: Color? = nil,
         spacing: CGFloat = Spacing.xl,
         @ViewBuilder content: () -> Content
     ) {
         self.isSelected = isSelected
         self.isHighlighted = isHighlighted
-        self.isLinked = isLinked
         self.tint = tint
         self.spacing = spacing
         self.content = content()
@@ -38,19 +35,12 @@ public struct Row<Content: View>: View {
         .padding(.horizontal, Spacing.rowHorizontal)
         .foregroundStyle(isSelected ? style.text : palette.text)
         .background(background(palette, style), in: shape)
-        .overlay {
-            if isLinked {
-                shape.strokeBorder(palette.accent, style: StrokeStyle(lineWidth: Spacing.hairline, dash: Metrics.linkDash))
-            } else {
-                shape.strokeBorder(isSelected ? style.border : .clear, lineWidth: Spacing.hairline)
-            }
-        }
+        .overlay { shape.strokeBorder(isSelected ? style.border : .clear, lineWidth: Spacing.hairline) }
         .contentShape(shape)
     }
 
     private func background(_ palette: Palette, _ style: SelectionStyle) -> Color {
         if isSelected { return style.background }
-        if isLinked { return palette.accent.opacity(Metrics.linkTint) }
         if let tint { return tint }
         return isHighlighted ? palette.nowBackground : .clear
     }

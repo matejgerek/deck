@@ -41,11 +41,6 @@ extension ScheduleStore {
         return agenda?.entries.first { $0.id == id }
     }
 
-    public var focusedBlockTitle: String? {
-        guard isFocused, !showsTomorrow, let event = selectedEntry?.event, !event.isAllDay, !event.isDeclined else { return nil }
-        return event.title
-    }
-
     public var joinTarget: ScheduleEntry? {
         guard let day = shownDay else { return nil }
         let entries = ScheduleAgenda(day: day, now: now, showsEarlier: true).entries.filter { entry in

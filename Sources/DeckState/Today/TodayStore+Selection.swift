@@ -14,11 +14,6 @@ extension TodayStore {
         selection.flatMap { currentList?.item($0) }
     }
 
-    public var focusedTodoTitle: String? {
-        guard isFocused, let item = selectedItem else { return nil }
-        return item.todo.title
-    }
-
     public func select(_ id: TodoID) {
         if currentList?.done.contains(where: { $0.id == id }) == true {
             showsDone = true

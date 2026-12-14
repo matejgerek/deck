@@ -62,11 +62,6 @@ public final class SettingsModel {
         self.activity = activity
     }
 
-    public var writableCalendars: [CalendarInfo] {
-        guard case let .content(all) = calendars else { return [] }
-        return all.filter(\.isWritable)
-    }
-
     public func refresh() async {
         readStoredSecrets()
         loginItem = login.state

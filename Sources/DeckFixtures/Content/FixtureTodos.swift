@@ -76,7 +76,7 @@ enum FixtureTodos {
         Three bets for the quarter, one page.
 
         1. Meetings: transcripts land in Today without manual work.
-        2. Calendar: blocking time from a to-do in two keys.
+        2. Calendar: join any call in one key.
         3. Capture: one hotkey from anywhere.
         4. Polish: the board opens under 100 ms.
         5. Reliability: every write confirms or says why not.

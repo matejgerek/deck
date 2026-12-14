@@ -18,22 +18,17 @@ enum OverlayContent {
             VStack(spacing: Spacing.centreGap) {
                 ConsoleBar(store: meetings.palette, agent: agent)
                 RecordingBar(store: meetings.recording, triggers: meetings.triggers) { meetings.review() }
-                TodayCard(
-                    store: board.today,
-                    blockStarts: { board.schedule.blockStarts },
-                    linkedTitle: { board.schedule.focusedBlockTitle }
-                )
+                TodayCard(store: board.today)
             }
         } right: {
             VStack(spacing: Spacing.xxl) {
                 NowCard(schedule: board.schedule, today: board.today, joiner: meetings.joiner)
-                ScheduleCard(store: board.schedule) { board.today.focusedTodoTitle }
+                ScheduleCard(store: board.schedule)
             }
         } floating: {
             ZStack {
                 DeferMenuView(store: board.today)
                 DeadlineMenuView(store: board.today)
-                TimeBlockMenuView(store: board.blocks)
                 EventEditor(store: board.schedule)
                 MeetingPanel(store: meetings.panel, now: now)
                 MeetingDeleteConfirm(store: meetings.panel)

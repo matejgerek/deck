@@ -6,12 +6,11 @@ struct EventRow: View {
     @Environment(\.colorScheme) private var scheme
     let entry: ScheduleEntry
     let isSelected: Bool
-    var isLinked = false
 
     var body: some View {
         let palette = Palette.current(scheme)
         let event = entry.event
-        Row(isSelected: isSelected, isHighlighted: entry.phase == .now, isLinked: isLinked, spacing: Spacing.l) {
+        Row(isSelected: isSelected, isHighlighted: entry.phase == .now, spacing: Spacing.l) {
             RoundedRectangle(cornerRadius: Radius.bar)
                 .fill(entry.color.map { Color($0) } ?? palette.text3)
                 .frame(width: Metrics.calendarBar)

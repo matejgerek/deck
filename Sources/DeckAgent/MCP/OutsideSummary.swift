@@ -13,7 +13,6 @@ enum OutsideSummary {
         case "add_projects": ("added", "project")
         case "update_projects": ("changed", "project")
         case "review_suggestions": ("handled", "suggested to-do")
-        case "block_time": ("blocked time for", "to-do")
         default: ("made", "change")
         }
     }

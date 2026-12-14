@@ -19,10 +19,6 @@ struct CalendarSettingsSection: View {
                         }
                     }
                 }
-                Picker("Time blocks go to", selection: Bindable(model.settings).timeBlockCalendarID) {
-                    Text("Choose a calendar").tag(CalendarID?.none)
-                    ForEach(model.writableCalendars) { Text($0.title).tag(CalendarID?.some($0.id)) }
-                }
             case let .empty(reason):
                 Text(reason).foregroundStyle(.secondary)
             case let .unavailable(reason, fix):

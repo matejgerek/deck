@@ -13,7 +13,6 @@ enum AgentWiring {
             board: AgentBoard(
                 today: board.today,
                 schedule: board.schedule,
-                blocks: board.blocks,
                 panel: parts.meetings.panel,
                 recording: parts.meetings.recording,
                 focus: parts.focus,

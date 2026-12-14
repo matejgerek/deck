@@ -6,7 +6,6 @@ struct TodoMeta: View {
     @Environment(\.colorScheme) private var scheme
     let item: TodayItem
     let today: Day
-    let blockedAt: Date?
     var isUnsaved = false
     var showsPlace = true
 
@@ -32,9 +31,6 @@ struct TodoMeta: View {
             }
             if let meeting = item.meeting {
                 Text(BoardFormat.meeting(meeting, today: today))
-            }
-            if let blockedAt {
-                Text("◷ \(DeckFormat.time(blockedAt))").foregroundStyle(palette.accent)
             }
             if let checklist = todo.checklist {
                 Text("☰ \(checklist.done)/\(checklist.total)")

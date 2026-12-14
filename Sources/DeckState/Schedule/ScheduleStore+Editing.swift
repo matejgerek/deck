@@ -54,11 +54,6 @@ extension ScheduleStore {
         endEdit(cancelled: true)
     }
 
-    public var blockStarts: [String: Date] {
-        let events = shownDay?.events.filter { !$0.isAllDay && !$0.isDeclined } ?? []
-        return Dictionary(events.map { ($0.title, $0.start) }, uniquingKeysWith: min)
-    }
-
     private func endEdit(cancelled: Bool) {
         editing = nil
         editTitle = ""
