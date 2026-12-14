@@ -13,11 +13,15 @@ struct AreaSettingsSection: View {
                 ForEach(model.areas) { area in
                     Toggle(area.title, isOn: shown(area.id))
                 }
+                Toggle("No area", isOn: Bindable(model.settings).showsNoArea)
             }
         } header: {
             Text("Open work")
         } footer: {
-            Text("Deck shows open to-dos from these Things areas. The others stay in Things, untouched.")
+            Text(
+                "Deck shows open to-dos from these Things areas. \"No area\" covers to-dos and projects outside any area. "
+                    + "The others stay in Things, untouched."
+            )
                 .foregroundStyle(.secondary)
         }
     }

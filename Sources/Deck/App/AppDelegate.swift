@@ -51,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             now: composition.now
         )
         board.today.areas = settings.shownAreaIDs
+        board.today.showsNoArea = settings.showsNoArea
         let meetings = makeMeetings(composition: composition, board: board, focus: focus, registry: registry, activity: activity)
         meetingsWiring = meetings
         let agent = makeAgent(agentParts(composition, board, meetings, settings, (focus, activity, moves)), registry)
@@ -130,6 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             meetings.start()
             Watch.changes(of: { settings.shownCalendarIDs }, perform: { _ in board.schedule.reload(.change) })
             Watch.changes(of: { settings.shownAreaIDs }, perform: { board.today.areas = $0 })
+            Watch.changes(of: { settings.showsNoArea }, perform: { board.today.showsNoArea = $0 })
             dayObserver = NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated {
                     activity?.log("app.day_started", .system)

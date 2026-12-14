@@ -13,7 +13,7 @@ public struct DeferMenuView: View {
     public var body: some View {
         if let menu = store.deferMenu {
             OptionMenuView(
-                header: "When for “\(menu.title)”",
+                header: "Defer “\(menu.title)”",
                 options: menu.options,
                 selected: menu.selected,
                 title: \.title,

@@ -8,13 +8,13 @@ struct TodayListParts {
     var lingering: Set<TodoID> = []
     var fresh: Set<TodoID> = []
     var areas: Set<AreaID>?
+    var showsNoArea = true
     var areaOf: (ProjectID) -> AreaID? = { _ in nil }
     var moment = Date()
 
     func isInScope(_ todo: Todo) -> Bool {
-        guard let areas else { return true }
-        if let area = todo.areaID { return areas.contains(area) }
-        if let project = todo.projectID { return areaOf(project).map(areas.contains) ?? false }
-        return true
+        let area = todo.areaID ?? todo.projectID.flatMap(areaOf)
+        guard let area else { return showsNoArea }
+        return areas?.contains(area) ?? true
     }
 }
