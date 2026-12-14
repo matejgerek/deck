@@ -32,7 +32,7 @@ struct PlaceIndex {
             return found
         }
         let known = project.headings.map(\.title).joined(separator: ", ")
-        let hint = known.isEmpty ? "it has no headings, and Things can't add headings later" : "its headings are \(known)"
+        let hint = known.isEmpty ? "it has no headings, and headings can't be added later" : "its headings are \(known)"
         throw IDProblem("The project \(project.title) has no heading \(text.quoted()); \(hint).")
     }
 

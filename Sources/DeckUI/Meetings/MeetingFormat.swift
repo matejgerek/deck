@@ -50,8 +50,25 @@ enum MeetingFormat {
     }
 
     static func panelMeta(_ meeting: Meeting, now: Date) -> String {
-        [when(meeting, now: now), meeting.people.joined(separator: ", "), languages(meeting.languages)]
+        [when(meeting, now: now), attendees(meeting.people), languages(meeting.languages)]
             .filter { !$0.isEmpty }
             .joined(separator: " · ")
+    }
+
+    static let attendeesShown = 3
+
+    // Calendars list some people by name and others only by email, often the same person twice.
+    static func attendees(_ people: [String]) -> String {
+        let names = people.filter { !$0.contains("@") }
+        let squashed = Set(names.map { $0.lowercased().filter(\.isLetter) })
+        let emails = people.filter { $0.contains("@") }.filter { email in
+            let local = email.split(separator: "@").first.map(String.init) ?? email
+            return !squashed.contains(local.lowercased().filter(\.isLetter))
+        }
+        guard !names.isEmpty else { return emails.isEmpty ? "" : "\(emails.count) \(emails.count == 1 ? "person" : "people")" }
+        let shown = names.prefix(attendeesShown)
+        let others = names.count - shown.count + emails.count
+        let list = shown.joined(separator: ", ")
+        return others == 0 ? list : "\(list) and \(others) \(others == 1 ? "other" : "others")"
     }
 }

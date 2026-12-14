@@ -36,7 +36,7 @@ enum BlockTimeTool: AgentTool {
             return .invalid([error.message], tool: definition.name)
         }
         guard let todo = await TodoFetcher(context: context).todos([id])[id] else {
-            return .invalid(["Things has no to-do for \(input.todo) any more."], tool: definition.name)
+            return .invalid(["There is no to-do \(input.todo) any more."], tool: definition.name)
         }
         guard let start = context.clock.moment(input.start) else {
             let problem = "start \(input.start.quoted()) isn't a time; use 15:00, tomorrow 09:30 or 2026-12-15 15:00"

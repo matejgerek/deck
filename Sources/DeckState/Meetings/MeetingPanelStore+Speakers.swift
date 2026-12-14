@@ -47,8 +47,10 @@ extension MeetingPanelStore {
         focus.push(.speakerRename)
     }
 
+    public var renameTarget: String? { speakerFilter ?? speakerShares.first?.speaker.name }
+
     public func startRenameFocused() {
-        guard tab == .transcript, let name = speakerFilter ?? speakerShares.first?.speaker.name else { return }
+        guard tab == .transcript, let name = renameTarget else { return }
         startRename(name)
     }
 

@@ -11,7 +11,7 @@ enum AddTodosTool: AgentTool {
     static let definition = ToolDefinition(
         name: "add_todos",
         title: "Add to-dos",
-        description: "Create one or more to-dos in Things in one call, in any list, project, area or heading. when "
+        description: "Create one or more to-dos in one call, in any list, project, area or heading. when "
             + "defaults to anytime, so it shows in Open work under its project with a New tag; use now only when the "
             + "user asks to do it now (Now holds 3). from_meeting links the to-do back to a meeting, like adding a suggested to-do. The "
             + "answer gives each new to-do's id, usable at once. Example: {\"todos\": [{\"title\": \"Ask for the higher "
@@ -22,7 +22,7 @@ enum AddTodosTool: AgentTool {
                 "notes": ToolDefinition.text("Notes"),
                 "when": ToolDefinition.text("anytime (default), now, evening, tomorrow, someday, a weekday name, or YYYY-MM-DD"),
                 "deadline": ToolDefinition.text("YYYY-MM-DD or a weekday name"),
-                "tags": ToolDefinition.texts("Existing Things tag names"),
+                "tags": ToolDefinition.texts("Existing tag names"),
                 "checklist": ToolDefinition.texts("Checklist items"),
                 "project": ToolDefinition.text("A project id such as project:L4SS2Q, or its exact title"),
                 "area": ToolDefinition.text("An area id such as area:W0RK3X, or its exact title (when there is no project)"),

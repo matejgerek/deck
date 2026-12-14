@@ -28,6 +28,8 @@ public struct MeetingPanel: View {
                     Text(MeetingFormat.panelMeta(detail.meeting, now: now))
                         .font(TypeScale.panelMeta)
                         .foregroundStyle(palette.text2)
+                        .lineLimit(1)
+                        .help(detail.meeting.people.joined(separator: ", "))
                     if let cost = detail.cost.flatMap({ CostFormat.meeting($0) }) {
                         Text(cost)
                             .font(TypeScale.panelMeta)
@@ -82,7 +84,10 @@ public struct MeetingPanel: View {
 
     private func scroll(to line: Int?, with reader: ScrollViewProxy) {
         guard let line else { return }
-        withAnimation(.easeOut(duration: Motion.lineHighlight)) { reader.scrollTo(line, anchor: .center) }
+        Task { @MainActor in
+            await Task.yield()
+            withAnimation(.easeOut(duration: Motion.lineHighlight)) { reader.scrollTo(line, anchor: .center) }
+        }
     }
 
     private func scroller(_ detail: MeetingDetail) -> some View {
@@ -97,6 +102,20 @@ public struct MeetingPanel: View {
                             PanelTabButton(title: "Transcript", isOn: store.tab == .transcript, showsKey: store.tab == .summary) {
                                 click("panel.tab") { store.show(.transcript) }
                             }
+                        }
+                        Spacer(minLength: .zero)
+                        if store.canFind, !store.isFinding {
+                            Button { click("panel.find") { store.openFind() } } label: {
+                                HStack(spacing: Spacing.xs) {
+                                    Text("Find")
+                                    Keycap("⌘F")
+                                }
+                                .font(TypeScale.compactButton)
+                                .foregroundStyle(Palette.current(scheme).text2)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .help("Find in the transcript")
                         }
                     }
                     if let problem = store.problem {
