@@ -18,6 +18,8 @@ extension TodayStore {
         let evening = onSelection { $0.toggleEvening($1) }
         let now = onSelection { $0.toggleNow($1) }
         let someday = onSelection { $0.moveToSomeday($1) }
+        let cancel = onSelection { $0.cancel($1) }
+        let copy = onSelection { $0.copyForAgent($1) }
         let isOpen: @MainActor () -> Bool = { [weak self] in self?.selectedItem.map { !$0.isDone } ?? false }
         let postpone: @MainActor () -> Void = { [weak self] in self?.beginDefer() }
         let open = onSelection { $0.openInThings($1) }
@@ -40,6 +42,8 @@ extension TodayStore {
                 perform: now
             ),
             command("today.someday", "Someday", .character("s"), hints: true, when: isOpen, someday),
+            command("today.cancel", "Cancel to-do", .delete, modifiers: .command, when: isOpen, cancel),
+            command("today.copy", "Copy to-do for an agent", .character("c"), modifiers: .command, when: hasSelection, copy),
             Command(
                 id: CommandID("today.older.toggle"),
                 title: "Expand or collapse older to-dos",

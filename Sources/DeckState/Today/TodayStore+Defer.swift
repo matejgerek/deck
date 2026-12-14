@@ -12,7 +12,9 @@ extension TodayStore {
             actions.say("Still adding it")
             return
         }
-        deferMenu = DeferMenu(todo: item.id, title: item.todo.title, today: currentList?.day ?? Day(now()), selected: 0)
+        deferMenu = DeferMenu(
+            todo: item.id, title: item.todo.title, today: currentList?.day ?? Day(now()), selected: 0, inNow: item.todo.isInToday
+        )
         focus.area = .today
         focus.push(.deferMenu)
     }

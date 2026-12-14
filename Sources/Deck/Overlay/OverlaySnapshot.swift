@@ -13,7 +13,7 @@ enum OverlaySnapshot {
         let now = world.now
         let focus = FocusModel()
         let registry = CommandRegistry(focus: focus)
-        let board = Board(todos: world.todos, calendar: world.calendar, focus: focus, registry: registry, now: { now })
+        let board = Board(todos: world.todos, calendar: world.calendar, focus: focus, registry: registry, opener: Self.links, now: { now })
         await board.today.refresh()
         await board.schedule.refresh()
         await board.places.refresh()
@@ -88,4 +88,6 @@ enum OverlaySnapshot {
             scriptedSentence: sentence
         ), outside: nil)
     }
+
+    private static let links = LinkOpener { print("open \($0)") }
 }

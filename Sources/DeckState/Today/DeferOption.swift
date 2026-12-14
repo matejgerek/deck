@@ -2,6 +2,7 @@ import DeckCore
 import Foundation
 
 public enum DeferOption: CaseIterable, Hashable, Sendable {
+    case anytime
     case tomorrow
     case evening
     case nextWeek
@@ -9,6 +10,7 @@ public enum DeferOption: CaseIterable, Hashable, Sendable {
 
     public var title: String {
         switch self {
+        case .anytime: "Anytime"
         case .tomorrow: "Tomorrow"
         case .evening: "This Evening"
         case .nextWeek: "Next week"
@@ -16,11 +18,16 @@ public enum DeferOption: CaseIterable, Hashable, Sendable {
         }
     }
 
+    public static func options(inNow: Bool) -> [DeferOption] {
+        inNow ? [.tomorrow, .evening, .nextWeek, .anytime, .someday] : [.tomorrow, .evening, .nextWeek, .someday]
+    }
+
     public var note: String? {
         switch self {
         case .tomorrow, .nextWeek: nil
+        case .anytime: "Out of Now, stays under its project"
         case .evening: "Today, after work"
-        case .someday: "Off your Today list"
+        case .someday: "Out of Open work until you pick it again"
         }
     }
 
@@ -33,13 +40,14 @@ public enum DeferOption: CaseIterable, Hashable, Sendable {
             let weekday = calendar.component(.weekday, from: start)
             let ahead = (9 - weekday) % 7
             return today.adding(days: ahead == 0 ? 7 : ahead, calendar: calendar)
-        case .evening, .someday:
+        case .anytime, .evening, .someday:
             return nil
         }
     }
 
     var activityOption: String {
         switch self {
+        case .anytime: "anytime"
         case .tomorrow: "tomorrow"
         case .evening: "evening"
         case .nextWeek: "next_week"
@@ -49,6 +57,7 @@ public enum DeferOption: CaseIterable, Hashable, Sendable {
 
     func schedule(after today: Day) -> TodoSchedule {
         switch self {
+        case .anytime: .anytime
         case .tomorrow: .tomorrow
         case .evening: .evening
         case .nextWeek: day(after: today).map(TodoSchedule.date) ?? .tomorrow

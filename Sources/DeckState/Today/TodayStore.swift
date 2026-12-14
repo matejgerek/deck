@@ -20,6 +20,10 @@ public final class TodayStore {
     public var areas: Set<AreaID>? {
         didSet { if areas != oldValue { rebuildList() } }
     }
+    public var copyContext: (@MainActor (Todo) -> Void)?
+    public var showsNoArea = true {
+        didSet { if showsNoArea != oldValue { rebuildList() } }
+    }
     public var editText = "" {
         didSet { noticePlaceToken(after: oldValue) }
     }
@@ -169,17 +173,18 @@ public final class TodayStore {
             lingering: lingering,
             fresh: fresh,
             areas: areas,
+            showsNoArea: showsNoArea,
             areaOf: { places?.project($0)?.areaID },
             moment: now()
         )
         return TodayList.build(snapshot, parts: parts)
     }
 
-    public var isScoped: Bool { areas != nil }
+    public var isScoped: Bool { areas != nil || !showsNoArea }
 
     public func isInScope(_ todo: Todo) -> Bool {
         let places = places?.places
-        return TodayListParts(areas: areas, areaOf: { places?.project($0)?.areaID }).isInScope(todo)
+        return TodayListParts(areas: areas, showsNoArea: showsNoArea, areaOf: { places?.project($0)?.areaID }).isInScope(todo)
     }
 
     public func refreshList() {

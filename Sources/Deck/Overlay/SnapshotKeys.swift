@@ -1,3 +1,4 @@
+import DeckAgent
 import DeckState
 import Foundation
 
@@ -13,6 +14,7 @@ enum SnapshotKeys {
         agent: AgentStore? = nil,
         actions: ActionCenter? = nil
     ) async {
+        today.copyContext = { print(TodoContext.text(for: $0)) }
         for step in script.split(separator: ",").map(String.init) {
             if step == "reopen" {
                 focus.dismiss()
