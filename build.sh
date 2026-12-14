@@ -24,8 +24,13 @@ else
 fi
 
 echo "› Compiling"
-swift build -c release --arch arm64 --product Deck
-BIN="$(swift build -c release --arch arm64 --show-bin-path)"
+SWIFT_FLAGS=(-c release --arch arm64)
+# The self-hosted CI Mac keeps SwiftPM's build folder outside the checkout, which every run wipes.
+if [[ -n ${HUB_BUILD_CACHE:-} ]]; then
+  SWIFT_FLAGS+=(--scratch-path "$HUB_BUILD_CACHE/deck")
+fi
+swift build "${SWIFT_FLAGS[@]}" --product Deck
+BIN="$(swift build "${SWIFT_FLAGS[@]}" --show-bin-path)"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
