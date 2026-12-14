@@ -139,7 +139,7 @@ extension TodayStore {
         let words = text.split(separator: " ", omittingEmptySubsequences: true)
         let tags = words.filter { $0.hasPrefix("#") && $0.count > 1 }.map { String($0.dropFirst()) }
         let title = words.filter { !($0.hasPrefix("#") && $0.count > 1) }.joined(separator: " ")
-        return TodoDraft(title: title.isEmpty ? text : title, when: .today, tags: tags, place: place)
+        return TodoDraft(title: title.isEmpty ? text : title, when: .anytime, tags: tags, place: place)
     }
 
     static func tags(from text: String) -> [String] {

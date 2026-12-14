@@ -6,7 +6,8 @@ struct TodoOverride: Hashable, Sendable {
     var sentAt: Date?
 
     func isSatisfied(by base: Todo) -> Bool {
-        base.status == todo.status && base.isEvening == todo.isEvening && base.title == todo.title
+        base.status == todo.status && base.isEvening == todo.isEvening && base.isInToday == todo.isInToday
+            && base.title == todo.title
             && Self.trimmed(base.notes) == Self.trimmed(todo.notes)
             && Set(base.tags.map { $0.lowercased() }) == Set(todo.tags.map { $0.lowercased() })
             && base.deadline == todo.deadline

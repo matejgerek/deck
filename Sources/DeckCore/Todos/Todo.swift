@@ -19,6 +19,7 @@ public struct Todo: Identifiable, Hashable, Sendable, Codable {
     public var heading: String?
     public var headingID: HeadingID?
     public var when: TodoSchedule?
+    public var scheduledDay: Day?
     public var repeats: Bool
     public var created: Date?
     public var modified: Date?
@@ -42,6 +43,7 @@ public struct Todo: Identifiable, Hashable, Sendable, Codable {
         heading: String? = nil,
         headingID: HeadingID? = nil,
         when: TodoSchedule? = nil,
+        scheduledDay: Day? = nil,
         repeats: Bool = false,
         created: Date? = nil,
         modified: Date? = nil
@@ -64,9 +66,17 @@ public struct Todo: Identifiable, Hashable, Sendable, Codable {
         self.heading = heading
         self.headingID = headingID
         self.when = when
+        self.scheduledDay = scheduledDay
         self.repeats = repeats
         self.created = created
         self.modified = modified
+    }
+
+    public var isInToday: Bool {
+        switch when {
+        case .today, .evening: true
+        default: false
+        }
     }
 
     public var place: TodoPlace {

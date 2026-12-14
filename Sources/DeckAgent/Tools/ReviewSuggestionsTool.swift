@@ -14,7 +14,8 @@ enum ReviewSuggestionsTool: AgentTool {
         name: "review_suggestions",
         title: "Add or skip suggested to-dos",
         description: "Add or skip a meeting's suggested to-dos in one call, the same as A and X in Deck. Added ones "
-            + "become to-dos in Today linked to the meeting; a new title or a project can be given per item. Ids come "
+            + "become to-dos in Open work (under their project, marked New) linked to the meeting; a new title or a "
+            + "project can be given per item. Ids come "
             + "from the screen text or get_meeting. Example: {\"meeting\": \"meeting:S2TD4M\", \"add\": [{\"id\": "
             + "\"suggestion:S2TD4M.1\"}, {\"id\": \"suggestion:S2TD4M.2\", \"title\": \"Email Peter the API docs\"}], "
             + "\"skip\": [\"suggestion:S2TD4M.3\"]}.",

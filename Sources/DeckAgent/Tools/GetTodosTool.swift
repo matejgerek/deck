@@ -13,20 +13,25 @@ enum GetTodosTool: AgentTool {
         var ids: [String]?
         var days: Int?
 
-        var isToday: Bool {
-            (list == nil || list == "today") && project == nil && area == nil && tag == nil && search == nil
+        var isBoard: Bool {
+            (list == nil || list == "now") && project == nil && area == nil && tag == nil && search == nil
         }
+
+        var isScoped: Bool { project == nil && area == nil }
     }
 
     static let definition = ToolDefinition(
         name: "get_todos",
         title: "Read to-dos",
         description: "To-dos from any Things list, project, area or tag, or matching a search, one line each with ids. "
-            + "With no arguments: Today, as Deck shows it. With ids: full details (notes, checklist, tags, deadline, "
+            + "With no arguments: Open work, as Deck shows it: Now (Things Today, at most 3 work to-dos), then open "
+            + "to-dos by project, from the Things areas chosen in Settings. {\"list\": \"now\"} gives Now alone. "
+            + "Lists and searches also keep to those areas unless you name a project or area. "
+            + "With ids: full details (notes, checklist, tags, deadline, "
             + "project, heading, reminder, linked meeting). Filters combine. "
             + "Example: {\"list\": \"upcoming\", \"days\": 14} or {\"project\": \"project:L4SS2Q\"}.",
         properties: [
-            "list": ["enum": ["inbox", "today", "upcoming", "anytime", "someday", "logbook"]],
+            "list": ["enum": ["now", "inbox", "today", "upcoming", "anytime", "someday", "logbook"]],
             "project": ToolDefinition.text("A project id such as project:L4SS2Q, or its exact title"),
             "area": ToolDefinition.text("An area id such as area:W0RK3X, or its exact title"),
             "tag": ToolDefinition.text("A tag name"),
@@ -43,7 +48,7 @@ enum GetTodosTool: AgentTool {
 
     static func run(_ input: Input, in context: ToolContext) async -> ToolResult {
         if let ids = input.ids, !ids.isEmpty { return await details(ids, in: context) }
-        if input.isToday { return today(in: context) }
+        if input.isBoard { return board(nowOnly: input.list == "now", in: context) }
         guard let query = await query(input, in: context) else {
             return .failure("Unknown list \(input.list?.quoted() ?? ""); use inbox, today, upcoming, anytime, someday or logbook.")
         }
@@ -54,23 +59,44 @@ enum GetTodosTool: AgentTool {
             context.begin("Reading \(label)")
             let library = context.stores.library
             do {
-                let todos = try await context.stores.read { try await library.todos(matching: query) }
-                return .ok(lines(todos, label: label, in: context))
+                var todos = try await context.stores.read { try await library.todos(matching: query) }
+                let today = context.stores.today
+                var note: String?
+                if input.isScoped, today.isScoped {
+                    let all = todos.count
+                    todos = todos.filter { today.isInScope($0) }
+                    if todos.count < all {
+                        note = "Showing the areas chosen in Settings; \(all - todos.count) more in other areas. Name an area to see them."
+                    }
+                }
+                let text = lines(todos, label: label, in: context)
+                return .ok(note.map { text + "\n" + $0 } ?? text)
             } catch {
                 return .failure("Couldn't read \(label) from Things. \(error.sentence)")
             }
         }
     }
 
-    private static func today(in context: ToolContext) -> ToolResult {
-        context.begin("Reading Today")
+    private static func board(nowOnly: Bool, in context: ToolContext) -> ToolResult {
+        context.begin(nowOnly ? "Reading Now" : "Reading open work")
         guard let list = context.stores.today.currentList else {
-            return .ok("Today: \(ScreenText.reason(context.stores.today.list))")
+            return .ok("Open work: \(ScreenText.reason(context.stores.today.list))")
         }
         let text = ItemText(ids: context.ids, clock: context.clock)
-        let open = (list.today + list.evening).filter { !$0.isDone }
-        var lines = ["Today, \(open.count) open:"] + open.map { text.todo($0.todo) }
-        let done = list.done + (list.today + list.evening).filter(\.isDone)
+        let now = list.now.filter { !$0.isDone }
+        var lines = ["Now, \(now.count) of \(TodayStore.nowLimit):"] + now.map { text.todo($0.todo) }
+        if now.isEmpty { lines = ["Now: empty"] }
+        if !nowOnly {
+            for group in list.groups where !group.items.isEmpty {
+                lines.append("\(group.title), \(group.items.count) open:")
+                lines += group.items.map { text.todo($0.todo) }
+            }
+            if !list.older.isEmpty {
+                lines.append("Older, not edited for 2+ weeks, \(list.older.count):")
+                lines += list.older.prefix(limit).map { text.todo($0.todo) }
+            }
+        }
+        let done = list.done + list.open.filter(\.isDone)
         if !done.isEmpty { lines += ["Done today:"] + done.map { text.todo($0.todo) } }
         return .ok(lines: lines)
     }

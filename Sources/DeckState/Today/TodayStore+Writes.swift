@@ -162,6 +162,6 @@ extension TodayStore {
         }
     }
 
-    static let notInToday = IntentOutcome.refused("That to-do isn't in Today here; change it in Things or pick one from Today")
+    static let notInToday = IntentOutcome.refused("That to-do isn't in Open work here; change it in Things or pick one from Open work")
     static let stillAdding = IntentOutcome.refused("It's still being added to Things; try again in a moment")
 }

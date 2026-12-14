@@ -17,6 +17,12 @@ public final class AppSettings {
             changed(Keys.shownCalendars, shownCalendarIDs.map { .int($0.count) } ?? "all")
         }
     }
+    public var shownAreaIDs: Set<AreaID>? {
+        didSet {
+            defaults.set(shownAreaIDs.map { $0.map(\.rawValue).sorted() }, forKey: Keys.shownAreas)
+            changed(Keys.shownAreas, shownAreaIDs.map { .int($0.count) } ?? "all")
+        }
+    }
     public var timeBlockCalendarID: CalendarID? {
         didSet {
             defaults.set(timeBlockCalendarID?.rawValue, forKey: Keys.timeBlockCalendar)
@@ -86,6 +92,7 @@ public final class AppSettings {
         self.activity = activity
         hotKey = defaults.data(forKey: Keys.hotKey).flatMap { try? JSONDecoder().decode(HotKey.self, from: $0) } ?? .standard
         shownCalendarIDs = defaults.stringArray(forKey: Keys.shownCalendars).map { Set($0.map(CalendarID.init(rawValue:))) }
+        shownAreaIDs = defaults.stringArray(forKey: Keys.shownAreas).map { Set($0.map(AreaID.init(rawValue:))) }
         timeBlockCalendarID = defaults.string(forKey: Keys.timeBlockCalendar).map(CalendarID.init(rawValue:))
         userName = defaults.string(forKey: Keys.userName) ?? ""
         appearance = defaults.string(forKey: Keys.appearance).flatMap(Appearance.init(rawValue:)) ?? .system
@@ -112,6 +119,20 @@ public final class AppSettings {
         shownCalendarIDs = ids.isSuperset(of: all) ? nil : ids
     }
 
+    public func isShown(area: AreaID) -> Bool {
+        shownAreaIDs?.contains(area) ?? true
+    }
+
+    public func setShown(_ shown: Bool, area: AreaID, among all: [AreaID]) {
+        var ids = (shownAreaIDs ?? Set(all)).intersection(all)
+        if shown {
+            ids.insert(area)
+        } else {
+            ids.remove(area)
+        }
+        shownAreaIDs = ids.isSuperset(of: all) ? nil : ids
+    }
+
     private func changed(_ key: String, _ value: ActivityValue) {
         activity.log(
             "setting.changed",
@@ -128,6 +149,7 @@ public final class AppSettings {
     private enum Keys {
         static let hotKey = "hotKey"
         static let shownCalendars = "shownCalendars"
+        static let shownAreas = "shownAreas"
         static let timeBlockCalendar = "timeBlockCalendar"
         static let appearance = "appearance"
         static let userName = "userName"

@@ -75,6 +75,8 @@ struct ThingsWriteProbe {
             ("appendChecklist", .edit(TodoEdit(appendChecklist: ["Deck test item one", "Deck test item two"]))),
             ("scheduleEvening", .schedule(.evening)),
             ("scheduleToday", .schedule(.today)),
+            ("scheduleAnytime", .schedule(.anytime)),
+            ("scheduleTodayFromAnytime", .schedule(.today)),
             ("scheduleTomorrowWithReminder", .schedule(.tomorrow, reminder: TimeOfDay(hour: 9, minute: 0))),
             ("scheduleTomorrow", .schedule(.tomorrow)),
             ("scheduleDate", .schedule(.date(tomorrow.adding(days: 2) ?? tomorrow))),

@@ -52,6 +52,7 @@ struct AgentClock: Sendable {
         case .today: "Today"
         case .evening: "This Evening"
         case .tomorrow: "Tomorrow"
+        case .anytime: "Anytime"
         case .someday: "Someday"
         case let .date(day): text(day)
         }

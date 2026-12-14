@@ -7,6 +7,7 @@ import Observation
 public final class SettingsModel {
     public let settings: AppSettings
     public private(set) var calendars: CardState<[CalendarInfo]> = .empty(reason: "No calendars")
+    public private(set) var areas: [Area] = []
     public private(set) var storedSecrets: Set<SecretKind> = []
     public private(set) var secretProblem: String?
     public private(set) var permissions: [Permission] = []
@@ -29,6 +30,7 @@ public final class SettingsModel {
     private let requestPermission: @MainActor (PermissionKind) async -> Void
     private let locateClaude: @MainActor () -> URL?
     private let readSpending: @Sendable () async -> Spending?
+    private let readAreas: @Sendable () async -> [Area]
     private let timeout: Duration
     private let activity: ActivityTracker
 
@@ -42,6 +44,7 @@ public final class SettingsModel {
         request: @escaping @MainActor (PermissionKind) async -> Void = { _ in },
         claude: @escaping @MainActor () -> URL? = { nil },
         spending: @escaping @Sendable () async -> Spending? = { nil },
+        areas: @escaping @Sendable () async -> [Area] = { [] },
         agentSetup: AgentSetup = .none,
         activity: ActivityTracker = ActivityTracker()
     ) {
@@ -55,6 +58,7 @@ public final class SettingsModel {
         self.requestPermission = request
         self.locateClaude = claude
         self.readSpending = spending
+        self.readAreas = areas
         self.activity = activity
     }
 
@@ -69,6 +73,7 @@ public final class SettingsModel {
         claudePath = locateClaude()?.path(percentEncoded: false)
         update(await readPermissions(), requestedByUser: false)
         await refreshSpending()
+        areas = await readAreas()
         let provider = calendar
         let health = await provider.health
         let result: Result<[CalendarInfo], any Error>
@@ -112,6 +117,10 @@ public final class SettingsModel {
         case .empty, .unavailable:
             return
         }
+    }
+
+    public func setShown(_ shown: Bool, area id: AreaID) {
+        settings.setShown(shown, area: id, among: areas.map(\.id))
     }
 
     public func save(_ value: String, for kind: SecretKind) {

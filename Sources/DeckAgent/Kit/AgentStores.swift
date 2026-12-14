@@ -50,11 +50,11 @@ final class AgentStores {
 
     func todayTodos() -> [Todo] {
         guard let list = today.currentList else { return [] }
-        return (list.today + list.evening + list.done).map(\.todo)
+        return (list.open + list.done).map(\.todo)
     }
 
     func todayItem(_ id: TodoID) -> TodayItem? {
         guard let list = today.currentList else { return nil }
-        return (list.today + list.evening + list.done).first { $0.id == id }
+        return (list.open + list.done).first { $0.id == id }
     }
 }

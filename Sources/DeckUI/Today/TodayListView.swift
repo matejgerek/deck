@@ -4,6 +4,7 @@ import SwiftUI
 
 struct TodayListView: View {
     @Environment(\.click) private var click
+    @Environment(\.colorScheme) private var scheme
     let store: TodayStore
     let list: TodayList
     let blockStarts: [String: Date]
@@ -13,25 +14,39 @@ struct TodayListView: View {
         let selection = store.selection
         let detail = store.detail
         let editing = store.editing
-        let unsaved = store.unsavedNotes
-        let section = { (items: [TodayItem]) in
-            rows(items, selection: selection, detail: detail, editing: editing, unsaved: unsaved)
-        }
         let isDoneRowSelected = store.isDoneRowSelected
+        let isOlderRowSelected = store.isOlderRowSelected
         ScrollViewReader { proxy in
             FitScrollView {
                 LazyVStack(alignment: .leading, spacing: .zero) {
                     if editing == .newTodo {
                         NewTodoRow(store: store).id(TodayListView.newRowID)
                     }
-                    section(list.today)
-                    if !list.evening.isEmpty {
-                        SectionLabel(title: "This Evening")
-                        section(list.evening)
+                    nowSection
+                    ForEach(list.groups) { group in
+                        GroupLabel(title: group.title, detail: Self.detail(group))
+                        rows(group.items, showsPlace: false)
+                    }
+                    if !list.older.isEmpty {
+                        DoneRow(
+                            label: "\(list.older.count) older · not edited for 2+ weeks",
+                            isExpanded: store.showsOlder,
+                            isSelected: isOlderRowSelected,
+                            showsAction: store.isFocused && isOlderRowSelected
+                        ) {
+                            click("today.older.toggle") {
+                                store.selectOlderRow()
+                                store.toggleOlder()
+                            }
+                        }
+                        .id(TodayListView.olderRowID)
+                        if store.showsOlder {
+                            rows(list.older, showsPlace: true)
+                        }
                     }
                     if !list.done.isEmpty {
                         DoneRow(
-                            count: list.done.count,
+                            label: "Done · \(list.done.count)",
                             isExpanded: store.showsDone,
                             isSelected: isDoneRowSelected,
                             showsAction: store.isFocused && isDoneRowSelected
@@ -43,7 +58,7 @@ struct TodayListView: View {
                         }
                         .id(TodayListView.doneRowID)
                         if store.showsDone {
-                            section(list.done)
+                            rows(list.done, showsPlace: true)
                         }
                     }
                 }
@@ -57,6 +72,10 @@ struct TodayListView: View {
                 guard isSelected else { return }
                 proxy.scrollTo(TodayListView.doneRowID)
             }
+            .onChange(of: isOlderRowSelected) { _, isSelected in
+                guard isSelected else { return }
+                proxy.scrollTo(TodayListView.olderRowID)
+            }
             .onChange(of: detail) { _, detail in
                 guard let detail else { return }
                 proxy.scrollTo(DetailAnchor(todo: detail.todo, field: detail.field))
@@ -68,14 +87,29 @@ struct TodayListView: View {
         }
     }
 
-    private func rows(
-        _ items: [TodayItem],
-        selection: TodoID?,
-        detail: TodoDetail?,
-        editing: TodoEditing?,
-        unsaved: [TodoID: String]
-    ) -> some View {
-        ForEach(items) { item in
+    private var nowSection: some View {
+        let palette = Palette.current(scheme)
+        let count = list.nowCount
+        return VStack(alignment: .leading, spacing: .zero) {
+            GroupLabel(
+                title: "Now",
+                detail: list.now.isEmpty ? "Empty" : "\(count) of \(TodayStore.nowLimit)",
+                isAccent: true,
+                isWarning: count > TodayStore.nowLimit
+            )
+            rows(list.now, showsPlace: true)
+        }
+        .padding(.bottom, list.now.isEmpty ? .zero : Spacing.xs)
+        .background(palette.nowBackground, in: RoundedRectangle(cornerRadius: Radius.row, style: .continuous))
+        .padding(.bottom, Spacing.s)
+    }
+
+    private func rows(_ items: [TodayItem], showsPlace: Bool) -> some View {
+        let selection = store.selection
+        let detail = store.detail
+        let editing = store.editing
+        let unsaved = store.unsavedNotes
+        return ForEach(items) { item in
             Group {
                 if let detail, detail.todo == item.id {
                     TodoDetailCard(store: store, item: item, today: list.day, field: detail.field)
@@ -88,7 +122,8 @@ struct TodayListView: View {
                         isSelected: selection == item.id,
                         isEditing: editing == .title(item.id),
                         isUnsaved: unsaved[item.id] != nil,
-                        isLinked: linkedTitle == item.todo.title
+                        isLinked: linkedTitle == item.todo.title,
+                        showsPlace: showsPlace
                     )
                 }
             }
@@ -96,6 +131,14 @@ struct TodayListView: View {
         }
     }
 
+    private static func detail(_ group: ProjectGroup) -> String? {
+        var parts: [String] = []
+        if !group.items.isEmpty { parts.append("\(group.items.count)") }
+        if group.inNow > 0 { parts.append("\(group.inNow) in Now") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     private static let newRowID = "new-todo"
+    private static let olderRowID = "older-row"
     private static let doneRowID = "done-row"
 }

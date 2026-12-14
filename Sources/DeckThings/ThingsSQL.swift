@@ -26,6 +26,20 @@ enum ThingsSQL {
           AND (t.status = 0 OR (t.status IN (2, 3) AND t.stopDate >= :dayStart))
         """
 
+    static let anytimeTodos = todoSelect + """
+
+        WHERE t.trashed = 0
+          AND t.type = 0
+          AND t.status = 0
+          AND t.start = 1
+          AND t.startDate IS NULL
+          AND t.rt1_recurrenceRule IS NULL
+          AND (p.uuid IS NULL OR (
+            p.status = 0 AND p.trashed = 0
+            AND (p.start = 1 OR (p.start = 2 AND p.startDate IS NOT NULL AND p.startDate <= :today))
+          ))
+        """
+
     static let groupTodayByParent = "SELECT groupTodayByParent FROM TMSettings LIMIT 1"
 
     static let authToken = "SELECT uriSchemeAuthenticationToken FROM TMSettings LIMIT 1"

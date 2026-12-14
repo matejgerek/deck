@@ -45,7 +45,7 @@ struct Board {
         registry.register(ColumnCommands.make(focus: focus))
         let today = today
         let schedule = schedule
-        focus.setSelectable(.today) { today.selection != nil || today.isDoneRowSelected }
+        focus.setSelectable(.today) { today.selection != nil || today.isDoneRowSelected || today.isOlderRowSelected }
         focus.setSelectable(.schedule) { schedule.selectedRowID != nil }
     }
 

@@ -9,9 +9,9 @@ struct LocalTodo: Hashable, Sendable {
     var isUndone = false
     var corr: String?
 
-    var showsInToday: Bool {
+    var showsOnBoard: Bool {
         switch draft.when {
-        case .today, .evening: true
+        case .today, .evening, .anytime: true
         case .tomorrow, .date, .someday: false
         }
     }

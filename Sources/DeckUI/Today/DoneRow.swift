@@ -3,7 +3,7 @@ import SwiftUI
 struct DoneRow: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.columnFocus) private var columnFocus
-    let count: Int
+    let label: String
     let isExpanded: Bool
     let isSelected: Bool
     let showsAction: Bool
@@ -19,7 +19,7 @@ struct DoneRow: View {
                 .foregroundStyle(palette.text3)
                 .rotationEffect(.degrees(isExpanded ? Metrics.chevronOpen : .zero))
                 .frame(width: Metrics.chevron)
-            Text("Done · \(count)".uppercased())
+            Text(label.uppercased())
                 .font(TypeScale.label)
                 .tracking(TypeScale.labelTracking)
                 .foregroundStyle(palette.text3)

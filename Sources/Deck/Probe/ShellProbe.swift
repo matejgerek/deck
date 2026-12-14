@@ -13,6 +13,7 @@ enum ShellProbe {
             "hotKey": settings.hotKey.label,
             "appearance": settings.appearance.rawValue,
             "shownCalendars": settings.shownCalendarIDs.map { "\($0.count)" } ?? "all",
+            "shownAreas": settings.shownAreaIDs.map { "\($0.count)" } ?? "all",
             "loginItem": "\(LoginItem().state)",
             "permissions": Dictionary(uniqueKeysWithValues: await PermissionReader.current().map { ($0.kind.rawValue, $0.state.rawValue) }),
             "secretsStored": Dictionary(uniqueKeysWithValues: SecretKind.allCases.map { ($0.rawValue, keychain.contains($0)) }),

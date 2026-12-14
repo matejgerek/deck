@@ -5,10 +5,10 @@ import Observation
 @MainActor
 @Observable
 public final class TodayStore {
-    public private(set) var state: CardState<TodaySnapshot> = .empty(reason: "Nothing in Today") {
+    public private(set) var state: CardState<TodaySnapshot> = .empty(reason: TodayStore.emptyReason) {
         didSet { rebuildList() }
     }
-    public private(set) var list: CardState<TodayList> = .empty(reason: "Nothing in Today")
+    public private(set) var list: CardState<TodayList> = .empty(reason: TodayStore.emptyReason)
     public internal(set) var editing: TodoEditing?
     public internal(set) var deferMenu: DeferMenu?
     public internal(set) var detail: TodoDetail?
@@ -16,6 +16,10 @@ public final class TodayStore {
     public internal(set) var unsavedNotes: [TodoID: String] = [:]
     public internal(set) var notesBase: String?
     public internal(set) var showsDone = false
+    public internal(set) var showsOlder = false
+    public var areas: Set<AreaID>? {
+        didSet { if areas != oldValue { rebuildList() } }
+    }
     public var editText = "" {
         didSet { noticePlaceToken(after: oldValue) }
     }
@@ -25,6 +29,7 @@ public final class TodayStore {
     @ObservationIgnored var keepsPlaceToken = false
     var selectedID: TodoID?
     var picksDoneRow = false
+    var picksOlderRow = false
     var overrides: [TodoID: TodoOverride] = [:] {
         didSet { rebuildList() }
     }
@@ -67,8 +72,10 @@ public final class TodayStore {
         timeout: Duration = .seconds(5),
         writeTimeout: Duration = .seconds(30),
         now: @escaping @Sendable () -> Date = { Date() },
-        activity: ActivityTracker = ActivityTracker()
+        activity: ActivityTracker = ActivityTracker(),
+        areas: Set<AreaID>? = nil
     ) {
+        self.areas = areas
         self.provider = provider
         self.actions = actions
         self.focus = focus
@@ -82,12 +89,12 @@ public final class TodayStore {
         activity.watchSelection(in: .today) { [weak self] in self?.focusedItem }
     }
 
-    private func rebuildList() {
+    func rebuildList() {
         list = switch state {
         case let .content(snapshot): .content(build(snapshot))
         case let .degraded(snapshot, reason): .degraded(build(snapshot), reason: reason)
         case let .empty(reason):
-            if created.contains(where: { !$0.isUndone && $0.showsInToday }) {
+            if created.contains(where: { !$0.isUndone && $0.showsOnBoard }) {
                 .content(build(TodaySnapshot(day: Day(now()), todos: [])))
             } else {
                 .empty(reason: reason)
@@ -119,7 +126,7 @@ public final class TodayStore {
         let health = await provider.health
         let result: Result<TodaySnapshot, any Error>
         do {
-            result = .success(try await Deadline.run(within: timeout) { try await provider.today() })
+            result = .success(try await Deadline.run(within: timeout) { try await provider.openWork() })
         } catch {
             result = .failure(error)
         }
@@ -129,7 +136,7 @@ public final class TodayStore {
             result: result,
             previous: state,
             isEmpty: { $0.todos.isEmpty },
-            emptyReason: "Nothing in Today"
+            emptyReason: Self.emptyReason
         )
         activity.noteCard("today", provider: "things", health: health, state: state, result: result)
         if case let .success(snapshot) = result {
@@ -154,8 +161,33 @@ public final class TodayStore {
     }
 
     private func build(_ snapshot: TodaySnapshot) -> TodayList {
-        TodayList.build(snapshot, overrides: overrides, created: created, hidden: hidden, lingering: lingering, fresh: fresh)
+        let places = places?.places
+        let parts = TodayListParts(
+            overrides: overrides,
+            created: created,
+            hidden: hidden,
+            lingering: lingering,
+            fresh: fresh,
+            areas: areas,
+            areaOf: { places?.project($0)?.areaID },
+            moment: now()
+        )
+        return TodayList.build(snapshot, parts: parts)
     }
+
+    public var isScoped: Bool { areas != nil }
+
+    public func isInScope(_ todo: Todo) -> Bool {
+        let places = places?.places
+        return TodayListParts(areas: areas, areaOf: { places?.project($0)?.areaID }).isInScope(todo)
+    }
+
+    public func refreshList() {
+        rebuildList()
+    }
+
+    static let emptyReason = "No open work"
+    public static let nowLimit = 3
 
     private func reconcile(with snapshot: TodaySnapshot) {
         let moment = now()

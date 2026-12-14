@@ -26,12 +26,13 @@ struct ThingsExpectation: Sendable {
         case .tomorrow: state.startDate == ThingsPackedDate.encode(tomorrow)
         case let .date(day) where day <= today: isInToday(state) && !state.isEvening
         case let .date(day): state.startDate == ThingsPackedDate.encode(day)
+        case .anytime: state.start == 1 && state.startDate == nil
         case .someday: state.start == 2 && state.startDate == nil
         }
     }
 
     private func hasReminder(_ state: ThingsTodoState, _ reminder: TimeOfDay?, _ when: TodoSchedule) -> Bool {
-        guard let reminder, when != .someday else { return true }
+        guard let reminder, when != .someday, when != .anytime else { return true }
         return state.reminderTime.flatMap(ThingsReminderTime.decode) == reminder
     }
 

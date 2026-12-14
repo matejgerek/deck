@@ -7,7 +7,7 @@ extension TimeBlockStore {
         guard minutes > 0 else { return .refused("A time block needs a length in minutes") }
         let item = today.currentList?.item(todo)
         guard let name = title ?? item?.todo.title else {
-            return .refused("That to-do isn't in Today here; give its title to block time for it")
+            return .refused("That to-do isn't in Open work here; give its title to block time for it")
         }
         if item?.isDone == true { return .refused("It's already done: \(name)") }
         guard let target = target(among: schedule.knownCalendars) else {

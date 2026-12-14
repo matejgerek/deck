@@ -57,7 +57,7 @@ struct MeetingsWiring {
             panel: panel,
             todos: {
                 guard let list = today.currentList else { return [] }
-                return (list.today + list.evening + list.done).map(\.todo)
+                return (list.open + list.done).map(\.todo)
             },
             addTodo: { today.capture($0, place: $1) },
             selectTodo: { id in
@@ -88,7 +88,7 @@ struct MeetingsWiring {
     private static func refreshCommand(today: TodayStore, schedule: ScheduleStore, meetings: MeetingsStore) -> Command {
         Command(
             id: CommandID("board.refresh"),
-            title: "Refresh Today, Schedule and meetings",
+            title: "Refresh Open work, Schedule and meetings",
             shortcut: KeyShortcut(.character("r"), modifiers: .command),
             logsRun: true
         ) {

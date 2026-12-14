@@ -9,7 +9,7 @@ extension TodayStore {
         var draft = draft
         draft.title = title
         let id = create(draft, selecting: false)
-        let place = draft.when == .today ? "Today" : draft.when == .evening ? "This Evening" : draft.when.label()
+        let place = draft.when == .today ? "Now" : draft.when == .evening ? "This Evening" : draft.when.label()
         return (id, .ok("Added to \(place): \(title)"))
     }
 
@@ -35,7 +35,9 @@ extension TodayStore {
             title: draft.title,
             isEvening: draft.when == .evening,
             tags: draft.tags,
-            deadline: draft.deadline
+            deadline: draft.deadline,
+            when: draft.when == .today || draft.when == .evening ? draft.when : nil,
+            created: now()
         )
         if let place = draft.place {
             local = TodoChange.move(place, title: placeTitle).applied(to: local)
@@ -45,6 +47,7 @@ extension TodayStore {
         if selecting {
             selectedID = local.id
             picksDoneRow = false
+            picksOlderRow = false
         }
         markFresh(local.id)
         activity.log(
@@ -55,7 +58,7 @@ extension TodayStore {
             label: draft.title,
             p: createdProperties(draft)
         )
-        actions.done("Added to Today", event: "todo.created", corr: corr) { [weak self] in self?.undoCreate(local.id) }
+        actions.done("Added to Open work", event: "todo.created", corr: corr) { [weak self] in self?.undoCreate(local.id) }
         let provider = provider
         let started = activity.now()
         Task { [weak self] in

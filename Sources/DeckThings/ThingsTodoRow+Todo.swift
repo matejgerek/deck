@@ -29,6 +29,7 @@ extension ThingsTodoRow {
             heading: headingTitle,
             headingID: headingID.map { HeadingID($0) },
             when: schedule(today: today),
+            scheduledDay: isTemplate ? nil : startDate.flatMap(ThingsPackedDate.decode),
             repeats: repeats,
             created: created,
             modified: modified

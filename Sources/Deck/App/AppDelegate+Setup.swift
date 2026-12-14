@@ -26,6 +26,7 @@ extension AppDelegate {
             request: { await PermissionRequester.request($0) },
             claude: { ClaudeLocator.executable() },
             spending: { [pipeline = composition.pipeline] in await pipeline.spending() },
+            areas: { [todos = composition.todos] in (try? await todos.places().areas) ?? [] },
             agentSetup: .live,
             activity: activity
         )

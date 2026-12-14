@@ -14,6 +14,7 @@ struct TodoRow: View {
     let isEditing: Bool
     let isUnsaved: Bool
     var isLinked = false
+    var showsPlace = true
 
     var body: some View {
         let palette = Palette.current(scheme)
@@ -30,7 +31,7 @@ struct TodoRow: View {
                         .foregroundStyle(item.isDone ? palette.text3 : isSelected ? style.text : palette.text)
                 }
                 if !item.isDone || item.isLingering {
-                    TodoMeta(item: item, today: today, blockedAt: blockedAt, isUnsaved: isUnsaved)
+                    TodoMeta(item: item, today: today, blockedAt: blockedAt, isUnsaved: isUnsaved, showsPlace: showsPlace)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

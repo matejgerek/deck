@@ -19,7 +19,7 @@ public struct TodayCard: View {
     }
 
     public var body: some View {
-        Card("Today", isPrimary: true) {
+        Card("Open work", isPrimary: true) {
             if let list = store.currentList {
                 Text("\(list.openCount) open")
             }

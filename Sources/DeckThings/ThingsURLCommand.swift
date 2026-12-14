@@ -94,7 +94,7 @@ struct ThingsURLCommand: Sendable {
     }
 
     private static func when(_ schedule: TodoSchedule, reminder: TimeOfDay?, today: Day? = nil, tomorrow: Day? = nil) -> String {
-        guard let reminder, schedule != .someday else { return name(schedule) }
+        guard let reminder, schedule != .someday, schedule != .anytime else { return name(schedule) }
         let day: String = switch schedule {
         case .today: today?.description ?? name(schedule)
         case .tomorrow: tomorrow?.description ?? name(schedule)
@@ -109,6 +109,7 @@ struct ThingsURLCommand: Sendable {
         case .evening: "evening"
         case .tomorrow: "tomorrow"
         case let .date(day): day.description
+        case .anytime: "anytime"
         case .someday: "someday"
         }
     }

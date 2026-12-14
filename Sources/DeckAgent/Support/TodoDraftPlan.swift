@@ -31,7 +31,7 @@ struct TodoDraftPlan {
         let before = problems.lines.count
         let title = item.title.trimmed
         if title.isEmpty { problems.add(name, "a to-do needs a title") }
-        let when = item.when.map { context.clock.when($0) } ?? .today
+        let when = item.when.map { context.clock.when($0) } ?? .anytime
         if when == nil { problems.add(name, DayWords.whenProblem(item.when)) }
         let deadline = item.deadline.flatMap { context.clock.day($0) }
         if item.deadline != nil, deadline == nil { problems.add(name, DayWords.dayProblem(item.deadline)) }

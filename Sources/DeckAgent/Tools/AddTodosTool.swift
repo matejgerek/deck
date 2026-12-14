@@ -12,14 +12,15 @@ enum AddTodosTool: AgentTool {
         name: "add_todos",
         title: "Add to-dos",
         description: "Create one or more to-dos in Things in one call, in any list, project, area or heading. when "
-            + "defaults to today. from_meeting links the to-do back to a meeting, like adding a suggested to-do. The "
+            + "defaults to anytime, so it shows in Open work under its project with a New tag; use now only when the "
+            + "user asks to do it now (Now holds 3). from_meeting links the to-do back to a meeting, like adding a suggested to-do. The "
             + "answer gives each new to-do's id, usable at once. Example: {\"todos\": [{\"title\": \"Ask for the higher "
             + "API tier\", \"when\": \"tomorrow\", \"project\": \"project:L4SS2Q\", \"from_meeting\": \"meeting:S2TD4M\"}]}.",
         properties: [
             "todos": ToolDefinition.list(of: [
                 "title": ToolDefinition.text("Short, starts with a verb"),
                 "notes": ToolDefinition.text("Notes"),
-                "when": ToolDefinition.text("today (default), evening, tomorrow, someday, a weekday name, or YYYY-MM-DD"),
+                "when": ToolDefinition.text("anytime (default), now, evening, tomorrow, someday, a weekday name, or YYYY-MM-DD"),
                 "deadline": ToolDefinition.text("YYYY-MM-DD or a weekday name"),
                 "tags": ToolDefinition.texts("Existing Things tag names"),
                 "checklist": ToolDefinition.texts("Checklist items"),

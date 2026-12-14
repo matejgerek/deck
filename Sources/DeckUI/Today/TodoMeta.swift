@@ -8,12 +8,16 @@ struct TodoMeta: View {
     let today: Day
     let blockedAt: Date?
     var isUnsaved = false
+    var showsPlace = true
 
     var body: some View {
         let palette = Palette.current(scheme)
         let todo = item.todo
         HStack(spacing: Spacing.s) {
-            if let place = item.place {
+            if let since = sinceDay(todo) {
+                Text("In Now since \(BoardFormat.since(since, today: today))").foregroundStyle(palette.accent)
+            }
+            if showsPlace, let place = item.place {
                 HStack(spacing: Spacing.placeMetaIcon) {
                     PlaceIcon(todo.project != nil ? .project : .area)
                     Text(place)
@@ -26,6 +30,11 @@ struct TodoMeta: View {
             if let deadline = todo.deadline {
                 Text("⚑ \(BoardFormat.deadline(deadline, today: today))")
                     .foregroundStyle(deadline <= today ? palette.hot : palette.text2)
+            } else if item.isNew, !todo.isInToday {
+                Text("● New").foregroundStyle(palette.accent)
+            }
+            if let meeting = item.meeting {
+                Text(BoardFormat.meeting(meeting, today: today))
             }
             if let blockedAt {
                 Text("◷ \(DeckFormat.time(blockedAt))").foregroundStyle(palette.accent)
@@ -45,5 +54,10 @@ struct TodoMeta: View {
         .font(TypeScale.meta)
         .foregroundStyle(palette.text2)
         .lineLimit(1)
+    }
+
+    private func sinceDay(_ todo: Todo) -> Day? {
+        guard todo.isInToday, let day = todo.scheduledDay, day < today else { return nil }
+        return day
     }
 }

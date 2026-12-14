@@ -7,7 +7,8 @@ enum GetScreenTool: AgentTool {
     static let definition = ToolDefinition(
         name: "get_screen",
         title: "Read the screen",
-        description: "What Deck shows right now, freshly built: the focused item, Today's open to-dos, the rest of today's "
+        description: "What Deck shows right now, freshly built: the focused item, Open work (Now, then open to-dos by "
+            + "project), the rest of today's "
             + "schedule with free time, meetings with suggested to-dos waiting, and the user's last moves, all with ids. "
             + "The prompt already ends with this text; call it only after changes, to see the new state.",
         properties: [:],
