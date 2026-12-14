@@ -35,7 +35,7 @@ enum GetProjectsTool: AgentTool {
         do throws(AgentError) {
             places = try await context.stores.read { try await library.places() }
         } catch {
-            return .failure("Couldn't read projects from Things. \(error.sentence)")
+            return .failure("Couldn't read projects. \(error.sentence)")
         }
         let index = PlaceIndex(places: places)
         var areas = places.areas
@@ -56,7 +56,7 @@ enum GetProjectsTool: AgentTool {
             lines.append("No area")
             lines += places.projectsWithoutArea.map { line($0, headings: headings, in: context) }
         }
-        return .ok(lines.isEmpty ? "Things has no areas or open projects." : lines.joined(separator: "\n"), items: lines.count)
+        return .ok(lines.isEmpty ? "There are no areas or open projects." : lines.joined(separator: "\n"), items: lines.count)
     }
 
     private static func line(_ project: Project, headings: Bool, in context: ToolContext) -> String {

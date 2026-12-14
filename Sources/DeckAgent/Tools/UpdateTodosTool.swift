@@ -11,9 +11,9 @@ enum UpdateTodosTool: AgentTool {
     static let definition = ToolDefinition(
         name: "update_todos",
         title: "Update to-dos",
-        description: "Change one or more to-dos in one call, in Open work or any other Things list: mark done, reopen, "
+        description: "Change one or more to-dos in one call, in Open work or any other list: mark done, reopen, "
             + "cancel, move to another day, rename, edit notes, tags, deadline or checklist, or move to another "
-            + "project, area or heading. Now is Things Today for work to-dos and holds at most 3: when \"now\" "
+            + "project, area or heading. Now holds at most 3 work to-dos: when \"now\" "
             + "puts a to-do in Now and \"anytime\" takes it out. If Now is full, ask which one to take out. "
             + "Use ids from the screen text or get_todos. Put every to-do the user mentioned "
             + "into this one call. Example: {\"changes\": [{\"id\": \"todo:R7KQ2A\", \"status\": \"done\"}, "

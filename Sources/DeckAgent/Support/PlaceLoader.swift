@@ -13,7 +13,7 @@ struct PlaceLoader {
             index.register(in: context.ids)
             return index
         } catch {
-            problems.lines.append("Couldn't read projects and areas from Things. \(error.sentence)")
+            problems.lines.append("Couldn't read projects and areas. \(error.sentence)")
             return nil
         }
     }

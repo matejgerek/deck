@@ -30,7 +30,7 @@ struct TodoUpdatePlan {
         for (position, id) in found {
             let change = changes[position]
             guard let todo = todos[id] else {
-                problems.add("changes[\(position)] \(change.id)", "Things has no such to-do any more; read get_todos again.")
+                problems.add("changes[\(position)] \(change.id)", "That to-do is gone; read get_todos again.")
                 continue
             }
             let name = "changes[\(position)] \(change.id) \(todo.title.quoted())"
@@ -68,7 +68,7 @@ struct TodoUpdatePlan {
         case let .schedule(when, _): today.schedule(id, to: when)
         case let .edit(edit): today.edit(id, edit)
         case let .move(place): today.move(id, to: place, title: move?.name)
-        case .trash: .refused("Deck doesn't trash to-dos; the user can do that in Things")
+        case .trash: .refused("Deck doesn't trash to-dos; the user can delete it themselves")
         }
     }
 

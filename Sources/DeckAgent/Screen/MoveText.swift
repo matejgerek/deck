@@ -37,7 +37,7 @@ struct MoveText {
         case "todo.created": return "added \(thing)"
         case "todo.edited": return "edited \(thing)" + (event.properties["field"].flatMap(text).map { " (\($0))" } ?? "")
         case "todo.detail_viewed": return "read the details of \(thing)\(seconds(event))"
-        case "todo.opened_in_things": return "opened \(thing) in Things"
+        case "todo.opened_in_things": return "opened \(thing) in its app"
         case "suggestion.decided": return "\(event.properties["decision"].flatMap(text) ?? "decided") suggested to-do \(thing)"
         case "meeting.opened": return "opened meeting \(thing)"
         case "meeting.tab_shown": return "looked at the \(event.properties["tab"].flatMap(text) ?? "other") tab of \(thing)"

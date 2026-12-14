@@ -23,9 +23,9 @@ enum GetTodosTool: AgentTool {
     static let definition = ToolDefinition(
         name: "get_todos",
         title: "Read to-dos",
-        description: "To-dos from any Things list, project, area or tag, or matching a search, one line each with ids. "
-            + "With no arguments: Open work, as Deck shows it: Now (Things Today, at most 3 work to-dos), then open "
-            + "to-dos by project, from the Things areas chosen in Settings. {\"list\": \"now\"} gives Now alone. "
+        description: "To-dos from any list, project, area or tag, or matching a search, one line each with ids. "
+            + "With no arguments: Open work, as Deck shows it: Now (at most 3 work to-dos), then open "
+            + "to-dos by project, from the areas chosen in Settings. {\"list\": \"now\"} gives Now alone. "
             + "Lists and searches also keep to those areas unless you name a project or area. "
             + "With ids: full details (notes, checklist, tags, deadline, "
             + "project, heading, reminder, linked meeting). Filters combine. "
@@ -72,7 +72,7 @@ enum GetTodosTool: AgentTool {
                 let text = lines(todos, label: label, in: context)
                 return .ok(note.map { text + "\n" + $0 } ?? text)
             } catch {
-                return .failure("Couldn't read \(label) from Things. \(error.sentence)")
+                return .failure("Couldn't read \(label). \(error.sentence)")
             }
         }
     }
@@ -121,7 +121,7 @@ enum GetTodosTool: AgentTool {
         if input.project != nil || input.area != nil {
             let library = context.stores.library
             guard let places = try? await context.stores.read({ try await library.places() }) else {
-                return .failure(IDProblem("Couldn't read projects and areas from Things; try again."))
+                return .failure(IDProblem("Couldn't read projects and areas; try again."))
             }
             let index = PlaceIndex(places: places)
             do {
@@ -170,7 +170,7 @@ enum GetTodosTool: AgentTool {
             if let todo = found.first(where: { $0.id == id }) ?? context.stores.todayItem(id)?.todo {
                 blocks.append(detail.text(todo))
             } else {
-                problems.append("Things has no to-do for \(context.ids.todo(id)) any more.")
+                problems.append("There is no to-do \(context.ids.todo(id)) any more.")
             }
         }
         let text = (blocks + problems).joined(separator: "\n\n")

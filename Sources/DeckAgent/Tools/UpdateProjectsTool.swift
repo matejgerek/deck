@@ -11,7 +11,7 @@ enum UpdateProjectsTool: AgentTool {
     static let definition = ToolDefinition(
         name: "update_projects",
         title: "Update projects",
-        description: "Change one or more Things projects in one call: complete, cancel or reopen, move to another day, "
+        description: "Change one or more projects in one call: complete, cancel or reopen, move to another day, "
             + "rename, edit notes or deadline, or move to another area (none takes it out of its area). Completing a "
             + "project that still has open to-dos fails and lists them. Example: {\"changes\": [{\"id\": "
             + "\"project:L4SS2Q\", \"when\": \"someday\"}, {\"id\": \"project:P9RT3D\", \"area\": \"area:W0RK3X\"}]}.",

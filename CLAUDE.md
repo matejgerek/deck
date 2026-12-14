@@ -42,6 +42,7 @@ Native macOS app, Swift 6.2 in Swift 6 language mode, macOS 26, arm64. SwiftPM p
 - Things: read main.sqlite read-only; never write to it. Write through things:/// URLs or AppleScript.
 - Read Things and Calendar freely. Create only items titled "Deck test ..." and remove them afterwards.
   Never modify existing to-dos or events.
+- Text agents see (MCP instructions, tool descriptions and results, the ⌘C context) never mentions Things: Deck is the only interface agents know.
 - `Deck --probe things|calendar` checks an adapter against this Mac. `--fixtures <scenario>` works in dev builds only.
 
 ## Repo

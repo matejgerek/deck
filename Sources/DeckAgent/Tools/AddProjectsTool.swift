@@ -11,7 +11,7 @@ enum AddProjectsTool: AgentTool {
     static let definition = ToolDefinition(
         name: "add_projects",
         title: "Add projects",
-        description: "Create one or more Things projects in one call, optionally in an area and with headings. "
+        description: "Create one or more projects in one call, optionally in an area and with headings. "
             + "Headings can only be set here, when the project is created. The answer gives the new project's id "
             + "and heading ids, so add_todos can fill it in the same command. Example: {\"projects\": [{\"title\": "
             + "\"Lisbon trip\", \"area\": \"Personal\", \"headings\": [\"Before\", \"There\"]}]}.",
