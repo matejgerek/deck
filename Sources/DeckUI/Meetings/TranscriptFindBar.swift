@@ -11,7 +11,7 @@ struct TranscriptFindBar: View {
         let shape = RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
         HStack(spacing: Spacing.m) {
             Image(systemName: "magnifyingglass").foregroundStyle(palette.text2)
-            TextField("Find", text: $store.findQuery, prompt: Text("Find in transcript").foregroundStyle(palette.text3))
+            TextField("Find", text: $store.findQuery, prompt: Text("Find in summary and transcript").foregroundStyle(palette.text3))
                 .textFieldStyle(.plain)
                 .foregroundStyle(palette.text)
                 .focused($isFocused)
@@ -30,7 +30,7 @@ struct TranscriptFindBar: View {
 
     private var count: String {
         guard !store.findNeedle.isEmpty else { return "" }
-        let matches = store.findMatches
+        let matches = store.findHits
         guard !matches.isEmpty else { return "No matches" }
         return "\(min(store.findMatch, matches.count - 1) + 1) of \(matches.count)"
     }

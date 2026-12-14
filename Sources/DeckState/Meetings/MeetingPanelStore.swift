@@ -13,7 +13,7 @@ public final class MeetingPanelStore {
     public private(set) var justCopiedSummary = false
     public private(set) var highlightedLine: Int?
     public var findQuery = "" {
-        didSet { findMatch = 0 }
+        didSet { findQueryChanged() }
     }
     public internal(set) var findMatch = 0
     public internal(set) var speakerFilter: String?

@@ -8,11 +8,11 @@ extension MeetingsCommandSet {
     private func findCommands() -> [Command] {
         [
             transcriptCommand(
-                "panel.find", "Find in transcript", KeyShortcut(.character("f"), modifiers: .command), layer: .meeting,
+                "panel.find", "Find", KeyShortcut(.character("f"), modifiers: .command), layer: .meeting, hint: true,
                 isAvailable: { $0.canFind }, perform: { $0.openFind() }
             ),
             transcriptCommand(
-                "panel.findSlash", "Find in transcript", KeyShortcut(.character("/")), layer: .meeting,
+                "panel.findSlash", "Find in meeting", KeyShortcut(.character("/")), layer: .meeting,
                 isAvailable: { $0.canFind }, perform: { $0.openFind() }
             ),
             transcriptCommand("find.next", "Next", KeyShortcut(.enter), layer: .transcriptFind, hint: true) { $0.nextMatch() },
@@ -32,7 +32,7 @@ extension MeetingsCommandSet {
         [
             transcriptCommand(
                 "panel.renameSpeaker", "Rename speaker", KeyShortcut(.character("n")), layer: .meeting,
-                isAvailable: { $0.tab == .transcript && $0.canFind }, perform: { $0.startRenameFocused() }
+                isAvailable: { $0.tab == .transcript && $0.hasTranscript }, perform: { $0.startRenameFocused() }
             ),
             transcriptCommand("rename.up", "Previous", KeyShortcut(.up), layer: .speakerRename) { $0.moveRenameChoice(by: -1) },
             transcriptCommand("rename.down", "Choose", KeyShortcut(.down), layer: .speakerRename, hint: true) {

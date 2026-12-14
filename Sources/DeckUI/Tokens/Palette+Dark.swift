@@ -28,7 +28,7 @@ extension Palette {
         buttonBorder: Color(hex: 0xFFFFFF, alpha: 0.14),
         primaryBackground: Color(hex: 0xECEEF2),
         primaryText: Color(hex: 0x14161B),
-        popover: Color(hex: 0x22252D, alpha: 0.97),
+        popover: Color(hex: 0x22252D),
         inputBackground: Color(hex: 0xFFFFFF, alpha: 0.07),
         divider: Color(hex: 0xFFFFFF, alpha: 0.08),
         checkbox: Color(hex: 0x8C93A1),

@@ -12,13 +12,21 @@ struct SpeakerChips: View {
         let palette = Palette.current(scheme)
         let shares = store.speakerShares
         HStack(spacing: Spacing.m) {
-            ForEach(Array(shares.enumerated()), id: \.element.id) { position, share in
-                chip(share, number: position + 1, palette: palette)
+            ScrollView(.horizontal) {
+                HStack(spacing: Spacing.m) {
+                    ForEach(Array(shares.enumerated()), id: \.element.id) { position, share in
+                        chip(share, number: position + 1, palette: palette)
+                    }
+                }
             }
+            .scrollIndicators(.never)
+            .scrollClipDisabled()
             Spacer(minLength: .zero)
             Button { click("panel.renameSpeaker") { store.startRenameFocused() } } label: {
                 HStack(spacing: Spacing.xs) {
-                    Text("Rename")
+                    Text(store.renameTarget.map { "Rename \($0)" } ?? "Rename")
+                        .lineLimit(1)
+                        .fixedSize()
                     Keycap("N")
                 }
                 .font(TypeScale.compactButton)
@@ -36,7 +44,11 @@ struct SpeakerChips: View {
             HStack(spacing: Spacing.s) {
                 Circle().fill(tint.color(for: share.speaker)).frame(width: Metrics.speakerDot, height: Metrics.speakerDot)
                 Text(share.speaker.name).foregroundStyle(isOn ? palette.selectionText : palette.text)
+                    .lineLimit(1)
+                    .fixedSize()
                 Text(share.share.formatted(.percent.precision(.fractionLength(0)))).foregroundStyle(palette.text3)
+                    .lineLimit(1)
+                    .fixedSize()
                 if number < 10 {
                     Keycap("\(number)")
                 }
@@ -49,6 +61,6 @@ struct SpeakerChips: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .help(isOn ? "Show everyone" : "Show only \(share.speaker.name)")
+        .help(isOn ? "Show everyone" : "Show only \(share.speaker.name), then N renames them")
     }
 }
