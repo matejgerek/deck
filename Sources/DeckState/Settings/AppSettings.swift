@@ -112,35 +112,25 @@ public final class AppSettings {
     public static let defaultVoiceLocale = "en-US"
     public static let voiceLocales = ["en-US", "en-GB", "en-AU", "en-CA", "en-IN", "de-DE", "fr-FR", "es-ES", "it-IT", "pt-BR", "ja-JP"]
 
-    public func isShown(_ calendar: CalendarID) -> Bool {
-        shownCalendarIDs?.contains(calendar) ?? true
-    }
+    public func isShown(_ calendar: CalendarID) -> Bool { shownCalendarIDs?.contains(calendar) ?? true }
 
     public func setShown(_ shown: Bool, calendar: CalendarID, among all: [CalendarID]) {
-        var ids = (shownCalendarIDs ?? Set(all)).intersection(all)
-        if shown {
-            ids.insert(calendar)
-        } else {
-            ids.remove(calendar)
-        }
-        shownCalendarIDs = ids.isSuperset(of: all) ? nil : ids
+        shownCalendarIDs = Self.toggled(shown, id: calendar, in: shownCalendarIDs, among: all)
     }
 
-    public func isShown(area: AreaID) -> Bool {
-        shownAreaIDs?.contains(area) ?? true
-    }
+    public func isShown(area: AreaID) -> Bool { shownAreaIDs?.contains(area) ?? true }
 
     public func setShown(_ shown: Bool, area: AreaID, among all: [AreaID]) {
-        var ids = (shownAreaIDs ?? Set(all)).intersection(all)
-        if shown {
-            ids.insert(area)
-        } else {
-            ids.remove(area)
-        }
-        shownAreaIDs = ids.isSuperset(of: all) ? nil : ids
+        shownAreaIDs = Self.toggled(shown, id: area, in: shownAreaIDs, among: all)
     }
 
-    private func changed(_ key: String, _ value: ActivityValue) {
+    private static func toggled<ID: Hashable>(_ shown: Bool, id: ID, in current: Set<ID>?, among all: [ID]) -> Set<ID>? {
+        var ids = (current ?? Set(all)).intersection(all)
+        if shown { ids.insert(id) } else { ids.remove(id) }
+        return ids.isSuperset(of: all) ? nil : ids
+    }
+
+    func changed(_ key: String, _ value: ActivityValue) {
         activity.log(
             "setting.changed",
             target: .setting(key),

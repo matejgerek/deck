@@ -3,22 +3,12 @@ import Foundation
 extension RecordingTriggers {
     public func commands() -> [Command] {
         [
-            Command(
-                id: CommandID("recording.ending.stop"),
-                title: "Stop now",
-                shortcut: KeyShortcut(.character("r")),
-                layer: .recordingEnding,
-                showsInHints: true,
-                perform: { [weak self] in self?.stopNow() }
-            ),
-            Command(
-                id: CommandID("recording.ending.keep"),
-                title: "Keep recording",
-                shortcut: KeyShortcut(.escape),
-                layer: .recordingEnding,
-                showsInHints: true,
-                perform: { [weak self] in self?.keepRecording() }
-            ),
+            .key("recording.ending.stop", "Stop now", .character("r"), layer: .recordingEnding, hint: true) { [weak self] in
+                self?.stopNow()
+            },
+            .key("recording.ending.keep", "Keep recording", .escape, layer: .recordingEnding, hint: true) { [weak self] in
+                self?.keepRecording()
+            },
         ]
     }
 }

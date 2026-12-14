@@ -51,4 +51,21 @@ public struct Command: Identifiable {
     public var keyLabel: String? { liveHintKey?() ?? hintKey ?? shortcut?.label }
 
     public var hintText: String { liveHintTitle?() ?? hintTitle ?? title }
+
+    public static func key(
+        _ id: CommandID,
+        _ title: @escaping @autoclosure @MainActor () -> String,
+        _ key: Key? = nil,
+        _ modifiers: KeyModifiers = [],
+        layer: FocusLayer = .board,
+        area: FocusArea? = nil,
+        hint: Bool = false,
+        when available: @escaping @MainActor () -> Bool = { true },
+        perform: @escaping @MainActor () -> Void
+    ) -> Command {
+        Command(
+            id: id, title: title(), shortcut: key.map { KeyShortcut($0, modifiers: modifiers) },
+            layer: layer, area: area, showsInHints: hint, isAvailable: available, perform: perform
+        )
+    }
 }

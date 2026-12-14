@@ -5,89 +5,53 @@ extension ScheduleStore {
     public func register(in registry: CommandRegistry) {
         let hasSelection: @MainActor () -> Bool = { [weak self] in self?.selection != nil }
         let canEdit: @MainActor () -> Bool = { [weak self] in self?.canEditSelection ?? false }
+        var earlier = Command.key("schedule.earlier", "Show or hide earlier events", area: .schedule) { [weak self] in
+            self?.toggleEarlier()
+        }
+        earlier.logsRun = true
         registry.register(editorCommands + [
-            command("schedule.down", "Next event", .down) { [weak self] in self?.move(by: 1) },
-            command("schedule.up", "Previous event", .up) { [weak self] in self?.move(by: -1) },
-            command("schedule.up.k", "Previous event", .character("k")) { [weak self] in self?.move(by: -1) },
-            command("schedule.edit", "Edit", .character("e"), hints: true, when: canEdit) { [weak self] in self?.beginEdit() },
-            command("schedule.join", "Join", .character("o"), hints: true, when: hasSelection) { [weak self] in self?.joinSelected() },
+            .key("schedule.down", "Next event", .down, area: .schedule) { [weak self] in self?.move(by: 1) },
+            .key("schedule.up", "Previous event", .up, area: .schedule) { [weak self] in self?.move(by: -1) },
+            .key("schedule.up.k", "Previous event", .character("k"), area: .schedule) { [weak self] in self?.move(by: -1) },
+            .key("schedule.edit", "Edit", .character("e"), area: .schedule, hint: true, when: canEdit) { [weak self] in self?.beginEdit() },
+            .key("schedule.join", "Join", .character("o"), area: .schedule, hint: true, when: hasSelection) { [weak self] in
+                self?.joinSelected()
+            },
             dayCommand(id: "schedule.day", area: .schedule),
             dayCommand(id: "board.day", area: nil),
-            command("schedule.earlier", "Show or hide earlier events", nil, logsRun: true) { [weak self] in
-                self?.toggleEarlier()
-            },
+            earlier,
         ])
     }
 
-    private func dayCommand(id: String, area: FocusArea?) -> Command {
-        Command(
-            id: CommandID(id),
-            title: "Show today or tomorrow in Schedule",
-            shortcut: KeyShortcut(.character(".")),
-            area: area,
-            showsInHints: area != nil,
-            liveHintTitle: { [weak self] in self?.showsTomorrow == true ? "Today" : "Tomorrow" },
-            logsRun: true,
-            perform: { [weak self] in self?.toggleDay() }
-        )
+    private func dayCommand(id: CommandID, area: FocusArea?) -> Command {
+        var cmd = Command.key(id, "Show today or tomorrow in Schedule", .character("."), area: area, hint: area != nil) { [weak self] in
+            self?.toggleDay()
+        }
+        cmd.liveHintTitle = { [weak self] in self?.showsTomorrow == true ? "Today" : "Tomorrow" }
+        cmd.logsRun = true
+        return cmd
     }
 
     private var editorCommands: [Command] {
         let step = Self.editStep
+        var later = Command.key("schedule.editor.later", "Move 15 min", .down, .option, layer: .eventEditor, hint: true) { [weak self] in
+            self?.shiftEdit(by: step)
+        }
+        later.hintKey = "⌥↑↓"
         return [
-            editorCommand("save", "Save", KeyShortcut(.enter), hints: true) { $0.saveEdit() },
-            editorCommand("save.command", "Save", KeyShortcut(.enter, modifiers: .command)) { $0.saveEdit() },
-            editorCommand("later", "Move 15 min", KeyShortcut(.down, modifiers: .option), hints: true, hintKey: "⌥↑↓") {
-                $0.shiftEdit(by: step)
+            .key("schedule.editor.save", "Save", .enter, layer: .eventEditor, hint: true) { [weak self] in self?.saveEdit() },
+            .key("schedule.editor.save.command", "Save", .enter, .command, layer: .eventEditor) { [weak self] in self?.saveEdit() },
+            later,
+            .key("schedule.editor.earlier", "Move 15 min earlier", .up, .option, layer: .eventEditor) { [weak self] in
+                self?.shiftEdit(by: -step)
             },
-            editorCommand("earlier", "Move 15 min earlier", KeyShortcut(.up, modifiers: .option)) { $0.shiftEdit(by: -step) },
-            editorCommand("longer", "Longer", KeyShortcut(.down, modifiers: [.option, .shift])) { $0.resizeEdit(by: step) },
-            editorCommand("shorter", "Shorter", KeyShortcut(.up, modifiers: [.option, .shift])) { $0.resizeEdit(by: -step) },
-            editorCommand("cancel", "Cancel", KeyShortcut(.escape), hints: true) { $0.cancelEdit() },
+            .key("schedule.editor.longer", "Longer", .down, [.option, .shift], layer: .eventEditor) { [weak self] in
+                self?.resizeEdit(by: step)
+            },
+            .key("schedule.editor.shorter", "Shorter", .up, [.option, .shift], layer: .eventEditor) { [weak self] in
+                self?.resizeEdit(by: -step)
+            },
+            .key("schedule.editor.cancel", "Cancel", .escape, layer: .eventEditor, hint: true) { [weak self] in self?.cancelEdit() },
         ]
-    }
-
-    private func editorCommand(
-        _ id: String,
-        _ title: String,
-        _ shortcut: KeyShortcut,
-        hints: Bool = false,
-        hintKey: String? = nil,
-        _ perform: @escaping @MainActor (ScheduleStore) -> Void
-    ) -> Command {
-        Command(
-            id: CommandID("schedule.editor.\(id)"),
-            title: title,
-            shortcut: shortcut,
-            layer: .eventEditor,
-            showsInHints: hints,
-            hintKey: hintKey,
-            perform: { [weak self] in
-                guard let self else { return }
-                perform(self)
-            }
-        )
-    }
-
-    private func command(
-        _ id: String,
-        _ title: String,
-        _ key: Key?,
-        modifiers: KeyModifiers = [],
-        hints: Bool = false,
-        logsRun: Bool = false,
-        when available: @escaping @MainActor () -> Bool = { true },
-        _ perform: @escaping @MainActor () -> Void
-    ) -> Command {
-        Command(
-            id: CommandID(id),
-            title: title,
-            shortcut: key.map { KeyShortcut($0, modifiers: modifiers) },
-            area: .schedule,
-            showsInHints: hints,
-            logsRun: logsRun,
-            isAvailable: available,
-            perform: perform
-        )
     }
 }

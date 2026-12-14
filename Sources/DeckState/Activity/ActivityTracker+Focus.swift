@@ -6,10 +6,6 @@ extension ActivityTracker {
         selections[area] = selected
     }
 
-    public func focusedItem() -> FocusedItem? {
-        currentSpot()?.item
-    }
-
     public func flushFocus() {
         settleTask?.cancel()
         settleTask = nil

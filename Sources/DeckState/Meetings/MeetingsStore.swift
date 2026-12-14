@@ -115,12 +115,7 @@ public final class MeetingsStore {
         clampSelection()
     }
 
-    public var digest: MeetingsDigest? {
-        switch state {
-        case let .content(digest), let .degraded(digest, _): digest
-        case .empty, .unavailable: nil
-        }
-    }
+    public var digest: MeetingsDigest? { state.value }
 
     public var latest: Meeting? {
         digest?.meetings.first { $0.state != .recording }

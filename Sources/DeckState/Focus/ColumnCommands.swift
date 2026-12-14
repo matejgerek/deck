@@ -4,35 +4,23 @@ import Foundation
 public enum ColumnCommands {
     public static func make(focus: FocusModel) -> [Command] {
         [
-            Command(
-                id: CommandID("board.column.next"),
-                title: "Next column",
-                shortcut: KeyShortcut(.tab),
-                showsInHints: true,
-                logsRun: true,
-                perform: { [weak focus] in focus?.cycleColumn(by: 1) }
-            ),
-            Command(
-                id: CommandID("board.column.previous"),
-                title: "Previous column",
-                shortcut: KeyShortcut(.tab, modifiers: .shift),
-                logsRun: true,
-                perform: { [weak focus] in focus?.cycleColumn(by: -1) }
-            ),
-            Command(
-                id: CommandID("board.column.right"),
-                title: "Column to the right",
-                shortcut: KeyShortcut(.right),
-                logsRun: true,
-                perform: { [weak focus] in focus?.stepColumn(by: 1) }
-            ),
-            Command(
-                id: CommandID("board.column.left"),
-                title: "Column to the left",
-                shortcut: KeyShortcut(.left),
-                logsRun: true,
-                perform: { [weak focus] in focus?.stepColumn(by: -1) }
-            ),
+            make("board.column.next", "Next column", .tab, hint: true) { [weak focus] in focus?.cycleColumn(by: 1) },
+            make("board.column.previous", "Previous column", .tab, .shift) { [weak focus] in focus?.cycleColumn(by: -1) },
+            make("board.column.right", "Column to the right", .right) { [weak focus] in focus?.stepColumn(by: 1) },
+            make("board.column.left", "Column to the left", .left) { [weak focus] in focus?.stepColumn(by: -1) },
         ]
+    }
+
+    private static func make(
+        _ id: CommandID,
+        _ title: String,
+        _ key: Key,
+        _ modifiers: KeyModifiers = [],
+        hint: Bool = false,
+        perform: @escaping @MainActor () -> Void
+    ) -> Command {
+        var cmd = Command.key(id, title, key, modifiers, hint: hint, perform: perform)
+        cmd.logsRun = true
+        return cmd
     }
 }

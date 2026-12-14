@@ -48,13 +48,10 @@ public final class MeetingsCommandSet {
     }
 
     private func openLatestCommand() -> Command {
-        let meetings = meetings
-        let recording = recording
-        return Command(
-            id: CommandID("meetings.openLatest"),
-            title: Self.openLatestTitle(meetings: meetings, recording: recording),
-            shortcut: KeyShortcut(.character("v")),
-            isAvailable: { [weak self] in self?.recording.readyMeeting != nil || self?.meetings.latest != nil },
+        let meetings = meetings, recording = recording
+        return .key(
+            "meetings.openLatest", Self.openLatestTitle(meetings: meetings, recording: recording), .character("v"),
+            when: { [weak self] in self?.recording.readyMeeting != nil || self?.meetings.latest != nil },
             perform: { [weak self] in self?.openLatest() }
         )
     }
@@ -66,241 +63,118 @@ public final class MeetingsCommandSet {
 
     private func tabCommand() -> Command {
         let panel = panel
-        return Command(
-            id: CommandID("panel.tab"),
-            title: panel.tab == .summary ? "Show transcript" : "Show summary",
-            shortcut: KeyShortcut(.character("t")),
-            layer: .meeting,
-            showsInHints: true,
-            isAvailable: { [weak self] in self?.panel.hasTranscript ?? false },
+        return .key(
+            "panel.tab", panel.tab == .summary ? "Show transcript" : "Show summary", .character("t"),
+            layer: .meeting, hint: true, when: { [weak self] in self?.panel.hasTranscript ?? false },
             perform: { [weak self] in self?.panel.toggleTab() }
         )
     }
 
     private func boardCommands() -> [Command] {
         [
-            Command(
-                id: CommandID("recording.start"),
-                title: "Start recording",
-                shortcut: KeyShortcut(.character("r")),
-                showsInHints: true,
-                isAvailable: { [weak self] in self?.recording.canRecord ?? false },
-                perform: { [weak self] in self?.recording.record() }
-            ),
-            Command(
-                id: CommandID("recording.stop"),
-                title: "Stop recording",
-                shortcut: KeyShortcut(.character("r")),
-                showsInHints: true,
-                isAvailable: { [weak self] in self?.recording.isRecording ?? false },
-                perform: { [weak self] in self?.recording.stop() }
-            ),
-            Command(
-                id: CommandID("recording.retry"),
-                title: "Retry the recording",
-                shortcut: KeyShortcut(.character("r"), modifiers: .shift),
-                isAvailable: { [weak self] in
-                    guard case .failed? = self?.recording.phase else { return false }
-                    return true
-                },
-                perform: { [weak self] in self?.recording.retry() }
-            ),
-            Command(
-                id: CommandID("meetings.retry"),
-                title: "Retry the suggested to-do",
-                shortcut: KeyShortcut(.character("r"), modifiers: .shift),
-                isAvailable: { [weak self] in self?.meetings.failure != nil },
-                perform: { [weak self] in self?.meetings.retry() }
-            ),
+            .key("recording.start", "Start recording", .character("r"), hint: true,
+                 when: { [weak self] in self?.recording.canRecord ?? false }, perform: { [weak self] in self?.recording.record() }),
+            .key("recording.stop", "Stop recording", .character("r"), hint: true,
+                 when: { [weak self] in self?.recording.isRecording ?? false }, perform: { [weak self] in self?.recording.stop() }),
+            .key("recording.retry", "Retry the recording", .character("r"), .shift,
+                 when: { [weak self] in if case .failed? = self?.recording.phase { true } else { false } },
+                 perform: { [weak self] in self?.recording.retry() }),
+            .key("meetings.retry", "Retry the suggested to-do", .character("r"), .shift,
+                 when: { [weak self] in self?.meetings.failure != nil }, perform: { [weak self] in self?.meetings.retry() }),
             openLatestCommand(),
-            Command(
-                id: PaletteStore.openCommand,
-                title: "Commands",
-                shortcut: KeyShortcut(.character("k"), modifiers: .command),
-                showsInHints: true,
-                perform: { [weak self] in self?.palette.open() }
-            ),
+            .key(PaletteStore.openCommand, "Commands", .character("k"), .command, hint: true) { [weak self] in self?.palette.open() },
         ]
     }
 
     private func columnCommands() -> [Command] {
-        [
-            Command(
-                id: CommandID("meetings.up"),
-                title: "Move up",
-                shortcut: KeyShortcut(.up),
-                area: .meetings,
-                perform: { [weak self] in self?.meetings.move(by: -1) }
-            ),
-            Command(
-                id: CommandID("meetings.down"),
-                title: "Move down",
-                shortcut: KeyShortcut(.down),
-                area: .meetings,
-                perform: { [weak self] in self?.meetings.move(by: 1) }
-            ),
-            Command(
-                id: CommandID("meetings.open"),
-                title: "Open meeting",
-                shortcut: KeyShortcut(.enter),
-                area: .meetings,
-                showsInHints: true,
-                isAvailable: { [weak self] in self?.meetings.selectedRow != nil },
-                perform: { [weak self] in self?.activateSelection() }
-            ),
-            Command(
-                id: CommandID("meetings.toggle"),
-                title: "Expand or collapse meeting",
-                shortcut: KeyShortcut(.space),
-                area: .meetings,
-                logsRun: true,
-                isAvailable: { [weak self] in
-                    guard case .group? = self?.meetings.selectedRow else { return false }
-                    return true
-                },
-                perform: { [weak self] in self?.activateSelection() }
-            ),
-        ] + suggestionCommands()
-    }
-
-    private func suggestionCommands() -> [Command] {
-        [
-            Command(
-                id: CommandID("meetings.add"),
-                title: "Add suggested to-do",
-                shortcut: KeyShortcut(.character("a")),
-                area: .meetings,
-                showsInHints: true,
-                isAvailable: { [weak self] in self?.meetings.selectedSuggestion != nil },
-                perform: { [weak self] in self?.meetings.addSelected() }
-            ),
-            Command(
-                id: CommandID("meetings.skip"),
-                title: "Skip suggested to-do",
-                shortcut: KeyShortcut(.character("x")),
-                area: .meetings,
-                showsInHints: true,
-                isAvailable: { [weak self] in self?.meetings.selectedSuggestion != nil },
-                perform: { [weak self] in self?.meetings.skipSelected() }
-            ),
-            Command(
-                id: CommandID("meetings.addAll"),
-                title: "Add all suggested to-dos",
-                shortcut: KeyShortcut(.character("a"), modifiers: .shift),
-                area: .meetings,
-                showsInHints: true,
-                isAvailable: { [weak self] in (self?.meetings.selectedGroup?.pending ?? 0) > 0 },
-                perform: { [weak self] in self?.meetings.addAllSelected() }
-            ),
+        var toggle = Command.key(
+            "meetings.toggle", "Expand or collapse meeting", .space, area: .meetings,
+            when: { [weak self] in if case .group? = self?.meetings.selectedRow { true } else { false } },
+            perform: { [weak self] in self?.activateSelection() }
+        )
+        toggle.logsRun = true
+        let hasSug: @MainActor () -> Bool = { [weak self] in self?.meetings.selectedSuggestion != nil }
+        return [
+            .key("meetings.up", "Move up", .up, area: .meetings) { [weak self] in self?.meetings.move(by: -1) },
+            .key("meetings.down", "Move down", .down, area: .meetings) { [weak self] in self?.meetings.move(by: 1) },
+            .key("meetings.open", "Open meeting", .enter, area: .meetings, hint: true,
+                 when: { [weak self] in self?.meetings.selectedRow != nil }, perform: { [weak self] in self?.activateSelection() }),
+            toggle,
+            .key("meetings.add", "Add suggested to-do", .character("a"), area: .meetings, hint: true, when: hasSug) { [weak self] in
+                self?.meetings.addSelected()
+            },
+            .key("meetings.skip", "Skip suggested to-do", .character("x"), area: .meetings, hint: true, when: hasSug) { [weak self] in
+                self?.meetings.skipSelected()
+            },
+            .key("meetings.addAll", "Add all suggested to-dos", .character("a"), .shift, area: .meetings, hint: true,
+                 when: { [weak self] in (self?.meetings.selectedGroup?.pending ?? 0) > 0 },
+                 perform: { [weak self] in self?.meetings.addAllSelected() }),
         ]
     }
 
     private func promptCommands() -> [Command] {
         [
-            Command(
-                id: CommandID("recording.prompt.record"),
-                title: "Record",
-                shortcut: KeyShortcut(.character("r")),
-                layer: .recordingPrompt,
-                showsInHints: true,
-                perform: { [weak self] in self?.recording.record() }
-            ),
-            Command(
-                id: CommandID("recording.prompt.skip"),
-                title: "Skip",
-                shortcut: KeyShortcut(.escape),
-                layer: .recordingPrompt,
-                showsInHints: true,
-                perform: { [weak self] in self?.recording.skipPrompt() }
-            ),
+            .key("recording.prompt.record", "Record", .character("r"), layer: .recordingPrompt, hint: true) { [weak self] in
+                self?.recording.record()
+            },
+            .key("recording.prompt.skip", "Skip", .escape, layer: .recordingPrompt, hint: true) { [weak self] in
+                self?.recording.skipPrompt()
+            },
         ]
     }
 
     private func panelCommands() -> [Command] {
         [
-            panelCommand("panel.up", "Previous suggested to-do", KeyShortcut(.up)) { $0.move(by: -1) },
-            panelCommand("panel.down", "Select", KeyShortcut(.down), hint: true) { $0.move(by: 1) },
-            panelCommand("panel.add", "Add", KeyShortcut(.character("a")), hint: true) { $0.addSelected() },
-            panelCommand("panel.addEnter", "Add", KeyShortcut(.enter)) { $0.addSelected() },
-            panelCommand("panel.skip", "Skip", KeyShortcut(.character("x")), hint: true) { $0.skipSelected() },
-            panelCommand("panel.addAll", "Add all", KeyShortcut(.character("a"), modifiers: .shift), hint: true) { $0.addAll() },
+            panelCommand("panel.up", "Previous suggested to-do", .up) { $0.move(by: -1) },
+            panelCommand("panel.down", "Select", .down, hint: true) { $0.move(by: 1) },
+            panelCommand("panel.add", "Add", .character("a"), hint: true) { $0.addSelected() },
+            panelCommand("panel.addEnter", "Add", .enter) { $0.addSelected() },
+            panelCommand("panel.skip", "Skip", .character("x"), hint: true) { $0.skipSelected() },
+            panelCommand("panel.addAll", "Add all", .character("a"), .shift, hint: true) { $0.addAll() },
             tabCommand(),
-            Command(
-                id: CommandID("panel.copyTranscript"),
-                title: "Copy transcript",
-                shortcut: KeyShortcut(.character("c"), modifiers: [.command, .shift]),
-                layer: .meeting,
-                isAvailable: { [weak self] in self?.panel.hasTranscript ?? false },
-                perform: { [weak self] in self?.panel.copyTranscript() }
-            ),
-            Command(
-                id: CommandID("panel.copySummary"),
-                title: "Copy summary as Markdown",
-                shortcut: KeyShortcut(.character("c"), modifiers: [.command, .option]),
-                layer: .meeting,
-                isAvailable: { [weak self] in self?.panel.hasSummary ?? false },
-                perform: { [weak self] in self?.panel.copySummary() }
-            ),
-            Command(
-                id: CommandID("panel.retry"),
-                title: "Retry",
-                shortcut: KeyShortcut(.character("r"), modifiers: .shift),
-                layer: .meeting,
-                showsInHints: true,
-                isAvailable: { [weak self] in self?.panel.canRetry ?? false },
-                perform: { [weak self] in self?.panel.retry() }
-            ),
-            panelCommand("panel.close", "Close", KeyShortcut(.escape), hint: true) { $0.backOutOrClose() },
+            .key("panel.copyTranscript", "Copy transcript", .character("c"), [.command, .shift], layer: .meeting,
+                 when: { [weak self] in self?.panel.hasTranscript ?? false }, perform: { [weak self] in self?.panel.copyTranscript() }),
+            .key("panel.copySummary", "Copy summary as Markdown", .character("c"), [.command, .option], layer: .meeting,
+                 when: { [weak self] in self?.panel.hasSummary ?? false }, perform: { [weak self] in self?.panel.copySummary() }),
+            .key("panel.retry", "Retry", .character("r"), .shift, layer: .meeting, hint: true,
+                 when: { [weak self] in self?.panel.canRetry ?? false }, perform: { [weak self] in self?.panel.retry() }),
+            panelCommand("panel.close", "Close", .escape, hint: true) { $0.backOutOrClose() },
         ]
     }
 
     private func panelCommand(
-        _ id: String,
+        _ id: CommandID,
         _ title: String,
-        _ shortcut: KeyShortcut,
+        _ key: Key,
+        _ modifiers: KeyModifiers = [],
         hint: Bool = false,
         perform: @escaping @MainActor (MeetingPanelStore) -> Void
     ) -> Command {
-        Command(
-            id: CommandID(id),
-            title: title,
-            shortcut: shortcut,
-            layer: .meeting,
-            showsInHints: hint,
-            perform: { [weak self] in
-                guard let panel = self?.panel else { return }
-                perform(panel)
-            }
-        )
+        .key(id, title, key, modifiers, layer: .meeting, hint: hint) { [weak self] in
+            if let panel = self?.panel { perform(panel) }
+        }
     }
 
     private func paletteCommands() -> [Command] {
         [
-            paletteCommand("palette.up", "Previous", KeyShortcut(.up)) { $0.move(by: -1) },
-            paletteCommand("palette.down", "Select", KeyShortcut(.down), hint: true) { $0.move(by: 1) },
-            paletteCommand("palette.run", "Run", KeyShortcut(.enter), hint: true) { $0.run() },
-            paletteCommand("palette.close", "Close", KeyShortcut(.escape), hint: true) { $0.close() },
-            paletteCommand("palette.toggle", "Close", KeyShortcut(.character("k"), modifiers: .command)) { $0.close() },
+            paletteCommand("palette.up", "Previous", .up) { $0.move(by: -1) },
+            paletteCommand("palette.down", "Select", .down, hint: true) { $0.move(by: 1) },
+            paletteCommand("palette.run", "Run", .enter, hint: true) { $0.run() },
+            paletteCommand("palette.close", "Close", .escape, hint: true) { $0.close() },
+            paletteCommand("palette.toggle", "Close", .character("k"), .command) { $0.close() },
         ]
     }
 
     private func paletteCommand(
-        _ id: String,
+        _ id: CommandID,
         _ title: String,
-        _ shortcut: KeyShortcut,
+        _ key: Key,
+        _ modifiers: KeyModifiers = [],
         hint: Bool = false,
         perform: @escaping @MainActor (PaletteStore) -> Void
     ) -> Command {
-        Command(
-            id: CommandID(id),
-            title: title,
-            shortcut: shortcut,
-            layer: .palette,
-            showsInHints: hint,
-            perform: { [weak self] in
-                guard let palette = self?.palette else { return }
-                perform(palette)
-            }
-        )
+        .key(id, title, key, modifiers, layer: .palette, hint: hint) { [weak self] in
+            if let palette = self?.palette { perform(palette) }
+        }
     }
 }
