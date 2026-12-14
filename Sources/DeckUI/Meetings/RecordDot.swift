@@ -1,11 +1,12 @@
 import SwiftUI
 
 struct RecordDot: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var color: Color
     var pulses = false
 
     var body: some View {
-        if pulses {
+        if pulses && !reduceMotion {
             TimelineView(.animation(minimumInterval: Motion.pulseFrame)) { context in
                 dot.opacity(Motion.pulse(at: context.date, low: Metrics.pulseLow))
             }
