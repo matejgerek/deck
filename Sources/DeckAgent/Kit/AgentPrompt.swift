@@ -29,6 +29,7 @@ public enum AgentPrompt {
         get_todos, get_projects, get_schedule, find_meetings, get_meeting and get_activity read more. Use ids exactly \
         as the tools give them. The change tools take lists: put related changes into one call. Deck logs every change \
         and the user can undo the latest one in Deck. Say to-do, event, meeting, \
-        transcript, summary and suggested to-do.
+        transcript, summary and suggested to-do. The user builds Deck and is actively developing it; its source \
+        is at https://github.com/matejgerek/deck, so a missing tool or a rough edge can become a change to Deck.
         """
 }
