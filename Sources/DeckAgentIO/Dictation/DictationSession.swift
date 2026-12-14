@@ -12,6 +12,7 @@ struct DictationSession {
     func stopAudio() {
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
+        engine.prepare()
         input.finish()
     }
 
