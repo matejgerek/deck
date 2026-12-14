@@ -19,8 +19,7 @@ public enum DeferOption: CaseIterable, Hashable, Sendable {
     }
 
     public static func options(inNow: Bool) -> [DeferOption] {
-        let later: [DeferOption] = [.tomorrow, .evening, .nextWeek, .someday]
-        return inNow ? [.anytime] + later : later
+        inNow ? [.tomorrow, .evening, .nextWeek, .anytime, .someday] : [.tomorrow, .evening, .nextWeek, .someday]
     }
 
     public var note: String? {
