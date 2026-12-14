@@ -10,10 +10,17 @@ public final class ClaudeRunner: AgentRunner {
     private static let maxTurns = 12
     private static let live = Mutex<[AgentRunID: (child: ChildProcess, workspace: RunWorkspace)]>([:])
 
+    private struct WarmPool {
+        var processes: [AgentRunID: WarmProcess] = [:]
+        var warming: Set<AgentRunID> = []
+        var discarded: Set<AgentRunID> = []
+    }
+
     private let executable: @Sendable () -> URL?
     private let idleTimeout: Duration
     private let runLimit: Duration
     private let clocks = Mutex<[AgentRunID: RunClock]>([:])
+    private let warmPool = Mutex(WarmPool())
 
     public init(
         executable: @escaping @Sendable () -> URL?,
@@ -44,19 +51,106 @@ public final class ClaudeRunner: AgentRunner {
         updateClock(of: run) { $0.requestsInFlight = max(0, $0.requestsInFlight - 1) }
     }
 
+    public func warm(_ request: AgentRequest) async {
+        guard !Task.isCancelled else { return }
+        let (stale, skip) = warmPool.withLock { pool -> ([WarmProcess], Bool) in
+            if pool.discarded.remove(request.run) != nil { return ([], true) }
+            pool.warming.insert(request.run)
+            let existing = Array(pool.processes.values)
+            pool.processes.removeAll()
+            return (existing, false)
+        }
+        for process in stale {
+            Self.live.withLock { $0[process.run] = nil }
+            process.tearDown(grace: Self.grace)
+        }
+        guard !skip else { return }
+        guard let launched = try? launch(request) else {
+            warmPool.withLock {
+                $0.warming.remove(request.run)
+                $0.discarded.remove(request.run)
+            }
+            return
+        }
+        let shouldDiscard = warmPool.withLock { pool -> Bool in
+            pool.warming.remove(request.run)
+            if pool.discarded.remove(request.run) != nil { return true }
+            pool.processes[request.run] = launched
+            return false
+        }
+        if shouldDiscard {
+            Self.live.withLock { $0[request.run] = nil }
+            launched.tearDown(grace: Self.grace)
+        }
+    }
+
+    public func discard(_ run: AgentRunID) async {
+        let removed = warmPool.withLock { pool -> WarmProcess? in
+            if let existing = pool.processes.removeValue(forKey: run) { return existing }
+            if pool.warming.contains(run) { pool.discarded.insert(run) }
+            return nil
+        }
+        guard let removed else { return }
+        Self.live.withLock { $0[run] = nil }
+        removed.tearDown(grace: Self.grace)
+    }
+
     public func run(_ request: AgentRequest) async throws(AgentRunError) -> AgentReply {
-        guard let url = executable() else { throw .claudeNotFound }
         guard !Task.isCancelled else { throw .cancelled }
-        let workspace = try RunWorkspace(access: request.access, systemPrompt: request.systemPrompt)
-        defer { workspace.remove() }
+        let launched: WarmProcess = if let warm = takeWarm(for: request.run) { warm } else { try launch(request) }
+        defer {
+            Self.live.withLock { $0[request.run] = nil }
+            launched.workspace.remove()
+            withExtendedLifetime(launched.process) {}
+        }
         clocks.withLock { $0[request.run] = RunClock() }
         defer { clocks.withLock { $0[request.run] = nil } }
 
+        let sink = launched.sink
+        let ticker = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: Self.tick)
+                sink.yield(.tick)
+            }
+        }
+        defer {
+            ticker.cancel()
+            launched.finishStreams()
+        }
+
+        try Self.send(request.prompt, to: launched.input.fileHandleForWriting, child: launched.child)
+        let outcome: Result<AgentReply, AgentRunError> = await withTaskCancellationHandler {
+            do throws(AgentRunError) {
+                return .success(try await monitor(launched.events, run: request.run, child: launched.child))
+            } catch {
+                return .failure(error)
+            }
+        } onCancel: {
+            launched.child.terminate(grace: Self.grace)
+        }
+        return try outcome.get()
+    }
+
+    private func takeWarm(for run: AgentRunID) -> WarmProcess? {
+        let warm = warmPool.withLock { pool -> WarmProcess? in
+            pool.discarded.remove(run)
+            return pool.processes.removeValue(forKey: run)
+        }
+        guard let warm else { return nil }
+        guard !warm.child.hasExited else {
+            Self.live.withLock { $0[run] = nil }
+            warm.tearDown(grace: Self.grace)
+            return nil
+        }
+        return warm
+    }
+
+    private func launch(_ request: AgentRequest) throws(AgentRunError) -> WarmProcess {
+        guard let url = executable() else { throw .claudeNotFound }
+        let workspace = try RunWorkspace(access: request.access, systemPrompt: request.systemPrompt)
         let (events, sink) = AsyncStream<RunEvent>.makeStream()
         let child = ChildProcess()
-        let input = Pipe()
-        let output = Pipe()
-        let errors = Pipe()
+        let input = Pipe(), output = Pipe(), errors = Pipe()
         let process = Process()
         process.executableURL = url
         process.arguments = Self.arguments(for: request, workspace: workspace)
@@ -70,40 +164,22 @@ public final class ClaudeRunner: AgentRunner {
         }
         Self.forward(output.fileHandleForReading, to: sink, as: RunEvent.output, closed: .outputClosed)
         Self.forward(errors.fileHandleForReading, to: sink, as: RunEvent.diagnostics, closed: nil)
-        let ticker = Task {
-            while !Task.isCancelled {
-                try? await Task.sleep(for: Self.tick)
-                sink.yield(.tick)
-            }
-        }
-        defer {
-            ticker.cancel()
-            output.fileHandleForReading.readabilityHandler = nil
-            errors.fileHandleForReading.readabilityHandler = nil
-            sink.finish()
-        }
-
         do {
             try process.run()
         } catch {
+            output.fileHandleForReading.readabilityHandler = nil
+            errors.fileHandleForReading.readabilityHandler = nil
+            sink.finish()
+            workspace.remove()
             AgentIOLog.logger.error("Could not start claude: \(error.localizedDescription, privacy: .public)")
             throw .claudeNotFound
         }
         child.launched(pid: process.processIdentifier)
         Self.live.withLock { $0[request.run] = (child, workspace) }
-        defer { Self.live.withLock { $0[request.run] = nil } }
-        defer { withExtendedLifetime(process) {} }
-        try Self.send(request.prompt, to: input.fileHandleForWriting, child: child)
-        let outcome: Result<AgentReply, AgentRunError> = await withTaskCancellationHandler {
-            do throws(AgentRunError) {
-                return .success(try await monitor(events, run: request.run, child: child))
-            } catch {
-                return .failure(error)
-            }
-        } onCancel: {
-            child.terminate(grace: Self.grace)
-        }
-        return try outcome.get()
+        return WarmProcess(
+            run: request.run, workspace: workspace, child: child, process: process,
+            input: input, output: output, errors: errors, events: events, sink: sink
+        )
     }
 
     private func monitor(
