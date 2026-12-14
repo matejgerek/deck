@@ -3,14 +3,13 @@ import DeckState
 import SwiftUI
 
 struct DetailNotes: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     @Bindable var store: TodayStore
     let todo: Todo
     let isEditing: Bool
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        let palette = Palette.current(scheme)
         if isEditing {
             editor(palette)
         } else {

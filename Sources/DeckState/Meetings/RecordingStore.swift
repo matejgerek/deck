@@ -75,7 +75,8 @@ public final class RecordingStore {
 
     public var canRecord: Bool {
         switch phase {
-        case .idle, .prompt, .ready, .failed: true
+        case .idle, .prompt, .ready: true
+        case let .failed(_, failure): failure != .stop
         case .processing: !isStopping
         case .recording: false
         }
@@ -114,8 +115,9 @@ public final class RecordingStore {
 
     public func prompt(for event: CalendarEvent, trigger: String = "schedule") {
         switch phase {
-        case .idle, .ready, .failed: break
-        case .prompt, .recording, .processing: return
+        case .idle, .ready: break
+        case let .failed(_, failure) where failure != .stop: break
+        case .prompt, .recording, .processing, .failed: return
         }
         phase = .prompt(event)
         logPrompted(event, trigger: trigger)
@@ -136,7 +138,10 @@ public final class RecordingStore {
         case let .prompt(event):
             closePrompt("recorded")
             begin(session(for: event), via: "prompt")
-        case .idle, .ready, .failed:
+        case .idle, .ready:
+            begin(currentMeeting().map(session(for:)) ?? RecordingSession(title: "Ad-hoc call", started: now()))
+        case let .failed(_, failure):
+            guard failure != .stop else { return }
             begin(currentMeeting().map(session(for:)) ?? RecordingSession(title: "Ad-hoc call", started: now()))
         case .processing:
             guard !isStopping else { return }
@@ -165,8 +170,12 @@ public final class RecordingStore {
         Task { [weak self] in
             await starting?.value
             guard let self else { return }
+            guard case let .processing(live, _) = phase else {
+                isStopping = false
+                return
+            }
             var current = session
-            if current.meeting == nil, case let .processing(live, _) = phase { current.meeting = live.meeting }
+            if current.meeting == nil { current.meeting = live.meeting }
             await finish(current)
         }
     }
@@ -197,8 +206,9 @@ public final class RecordingStore {
 
     public func acknowledge() {
         switch phase {
-        case .ready, .failed: phase = .idle
-        case .idle, .prompt, .recording, .processing: return
+        case .ready: phase = .idle
+        case let .failed(_, failure) where failure != .stop: phase = .idle
+        case .idle, .prompt, .recording, .processing, .failed: return
         }
     }
 

@@ -1,11 +1,10 @@
 import SwiftUI
 
 struct LevelBars: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     var levels: [Double]
 
     var body: some View {
-        let palette = Palette.current(scheme)
         HStack(spacing: Spacing.xxs) {
             ForEach(Array(levels.enumerated()), id: \.offset) { _, level in
                 RoundedRectangle(cornerRadius: Radius.bar)

@@ -20,12 +20,7 @@ enum CardResolver {
             return isEmpty(content) ? .empty(reason: emptyReason) : .content(content)
         case let .failure(error):
             let reason = error is TimeoutError ? "Took too long to load" : "Couldn't refresh"
-            switch previous {
-            case let .content(content), let .degraded(content, _):
-                return .degraded(content, reason: reason)
-            case .empty, .unavailable:
-                return .unavailable(reason: reason, fix: nil)
-            }
+            return previous.value.map { .degraded($0, reason: reason) } ?? .unavailable(reason: reason, fix: nil)
         }
     }
 }

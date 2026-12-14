@@ -4,7 +4,7 @@ import SwiftUI
 
 public struct RecordingBar: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     private let store: RecordingStore
     private let triggers: RecordingTriggers
     private let onReview: () -> Void
@@ -18,7 +18,7 @@ public struct RecordingBar: View {
     public var body: some View {
         if store.phase != .idle {
             HStack(spacing: Spacing.xl) {
-                content(Palette.current(scheme))
+                content(palette)
             }
             .padding(.vertical, Spacing.l)
             .padding(.horizontal, Spacing.barHorizontal)
@@ -67,7 +67,7 @@ public struct RecordingBar: View {
     private func line(_ title: String, _ rest: String) -> some View {
         Text("\(Text(title).fontWeight(.semibold))\(rest)")
             .font(TypeScale.recordingBody)
-            .foregroundStyle(Palette.current(scheme).text)
+            .foregroundStyle(palette.text)
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
     }

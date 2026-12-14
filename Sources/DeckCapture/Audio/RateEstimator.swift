@@ -55,6 +55,9 @@ struct RateEstimator {
         last = Mark(time: time, frames: frames)
         if frames > previous.frames {
             if time - lastProgress >= tuning.stallGap {
+                marks.removeAll(keepingCapacity: true)
+                measured = nil
+                candidate = nil
                 countFrom = time + tuning.warmup
             }
             lastProgress = time

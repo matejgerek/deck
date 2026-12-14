@@ -16,6 +16,8 @@ public actor LocalMeetingPipeline: MeetingPipeline {
     private(set) var deleted: Set<MeetingID> = []
     private var wake: Task<Void, Never>?
     private(set) var reports: [MeetingID: [StepReport]] = [:]
+    var transcriptCache: [MeetingID: (modified: Date, transcript: Transcript)] = [:]
+    var summaryCache: [MeetingID: (modified: Date, summary: SummaryFile)] = [:]
 
     public init(
         base: URL,
@@ -136,10 +138,18 @@ public actor LocalMeetingPipeline: MeetingPipeline {
     }
 
     public func retry(_ step: PipelineStep, of meeting: MeetingID) async {
+        if let active = work[meeting] {
+            active.cancel()
+            await active.value
+        }
+        transcriptCache[meeting] = nil
+        summaryCache[meeting] = nil
         let folder = library.folder(meeting)
         let reset = step == .transcript ? PipelineStep.allCases : [step]
         for target in reset {
             folder.remove(target)
+            try? index().clearSearch(meeting, kind: target == .transcript ? "transcript" : "summary")
+            if target == .summary { try? index().clearSuggestions(meeting) }
             try? index().setJob(JobRow(meeting: meeting, step: target, status: .pending, attempts: 0, lastError: nil))
         }
         changed()
@@ -160,6 +170,8 @@ public actor LocalMeetingPipeline: MeetingPipeline {
             throw MeetingsError.storage("Stop the recording first")
         }
         deleted.insert(meeting)
+        transcriptCache[meeting] = nil
+        summaryCache[meeting] = nil
         work[meeting]?.cancel()
         let folder = library.folder(meeting).url
         var trashed: NSURL?
@@ -219,11 +231,11 @@ public actor LocalMeetingPipeline: MeetingPipeline {
     public func meeting(_ id: MeetingID) async throws -> MeetingDetail {
         guard let meeting = try index().meeting(id) else { throw MeetingsError.meetingNotFound(id) }
         let folder = library.folder(id)
-        let summary = try folder.readSummary()
+        let summary = try cachedSummary(for: id, in: folder)
         return MeetingDetail(
             meeting: meeting,
             summary: summary.map { MeetingSummary(points: $0.points) },
-            transcript: try folder.readTranscript()?.transcript,
+            transcript: try cachedTranscript(for: id, in: folder),
             suggestions: summary?.suggestions.map(\.suggestion) ?? [],
             cost: await ledger?.cost(of: id)
         )
@@ -237,6 +249,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
         }
         summary.suggestions[position].state = state
         try folder.write(summary)
+        summaryCache[meeting] = nil
         try index().replaceSuggestions(meeting, with: summary.suggestions)
         changed()
     }
@@ -249,19 +262,17 @@ public actor LocalMeetingPipeline: MeetingPipeline {
             transcript.speakers[index].name = trimmed
         }
         try folder.write(transcript)
+        transcriptCache[meeting] = nil
         changed()
     }
 
     public func search(_ text: String) async throws -> [MeetingSearchHit] {
         guard let match = SearchQuery.match(text) else { return [] }
-        var meetings: [MeetingID: Meeting] = [:]
-        var hits: [MeetingSearchHit] = []
-        for (id, sentence) in try index().search(match, limit: 50) {
-            if meetings[id] == nil { meetings[id] = try index().meeting(id) }
-            guard let meeting = meetings[id] else { continue }
-            hits.append(MeetingSearchHit(meeting: meeting, sentence: sentence))
+        let rawHits = try index().search(match, limit: 50)
+        let meetings = try index().meetings(ids: rawHits.map(\.0))
+        return rawHits.compactMap { id, sentence in
+            meetings[id].map { MeetingSearchHit(meeting: $0, sentence: sentence) }
         }
-        return hits
     }
 
     func changed() {

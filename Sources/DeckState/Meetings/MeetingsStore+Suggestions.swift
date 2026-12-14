@@ -31,18 +31,6 @@ extension MeetingsStore {
         addAll(from: group.meeting, suggestions: group.suggestions, surface: "column")
     }
 
-    @discardableResult
-    public func addSuggestion(_ index: Int, of meeting: MeetingID, title: String? = nil, place: TodoPlace? = nil) -> IntentOutcome {
-        guard let found = suggestion(index, of: meeting) else { return Self.unknownSuggestion }
-        return add(found.suggestion, from: found.meeting, surface: nil, title: title, place: place)
-    }
-
-    @discardableResult
-    public func skipSuggestion(_ index: Int, of meeting: MeetingID) -> IntentOutcome {
-        guard let found = suggestion(index, of: meeting) else { return Self.unknownSuggestion }
-        return skip(found.suggestion, from: found.meeting, surface: nil)
-    }
-
     public func index(of suggestion: SuggestionID, in meeting: MeetingID) -> Int? {
         detail(for: meeting)?.suggestions.firstIndex { $0.id == suggestion }
     }
@@ -147,11 +135,6 @@ extension MeetingsStore {
         return (detail.meeting, item)
     }
 
-    private func suggestion(_ index: Int, of meeting: MeetingID) -> (meeting: Meeting, suggestion: SuggestedTodo)? {
-        guard let detail = detail(for: meeting), detail.suggestions.indices.contains(index) else { return nil }
-        return (detail.meeting, detail.suggestions[index])
-    }
-
     private func send(add suggestion: SuggestedTodo, from meeting: Meeting, title: String?, place: TodoPlace?) async -> Bool {
         let place = place ?? chosenPlaces[suggestion.id]?.place
         let pipeline = pipeline
@@ -226,8 +209,4 @@ extension MeetingsStore {
     private static func handled(_ suggestion: SuggestedTodo) -> IntentOutcome {
         .refused("That suggested to-do was already handled: \(suggestion.title)")
     }
-
-    private static let unknownSuggestion = IntentOutcome.refused(
-        "There's no pending suggested to-do with that number; read the meeting again for the current list"
-    )
 }

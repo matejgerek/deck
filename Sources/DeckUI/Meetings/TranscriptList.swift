@@ -4,12 +4,11 @@ import SwiftUI
 
 struct TranscriptList: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     var transcript: Transcript
     var store: MeetingPanelStore
 
     var body: some View {
-        let palette = Palette.current(scheme)
         let tint = SpeakerTint(transcript: transcript, palette: palette)
         let matches = Set(store.findMatches)
         let current = store.currentMatch

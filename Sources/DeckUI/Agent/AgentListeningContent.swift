@@ -1,11 +1,10 @@
 import SwiftUI
 
 struct AgentListeningContent: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     var partial: String
 
     var body: some View {
-        let palette = Palette.current(scheme)
         AgentLevelBars()
         HStack(spacing: Spacing.xxs) {
             Text(partial.isEmpty ? " " : partial)

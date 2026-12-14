@@ -3,7 +3,7 @@ import SwiftUI
 
 public struct ToastView: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let actions: ActionCenter
 
@@ -12,7 +12,6 @@ public struct ToastView: View {
     }
 
     public var body: some View {
-        let palette = Palette.current(scheme)
         ZStack {
             if let toast = actions.toast {
                 HStack(spacing: Spacing.xl) {

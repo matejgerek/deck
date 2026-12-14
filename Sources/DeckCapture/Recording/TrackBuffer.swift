@@ -1,3 +1,4 @@
+import Accelerate
 import AVFoundation
 import DeckCore
 import Foundation
@@ -18,6 +19,7 @@ final class TrackBuffer {
     private var converter: AVAudioConverter?
     private var converted: AVAudioPCMBuffer?
     private var fifo: [Float] = []
+    private var fifoHead = 0
     private var primed = false
     private var track: RecordingTrack
     private var droppedByEarlierRings = 0
@@ -53,7 +55,7 @@ final class TrackBuffer {
         apply(rate: rate, reason: .device)
     }
 
-    var backlog: Int { fifo.count }
+    var backlog: Int { fifo.count - fifoHead }
 
     func pull(at time: Double?) -> Float {
         guard let ring else { return 0 }
@@ -67,7 +69,9 @@ final class TrackBuffer {
             let count = ring.read(into: samples, maxFrames: Int(Self.stagingFrames))
             guard count > 0 else { break }
             staging.frameLength = AVAudioFrameCount(count)
-            for index in 0..<count { sumOfSquares += samples[index] * samples[index] }
+            var chunkSquares: Float = 0
+            vDSP_svesq(samples, 1, &chunkSquares, vDSP_Length(count))
+            sumOfSquares += chunkSquares
             total += count
             append(staging)
         }
@@ -86,24 +90,33 @@ final class TrackBuffer {
 
     func render(into destination: UnsafeMutablePointer<Float>, count: Int, flush: Bool) {
         if !primed && !flush {
-            guard fifo.count >= Self.primeFrames else {
+            guard backlog >= Self.primeFrames else {
                 destination.update(repeating: 0, count: count)
                 if ring != nil { track.zeroFilledFrames += count }
                 return
             }
             primed = true
         }
-        if fifo.count > Self.maxBacklogFrames { fifo.removeFirst(fifo.count - Self.primeFrames) }
-        let available = min(count, fifo.count)
-        fifo.withUnsafeBufferPointer { source in
-            if let base = source.baseAddress { destination.update(from: base, count: available) }
+        if backlog > Self.maxBacklogFrames { fifoHead += backlog - Self.primeFrames }
+        let available = min(count, backlog)
+        if available > 0 {
+            fifo.withUnsafeBufferPointer { source in
+                if let base = source.baseAddress { destination.update(from: base + fifoHead, count: available) }
+            }
         }
         if available < count {
             (destination + available).update(repeating: 0, count: count - available)
             if ring != nil && !flush { track.zeroFilledFrames += count - available }
             primed = false
         }
-        fifo.removeFirst(available)
+        fifoHead += available
+        if fifoHead >= fifo.count {
+            fifo.removeAll(keepingCapacity: true)
+            fifoHead = 0
+        } else if fifoHead >= 32_768 && fifoHead * 2 >= fifo.count {
+            fifo.removeSubrange(0..<fifoHead)
+            fifoHead = 0
+        }
     }
 
     private func apply(rate: Double, reason: RateChangeReason, measured: Double? = nil) {

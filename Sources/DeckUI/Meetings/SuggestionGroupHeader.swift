@@ -2,7 +2,7 @@ import DeckState
 import SwiftUI
 
 struct SuggestionGroupHeader: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     @Environment(\.columnFocus) private var columnFocus
     var group: SuggestionGroup
     var now: Date
@@ -11,7 +11,6 @@ struct SuggestionGroupHeader: View {
     var onAddAll: () -> Void
 
     var body: some View {
-        let palette = Palette.current(scheme)
         let style = SelectionStyle(palette: palette, focus: columnFocus)
         let shape = RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
         HStack(spacing: Spacing.m) {

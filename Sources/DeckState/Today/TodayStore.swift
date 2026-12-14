@@ -8,15 +8,21 @@ public final class TodayStore {
     public private(set) var state: CardState<TodaySnapshot> = .empty(reason: TodayStore.emptyReason) {
         didSet { rebuildList() }
     }
-    public private(set) var list: CardState<TodayList> = .empty(reason: TodayStore.emptyReason)
+    public private(set) var list: CardState<TodayList> = .empty(reason: TodayStore.emptyReason) {
+        didSet { rebuildCursorCache() }
+    }
     public internal(set) var editing: TodoEditing?
     public internal(set) var deferMenu: DeferMenu?
     public internal(set) var detail: TodoDetail?
     public internal(set) var deadlineMenu: DeadlineMenu?
     public internal(set) var unsavedNotes: [TodoID: String] = [:]
     public internal(set) var notesBase: String?
-    public internal(set) var showsDone = false
-    public internal(set) var showsOlder = false
+    public internal(set) var showsDone = false {
+        didSet { if showsDone != oldValue { rebuildCursorCache() } }
+    }
+    public internal(set) var showsOlder = false {
+        didSet { if showsOlder != oldValue { rebuildCursorCache() } }
+    }
     public var areas: Set<AreaID>? {
         didSet { if areas != oldValue { rebuildList() } }
     }
@@ -56,6 +62,9 @@ public final class TodayStore {
     @ObservationIgnored var detailOpened: Date?
     @ObservationIgnored var fieldsActivated = 0
     @ObservationIgnored private var watch: Task<Void, Never>?
+    @ObservationIgnored private var suppressRebuild = false
+    @ObservationIgnored var cachedCursors: [TodayCursor] = []
+    @ObservationIgnored var cachedCursorIndex: [TodayCursor: Int] = [:]
 
     let provider: any TodoProvider
     let actions: ActionCenter
@@ -94,6 +103,7 @@ public final class TodayStore {
     }
 
     func rebuildList() {
+        guard !suppressRebuild else { return }
         list = switch state {
         case let .content(snapshot): .content(build(snapshot))
         case let .degraded(snapshot, reason): .degraded(build(snapshot), reason: reason)
@@ -135,6 +145,7 @@ public final class TodayStore {
             result = .failure(error)
         }
         activity.noteRefresh("things", trigger: trigger, started: started, result: result)
+        suppressRebuild = true
         state = CardResolver.resolve(
             health: health,
             result: result,
@@ -145,6 +156,10 @@ public final class TodayStore {
         activity.noteCard("today", provider: "things", health: health, state: state, result: result)
         if case let .success(snapshot) = result {
             reconcile(with: snapshot)
+        }
+        suppressRebuild = false
+        rebuildList()
+        if case .success = result {
             closeDetailIfGone()
         }
     }
@@ -157,15 +172,10 @@ public final class TodayStore {
         closeDetail()
     }
 
-    public var currentList: TodayList? {
-        switch list {
-        case let .content(list), let .degraded(list, _): list
-        case .empty, .unavailable: nil
-        }
-    }
+    public var currentList: TodayList? { list.value }
 
     private func build(_ snapshot: TodaySnapshot) -> TodayList {
-        let places = places?.places
+        let areaByProject = Self.areaLookup(places?.places)
         let parts = TodayListParts(
             overrides: overrides,
             created: created,
@@ -174,10 +184,21 @@ public final class TodayStore {
             fresh: fresh,
             areas: areas,
             showsNoArea: showsNoArea,
-            areaOf: { places?.project($0)?.areaID },
+            areaOf: { areaByProject[$0] },
             moment: now()
         )
         return TodayList.build(snapshot, parts: parts)
+    }
+
+    private static func areaLookup(_ places: Places?) -> [ProjectID: AreaID] {
+        guard let places else { return [:] }
+        var map: [ProjectID: AreaID] = [:]
+        for area in places.areas {
+            for project in area.projects {
+                map[project.id] = area.id
+            }
+        }
+        return map
     }
 
     public var isScoped: Bool { areas != nil || !showsNoArea }
@@ -185,10 +206,6 @@ public final class TodayStore {
     public func isInScope(_ todo: Todo) -> Bool {
         let places = places?.places
         return TodayListParts(areas: areas, showsNoArea: showsNoArea, areaOf: { places?.project($0)?.areaID }).isInScope(todo)
-    }
-
-    public func refreshList() {
-        rebuildList()
     }
 
     static let emptyReason = "No open work"

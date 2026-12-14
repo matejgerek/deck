@@ -2,7 +2,7 @@ import DeckState
 import SwiftUI
 
 public struct PlaceIcon: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     private let kind: PlaceKind
 
     public init(_ kind: PlaceKind) {
@@ -10,7 +10,6 @@ public struct PlaceIcon: View {
     }
 
     public var body: some View {
-        let palette = Palette.current(scheme)
         let size = Metrics.placeIcon
         let stroke = Metrics.placeIconStroke
         Group {

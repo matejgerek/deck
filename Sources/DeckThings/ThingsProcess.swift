@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 enum ThingsProcess {
     static func run(_ executable: String, _ arguments: [String], timeout: TimeInterval) async throws -> ThingsProcessResult {
@@ -18,17 +19,31 @@ enum ThingsProcess {
         process.standardError = errors
         process.standardInput = FileHandle.nullDevice
         try process.run()
-        let watchdog = DispatchWorkItem { if process.isRunning { process.terminate() } }
+        let timedOut = Atomic<Bool>(false)
+        let watchdog = DispatchWorkItem {
+            guard process.isRunning else { return }
+            timedOut.store(true, ordering: .releasing)
+            process.terminate()
+        }
         DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: watchdog)
+        let group = DispatchGroup()
+        let errorBox = Mutex<Data>(Data())
+        group.enter()
+        DispatchQueue.global(qos: .userInitiated).async {
+            let data = errors.fileHandleForReading.readDataToEndOfFile()
+            errorBox.withLock { $0 = data }
+            group.leave()
+        }
         let outputData = output.fileHandleForReading.readDataToEndOfFile()
-        let errorData = errors.fileHandleForReading.readDataToEndOfFile()
+        group.wait()
         process.waitUntilExit()
         watchdog.cancel()
+        let errorData = errorBox.withLock { $0 }
         return ThingsProcessResult(
             status: process.terminationStatus,
             output: (String(bytes: outputData, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
             errorOutput: String(bytes: errorData, encoding: .utf8) ?? "",
-            timedOut: process.terminationReason == .uncaughtSignal
+            timedOut: timedOut.load(ordering: .acquiring)
         )
     }
 }

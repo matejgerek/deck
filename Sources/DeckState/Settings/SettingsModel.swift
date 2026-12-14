@@ -111,12 +111,8 @@ public final class SettingsModel {
     }
 
     public func setShown(_ shown: Bool, calendar id: CalendarID) {
-        switch calendars {
-        case let .content(all), let .degraded(all, _):
-            settings.setShown(shown, calendar: id, among: all.map(\.id))
-        case .empty, .unavailable:
-            return
-        }
+        guard let all = calendars.value else { return }
+        settings.setShown(shown, calendar: id, among: all.map(\.id))
     }
 
     public func setShown(_ shown: Bool, area id: AreaID) {

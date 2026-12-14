@@ -40,6 +40,13 @@ enum IndexSchema {
                 );
                 """)
         }
+        migrator.registerMigration("v2") { db in
+            try db.execute(sql: """
+                CREATE INDEX IF NOT EXISTS idx_meeting_start ON meeting(start DESC);
+                CREATE INDEX IF NOT EXISTS idx_job_status_retry ON job(status, nextRetry);
+                CREATE INDEX IF NOT EXISTS idx_suggestion_meeting_state ON suggestion(meeting, state);
+                """)
+        }
         return migrator
     }
 }

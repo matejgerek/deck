@@ -3,7 +3,7 @@ import SwiftUI
 
 public struct SpeakerRenameCard: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     @Bindable private var store: MeetingPanelStore
     @FocusState private var isFocused: Bool
 
@@ -13,7 +13,6 @@ public struct SpeakerRenameCard: View {
 
     public var body: some View {
         if store.isRenaming, let speaker = store.renamingSpeaker {
-            let palette = Palette.current(scheme)
             let choices = store.renameChoices
             VStack(alignment: .leading, spacing: Spacing.m) {
                 Text("Rename \(speaker)")

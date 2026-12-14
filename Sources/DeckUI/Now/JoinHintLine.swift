@@ -1,14 +1,13 @@
 import SwiftUI
 
 struct JoinHintLine: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     let hint: JoinHint
     let join: () -> Void
     let joinAndRecord: () -> Void
     let stop: () -> Void
 
     var body: some View {
-        let palette = Palette.current(scheme)
         HStack(spacing: Spacing.ringGap) {
             switch hint {
             case let .join(isSoon):
@@ -28,7 +27,6 @@ struct JoinHintLine: View {
     }
 
     private func item(key: String, title: String, isLit: Bool, action: @escaping () -> Void) -> some View {
-        let palette = Palette.current(scheme)
         return Button(action: action) {
             HStack(spacing: Spacing.s) {
                 if isLit {

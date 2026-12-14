@@ -97,15 +97,20 @@ struct TranscriptStitcher: Sendable {
     }
 
     private func append(_ turn: PieceTurn, to turns: inout [PieceTurn]) {
-        guard var last = turns.last, last.speaker == turn.speaker, turn.start - last.end <= mergeGap,
+        guard let last = turns.last, last.speaker == turn.speaker, turn.start - last.end <= mergeGap,
               turn.end - last.start <= longestTurn, !last.words.isEmpty || !turn.words.isEmpty else {
             turns.append(turn)
             return
         }
-        last.end = max(last.end, turn.end)
-        last.text = [last.text, turn.text].filter { !$0.isEmpty }.joined(separator: " ")
-        last.words += turn.words
-        turns[turns.count - 1] = last
+        let idx = turns.count - 1
+        turns[idx].end = max(last.end, turn.end)
+        if turns[idx].text.isEmpty {
+            turns[idx].text = turn.text
+        } else if !turn.text.isEmpty {
+            turns[idx].text.append(" ")
+            turns[idx].text.append(turn.text)
+        }
+        turns[idx].words.append(contentsOf: turn.words)
     }
 
     static func trim(_ turn: PieceTurn, from lower: Double, to upper: Double) -> PieceTurn? {

@@ -8,27 +8,12 @@ enum ShellCommands {
         openSettings: @escaping @MainActor () -> Void,
         quit: @escaping @MainActor () -> Void
     ) {
+        var hideCmd = Command.key(.hideDeck, "Hide Deck", .escape, hint: true, perform: hide)
+        hideCmd.hintTitle = "Hide"
         registry.register([
-            Command(
-                id: .hideDeck,
-                title: "Hide Deck",
-                shortcut: KeyShortcut(.escape),
-                showsInHints: true,
-                hintTitle: "Hide",
-                perform: hide
-            ),
-            Command(
-                id: .openSettings,
-                title: "Open settings",
-                shortcut: KeyShortcut(.character(","), modifiers: .command),
-                perform: openSettings
-            ),
-            Command(
-                id: .quitDeck,
-                title: "Quit Deck",
-                shortcut: KeyShortcut(.character("q"), modifiers: .command),
-                perform: quit
-            ),
+            hideCmd,
+            .key(.openSettings, "Open settings", .character(","), .command, perform: openSettings),
+            .key(.quitDeck, "Quit Deck", .character("q"), .command, perform: quit),
         ])
     }
 }

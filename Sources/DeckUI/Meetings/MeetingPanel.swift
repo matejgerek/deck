@@ -4,7 +4,7 @@ import SwiftUI
 
 public struct MeetingPanel: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     private let store: MeetingPanelStore
     private let now: () -> Date
 
@@ -20,7 +20,6 @@ public struct MeetingPanel: View {
     }
 
     private func panel(_ detail: MeetingDetail, now: Date) -> some View {
-        let palette = Palette.current(scheme)
         return VStack(alignment: .leading, spacing: .zero) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -111,7 +110,7 @@ public struct MeetingPanel: View {
                                     Keycap("⌘F")
                                 }
                                 .font(TypeScale.compactButton)
-                                .foregroundStyle(Palette.current(scheme).text2)
+                                .foregroundStyle(palette.text2)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -119,7 +118,7 @@ public struct MeetingPanel: View {
                         }
                     }
                     if let problem = store.problem {
-                        Text(problem).font(TypeScale.note).foregroundStyle(Palette.current(scheme).warn)
+                        Text(problem).font(TypeScale.note).foregroundStyle(palette.warn)
                     }
                     switch store.tab {
                     case .summary:
@@ -144,7 +143,6 @@ public struct MeetingPanel: View {
     }
 
     private func aside(_ detail: MeetingDetail, now: Date) -> some View {
-        let palette = Palette.current(scheme)
         let selected = store.selectedSuggestion?.id
         return ScrollView {
             VStack(alignment: .leading, spacing: Spacing.m) {
@@ -168,12 +166,13 @@ public struct MeetingPanel: View {
                         .padding(.horizontal, Spacing.xxs)
                 }
                 ForEach(detail.suggestions) { suggestion in
-                    PanelSuggestionRow(
+                    SuggestionRow(
                         suggestion: suggestion,
                         display: store.meetings.display(suggestion),
                         now: now,
                         isSelected: suggestion.id == selected,
                         place: store.meetings.chosenPlaces[suggestion.id],
+                        inPanel: true,
                         onAdd: { click("panel.add") { store.add(suggestion) } },
                         onSkip: { click("panel.skip") { store.skip(suggestion) } }
                     )

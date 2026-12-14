@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DoneRow: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     @Environment(\.columnFocus) private var columnFocus
     let label: String
     let isExpanded: Bool
@@ -10,7 +10,6 @@ struct DoneRow: View {
     let toggle: () -> Void
 
     var body: some View {
-        let palette = Palette.current(scheme)
         let style = SelectionStyle(palette: palette, focus: columnFocus)
         let shape = RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
         HStack(spacing: Spacing.m) {

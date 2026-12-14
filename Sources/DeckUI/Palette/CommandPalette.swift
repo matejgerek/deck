@@ -4,7 +4,7 @@ import SwiftUI
 
 public struct CommandPalette: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     @Environment(\.overlayTop) private var overlayTop
     @Environment(\.appearsActive) private var appearsActive
     @Bindable private var store: PaletteStore
@@ -18,7 +18,7 @@ public struct CommandPalette: View {
 
     public var body: some View {
         if store.isOpen {
-            palette(Palette.current(scheme))
+            palette(palette)
         }
     }
 

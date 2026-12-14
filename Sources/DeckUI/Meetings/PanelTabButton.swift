@@ -1,14 +1,13 @@
 import SwiftUI
 
 struct PanelTabButton: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     var title: String
     var isOn: Bool
     var showsKey: Bool
     var action: () -> Void
 
     var body: some View {
-        let palette = Palette.current(scheme)
         Button(action: action) {
             HStack(spacing: Spacing.xs) {
                 Text(title)

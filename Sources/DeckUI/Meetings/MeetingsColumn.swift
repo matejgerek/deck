@@ -4,7 +4,7 @@ import SwiftUI
 
 public struct MeetingsColumn: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     private let store: MeetingsStore
     private let panel: MeetingPanelStore
 
@@ -50,7 +50,6 @@ public struct MeetingsColumn: View {
     }
 
     private func list(_ digest: MeetingsDigest, groups: [SuggestionGroup], selected: MeetingsColumnRow?) -> some View {
-        let palette = Palette.current(scheme)
         return VStack(alignment: .leading, spacing: .zero) {
             if let failure = store.failure {
                 FailureLine(text: failure) { click("meetings.retry") { store.retry() } }
@@ -125,7 +124,7 @@ public struct MeetingsColumn: View {
     private var olderHint: some View {
         Text("Older meetings: search in ⌘K")
             .font(TypeScale.note)
-            .foregroundStyle(Palette.current(scheme).text3)
+            .foregroundStyle(palette.text3)
             .padding(.horizontal, Spacing.l)
             .padding(.top, Spacing.m)
             .padding(.bottom, Spacing.xs)

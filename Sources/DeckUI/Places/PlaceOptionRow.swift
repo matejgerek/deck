@@ -2,13 +2,12 @@ import DeckState
 import SwiftUI
 
 struct PlaceOptionRow: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     var option: PlaceOption
     var isSelected: Bool
     var action: () -> Void
 
     var body: some View {
-        let palette = Palette.current(scheme)
         let shape = RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
         Button(action: action) {
             HStack(spacing: Spacing.l) {

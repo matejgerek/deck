@@ -1,7 +1,7 @@
 import SwiftUI
 
 public struct Row<Content: View>: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     @Environment(\.columnFocus) private var columnFocus
     private let isSelected: Bool
     private let isHighlighted: Bool
@@ -27,7 +27,6 @@ public struct Row<Content: View>: View {
     }
 
     public var body: some View {
-        let palette = Palette.current(scheme)
         let style = SelectionStyle(palette: palette, focus: columnFocus)
         let shape = RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
         HStack(alignment: .top, spacing: spacing) {

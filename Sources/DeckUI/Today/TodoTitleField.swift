@@ -2,7 +2,7 @@ import DeckState
 import SwiftUI
 
 struct TodoTitleField: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     @Bindable var store: TodayStore
     let placeholder: String
     var font: Font = TypeScale.todoTitle
@@ -12,7 +12,7 @@ struct TodoTitleField: View {
         TextField(placeholder, text: $store.editText)
             .textFieldStyle(.plain)
             .font(font)
-            .foregroundStyle(Palette.current(scheme).text)
+            .foregroundStyle(palette.text)
             .focused($isFocused)
             .onAppear { isFocused = true }
             .onChange(of: store.isEditorFrontmost) { _, isFrontmost in

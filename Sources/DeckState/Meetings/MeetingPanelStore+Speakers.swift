@@ -3,7 +3,12 @@ import Foundation
 
 extension MeetingPanelStore {
     public var speakerShares: [SpeakerShare] {
-        detail?.transcript.map(SpeakerShare.shares) ?? []
+        if let cached = cachedSpeakerShares, cached.version == transcriptVersion {
+            return cached.shares
+        }
+        let shares = detail?.transcript.map(SpeakerShare.shares) ?? []
+        cachedSpeakerShares = (transcriptVersion, shares)
+        return shares
     }
 
     public var isRenaming: Bool {

@@ -2,12 +2,11 @@ import DeckState
 import SwiftUI
 
 struct TranscriptFindBar: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     @Bindable var store: MeetingPanelStore
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        let palette = Palette.current(scheme)
         let shape = RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
         HStack(spacing: Spacing.m) {
             Image(systemName: "magnifyingglass").foregroundStyle(palette.text2)

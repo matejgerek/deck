@@ -33,12 +33,24 @@ final class SampleRing: @unchecked Sendable {
         let count = min(frames, capacity - (write - read))
         if count < frames { dropped.wrappingAdd(frames - count, ordering: .relaxed) }
         guard count > 0 else { return }
-        let scale = 1 / Float(channels)
-        for frame in 0..<count {
-            var sum: Float = 0
-            let base = frame * channels
-            for channel in 0..<channels { sum += samples[base + channel] }
-            storage[(write + frame) & mask] = sum * scale
+        if channels == 1 {
+            let start = write & mask
+            let first = min(count, capacity - start)
+            (storage + start).update(from: samples, count: first)
+            if first < count { storage.update(from: samples + first, count: count - first) }
+        } else if channels == 2 {
+            for frame in 0..<count {
+                let base = frame * 2
+                storage[(write + frame) & mask] = (samples[base] + samples[base + 1]) * 0.5
+            }
+        } else {
+            let scale = 1 / Float(channels)
+            for frame in 0..<count {
+                var sum: Float = 0
+                let base = frame * channels
+                for channel in 0..<channels { sum += samples[base + channel] }
+                storage[(write + frame) & mask] = sum * scale
+            }
         }
         writeIndex.store(write + count, ordering: .releasing)
     }
@@ -48,7 +60,10 @@ final class SampleRing: @unchecked Sendable {
         let write = writeIndex.load(ordering: .acquiring)
         let count = min(maxFrames, write - read)
         guard count > 0 else { return 0 }
-        for frame in 0..<count { destination[frame] = storage[(read + frame) & mask] }
+        let start = read & mask
+        let first = min(count, capacity - start)
+        destination.update(from: storage + start, count: first)
+        if first < count { (destination + first).update(from: storage, count: count - first) }
         readIndex.store(read + count, ordering: .releasing)
         return count
     }

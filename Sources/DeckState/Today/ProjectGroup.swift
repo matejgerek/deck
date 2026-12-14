@@ -22,18 +22,16 @@ public struct ProjectGroup: Identifiable, Hashable, Sendable {
             let key = Self.key(item.todo)
             groups[key, default: ProjectGroup(id: key, title: Self.title(item.todo), items: [], inNow: 0)].inNow += 1
         }
-        return groups.values
-            .map { group in
-                var group = group
-                group.items.sort { Self.itemPrecedes($0, $1) }
-                return group
-            }
-            .sorted { lhs, rhs in
-                let left = lhs.rank(on: day), right = rhs.rank(on: day)
-                if left.urgency != right.urgency { return left.urgency < right.urgency }
-                if left.latest != right.latest { return left.latest > right.latest }
-                return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
-            }
+        let ranked = groups.values.map { group -> (group: ProjectGroup, rank: (urgency: Int, latest: Date)) in
+            var group = group
+            group.items.sort { Self.itemPrecedes($0, $1) }
+            return (group, group.rank(on: day))
+        }
+        return ranked.sorted { lhs, rhs in
+            if lhs.rank.urgency != rhs.rank.urgency { return lhs.rank.urgency < rhs.rank.urgency }
+            if lhs.rank.latest != rhs.rank.latest { return lhs.rank.latest > rhs.rank.latest }
+            return lhs.group.title.localizedStandardCompare(rhs.group.title) == .orderedAscending
+        }.map(\.group)
     }
 
     private static func key(_ todo: Todo) -> String {

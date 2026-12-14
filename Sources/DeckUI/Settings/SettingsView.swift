@@ -2,6 +2,7 @@ import DeckState
 import SwiftUI
 
 public struct SettingsView: View {
+    @Environment(\.colorScheme) private var scheme
     private let model: SettingsModel
 
     public init(model: SettingsModel) {
@@ -19,5 +20,6 @@ public struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: Metrics.settingsWidth, height: Metrics.settingsHeight)
+        .environment(\.palette, Palette.current(scheme))
     }
 }

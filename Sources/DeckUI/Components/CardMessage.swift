@@ -2,13 +2,12 @@ import DeckCore
 import SwiftUI
 
 struct CardMessage: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     var text: String
     var fix: HealthFix?
     var retry: (() -> Void)?
 
     var body: some View {
-        let palette = Palette.current(scheme)
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(text).font(TypeScale.body).foregroundStyle(palette.text2)
             if let fix, let url = fix.url {

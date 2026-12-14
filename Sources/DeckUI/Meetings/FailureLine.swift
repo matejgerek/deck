@@ -1,12 +1,11 @@
 import SwiftUI
 
 struct FailureLine: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     var text: String
     var retry: () -> Void
 
     var body: some View {
-        let palette = Palette.current(scheme)
         HStack(spacing: Spacing.m) {
             Text(text)
                 .font(TypeScale.note)

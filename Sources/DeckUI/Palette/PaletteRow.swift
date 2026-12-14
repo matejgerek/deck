@@ -3,13 +3,12 @@ import DeckState
 import SwiftUI
 
 struct PaletteRow: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     var item: PaletteItem
     var isSelected: Bool
     var now: Date
 
     var body: some View {
-        let palette = Palette.current(scheme)
         Row(isSelected: isSelected) {
             VStack(alignment: .leading, spacing: Spacing.suggestionMetaTop) {
                 Text(title).font(TypeScale.paletteItem).lineLimit(1)

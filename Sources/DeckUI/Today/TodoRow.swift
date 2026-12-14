@@ -4,7 +4,7 @@ import SwiftUI
 
 struct TodoRow: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     @Environment(\.columnFocus) private var columnFocus
     let store: TodayStore
     let item: TodayItem
@@ -17,7 +17,6 @@ struct TodoRow: View {
     var showsPlace = true
 
     var body: some View {
-        let palette = Palette.current(scheme)
         let style = SelectionStyle(palette: palette, focus: columnFocus)
         Row(isSelected: isSelected, isLinked: isLinked, tint: tint(palette)) {
             CheckBox(isOn: item.isDone) { click("today.complete.x") { store.toggleComplete(item.id) } }

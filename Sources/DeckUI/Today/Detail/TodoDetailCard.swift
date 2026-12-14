@@ -4,7 +4,7 @@ import SwiftUI
 
 struct TodoDetailCard: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     let store: TodayStore
     let item: TodayItem
     let today: Day
@@ -14,7 +14,6 @@ struct TodoDetailCard: View {
     private var editing: TodoEditing? { store.editing }
 
     var body: some View {
-        let palette = Palette.current(scheme)
         let shape = RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
         VStack(alignment: .leading, spacing: Spacing.xxs) {
             header(palette)

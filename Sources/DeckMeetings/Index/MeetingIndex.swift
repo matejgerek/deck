@@ -10,6 +10,9 @@ final class MeetingIndex: Sendable {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             var configuration = Configuration()
             configuration.foreignKeysEnabled = true
+            configuration.prepareDatabase { db in
+                try db.execute(sql: "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;")
+            }
             queue = try DatabaseQueue(path: url.path(percentEncoded: false), configuration: configuration)
             try IndexSchema.migrator().migrate(queue)
         } catch {
@@ -36,40 +39,81 @@ final class MeetingIndex: Sendable {
         }
     }
 
-    func upsert(_ meeting: MeetingFile, audioFolder: URL) throws(MeetingsError) {
-        let people = Self.json(meeting.people)
-        let languages = Self.json(meeting.languages)
+    func clearSearch(_ meeting: MeetingID, kind: String) throws(MeetingsError) {
         try write { db in
-            try db.execute(
-                sql: """
-                    INSERT INTO meeting (id, title, start, duration, event, people, languages, audioFolder, recording)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT(id) DO UPDATE SET title = excluded.title, start = excluded.start,
-                        duration = excluded.duration, event = excluded.event, people = excluded.people,
-                        languages = excluded.languages, audioFolder = excluded.audioFolder, recording = excluded.recording
-                    """,
-                arguments: [
-                    meeting.id.rawValue, meeting.title, meeting.start.timeIntervalSince1970, meeting.durationSeconds,
-                    meeting.event?.rawValue, people, languages, audioFolder.path, meeting.recording,
-                ]
-            )
+            try db.execute(sql: "DELETE FROM search WHERE meeting = ? AND kind = ?", arguments: [meeting.rawValue, kind])
         }
     }
 
-    func setJob(_ job: JobRow) throws(MeetingsError) {
+    func clearSuggestions(_ meeting: MeetingID) throws(MeetingsError) {
         try write { db in
-            try db.execute(
-                sql: """
-                    INSERT INTO job (meeting, step, status, attempts, lastError, nextRetry, updated) VALUES (?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT(meeting, step) DO UPDATE SET status = excluded.status, attempts = excluded.attempts,
-                        lastError = excluded.lastError, nextRetry = excluded.nextRetry, updated = excluded.updated
-                    """,
-                arguments: [
-                    job.meeting.rawValue, job.step.rawValue, job.status.rawValue, job.attempts, job.lastError,
-                    job.nextRetry?.timeIntervalSince1970, Date().timeIntervalSince1970,
-                ]
-            )
+            try db.execute(sql: "DELETE FROM suggestion WHERE meeting = ?", arguments: [meeting.rawValue])
         }
+    }
+
+    func writeBatch(_ body: (Database) throws -> Void) throws(MeetingsError) {
+        try write(body)
+    }
+
+    static func upsert(_ meeting: MeetingFile, audioFolder: URL, in db: Database) throws {
+        let people = Self.json(meeting.people)
+        let languages = Self.json(meeting.languages)
+        try db.execute(
+            sql: """
+                INSERT INTO meeting (id, title, start, duration, event, people, languages, audioFolder, recording)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET title = excluded.title, start = excluded.start,
+                    duration = excluded.duration, event = excluded.event, people = excluded.people,
+                    languages = excluded.languages, audioFolder = excluded.audioFolder, recording = excluded.recording
+                """,
+            arguments: [
+                meeting.id.rawValue, meeting.title, meeting.start.timeIntervalSince1970, meeting.durationSeconds,
+                meeting.event?.rawValue, people, languages, audioFolder.path, meeting.recording,
+            ]
+        )
+    }
+
+    static func setJob(_ job: JobRow, in db: Database) throws {
+        try db.execute(
+            sql: """
+                INSERT INTO job (meeting, step, status, attempts, lastError, nextRetry, updated) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(meeting, step) DO UPDATE SET status = excluded.status, attempts = excluded.attempts,
+                    lastError = excluded.lastError, nextRetry = excluded.nextRetry, updated = excluded.updated
+                """,
+            arguments: [
+                job.meeting.rawValue, job.step.rawValue, job.status.rawValue, job.attempts, job.lastError,
+                job.nextRetry?.timeIntervalSince1970, Date().timeIntervalSince1970,
+            ]
+        )
+    }
+
+    static func insertSuggestions(_ meeting: MeetingID, _ suggestions: [SummaryFileSuggestion], in db: Database) throws {
+        guard !suggestions.isEmpty else { return }
+        let insert = try db.makeStatement(
+            sql: "INSERT INTO suggestion (meeting, id, position, state, todo) VALUES (?, ?, ?, ?, ?)"
+        )
+        for (position, suggestion) in suggestions.enumerated() {
+            let (state, todo) = Self.encode(suggestion.state)
+            try insert.execute(arguments: [meeting.rawValue, suggestion.id.rawValue, position, state, todo])
+        }
+    }
+
+    static func insertSearch(_ meeting: MeetingID, kind: String, sentences: [String], in db: Database) throws {
+        guard !sentences.isEmpty else { return }
+        let insert = try db.makeStatement(
+            sql: "INSERT INTO search (sentence, meeting, kind, position) VALUES (?, ?, ?, ?)"
+        )
+        for (position, sentence) in sentences.enumerated() {
+            try insert.execute(arguments: [sentence, meeting.rawValue, kind, position])
+        }
+    }
+
+    func upsert(_ meeting: MeetingFile, audioFolder: URL) throws(MeetingsError) {
+        try write { db in try Self.upsert(meeting, audioFolder: audioFolder, in: db) }
+    }
+
+    func setJob(_ job: JobRow) throws(MeetingsError) {
+        try write { db in try Self.setJob(job, in: db) }
     }
 
     func jobs(_ meeting: MeetingID) throws(MeetingsError) -> [JobRow] {
@@ -103,25 +147,14 @@ final class MeetingIndex: Sendable {
     func replaceSuggestions(_ meeting: MeetingID, with suggestions: [SummaryFileSuggestion]) throws(MeetingsError) {
         try write { db in
             try db.execute(sql: "DELETE FROM suggestion WHERE meeting = ?", arguments: [meeting.rawValue])
-            for (position, suggestion) in suggestions.enumerated() {
-                let (state, todo) = Self.encode(suggestion.state)
-                try db.execute(
-                    sql: "INSERT INTO suggestion (meeting, id, position, state, todo) VALUES (?, ?, ?, ?, ?)",
-                    arguments: [meeting.rawValue, suggestion.id.rawValue, position, state, todo]
-                )
-            }
+            try Self.insertSuggestions(meeting, suggestions, in: db)
         }
     }
 
     func replaceSearch(_ meeting: MeetingID, kind: String, sentences: [String]) throws(MeetingsError) {
         try write { db in
             try db.execute(sql: "DELETE FROM search WHERE meeting = ? AND kind = ?", arguments: [meeting.rawValue, kind])
-            for (position, sentence) in sentences.enumerated() {
-                try db.execute(
-                    sql: "INSERT INTO search (sentence, meeting, kind, position) VALUES (?, ?, ?, ?)",
-                    arguments: [sentence, meeting.rawValue, kind, position]
-                )
-            }
+            try Self.insertSearch(meeting, kind: kind, sentences: sentences, in: db)
         }
     }
 
@@ -140,24 +173,75 @@ final class MeetingIndex: Sendable {
 
     func meetings() throws(MeetingsError) -> [Meeting] {
         try read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM meeting ORDER BY start DESC").map { try Self.meeting($0, db: db) }
+            let rows = try Row.fetchAll(db, sql: "SELECT * FROM meeting ORDER BY start DESC")
+            guard !rows.isEmpty else { return [] }
+            var jobsByMeeting: [MeetingID: [JobRow]] = [:]
+            for row in try Row.fetchAll(db, sql: "SELECT * FROM job") {
+                if let parsed = Self.job(row) {
+                    jobsByMeeting[parsed.meeting, default: []].append(parsed)
+                }
+            }
+            var pendingByMeeting: [MeetingID: Int] = [:]
+            let pendingSQL = "SELECT meeting, COUNT(*) AS count FROM suggestion WHERE state = 'pending' GROUP BY meeting"
+            for row in try Row.fetchAll(db, sql: pendingSQL) {
+                pendingByMeeting[MeetingID(row["meeting"] as String)] = row["count"]
+            }
+            let decoder = JSONDecoder()
+            return rows.map { row in
+                let id = MeetingID(row["id"] as String)
+                return Self.buildMeeting(row, id: id, jobs: jobsByMeeting[id] ?? [], pending: pendingByMeeting[id] ?? 0, decoder: decoder)
+            }
+        }
+    }
+
+    func meetings(ids: [MeetingID]) throws(MeetingsError) -> [MeetingID: Meeting] {
+        let unique = Array(Set(ids))
+        guard !unique.isEmpty else { return [:] }
+        return try read { db in
+            let rawIDs = unique.map(\.rawValue)
+            let marks = Array(repeating: "?", count: rawIDs.count).joined(separator: ", ")
+            let args = StatementArguments(rawIDs)
+            let rows = try Row.fetchAll(db, sql: "SELECT * FROM meeting WHERE id IN (\(marks))", arguments: args)
+            var jobsByMeeting: [MeetingID: [JobRow]] = [:]
+            for row in try Row.fetchAll(db, sql: "SELECT * FROM job WHERE meeting IN (\(marks))", arguments: args) {
+                if let parsed = Self.job(row) {
+                    jobsByMeeting[parsed.meeting, default: []].append(parsed)
+                }
+            }
+            var pendingByMeeting: [MeetingID: Int] = [:]
+            let pendingSQL = """
+                SELECT meeting, COUNT(*) AS count FROM suggestion
+                WHERE state = 'pending' AND meeting IN (\(marks)) GROUP BY meeting
+                """
+            for row in try Row.fetchAll(db, sql: pendingSQL, arguments: args) {
+                pendingByMeeting[MeetingID(row["meeting"] as String)] = row["count"]
+            }
+            let decoder = JSONDecoder()
+            var result: [MeetingID: Meeting] = [:]
+            result.reserveCapacity(rows.count)
+            for row in rows {
+                let id = MeetingID(row["id"] as String)
+                let jobs = jobsByMeeting[id] ?? []
+                result[id] = Self.buildMeeting(row, id: id, jobs: jobs, pending: pendingByMeeting[id] ?? 0, decoder: decoder)
+            }
+            return result
         }
     }
 
     func meeting(_ id: MeetingID) throws(MeetingsError) -> Meeting? {
         try read { db in
-            try Row.fetchOne(db, sql: "SELECT * FROM meeting WHERE id = ?", arguments: [id.rawValue]).map { try Self.meeting($0, db: db) }
+            guard let row = try Row.fetchOne(db, sql: "SELECT * FROM meeting WHERE id = ?", arguments: [id.rawValue]) else { return nil }
+            let jobs = try Row.fetchAll(db, sql: "SELECT * FROM job WHERE meeting = ?", arguments: [id.rawValue]).compactMap(Self.job)
+            let pending = try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM suggestion WHERE meeting = ? AND state = 'pending'",
+                arguments: [id.rawValue]
+            ) ?? 0
+            return Self.buildMeeting(row, id: id, jobs: jobs, pending: pending, decoder: JSONDecoder())
         }
     }
 
-    private static func meeting(_ row: Row, db: Database) throws -> Meeting {
-        let id = MeetingID(row["id"] as String)
-        let jobs = try Row.fetchAll(db, sql: "SELECT * FROM job WHERE meeting = ?", arguments: [id.rawValue]).compactMap(job)
-        let pending = try Int.fetchOne(
-            db,
-            sql: "SELECT COUNT(*) FROM suggestion WHERE meeting = ? AND state = 'pending'",
-            arguments: [id.rawValue]
-        ) ?? 0
+    private static func buildMeeting(_ row: Row, id: MeetingID, jobs: [JobRow], pending: Int, decoder: JSONDecoder) -> Meeting {
         let duration: Double? = row["duration"]
         let event: String? = row["event"]
         return Meeting(
@@ -166,8 +250,8 @@ final class MeetingIndex: Sendable {
             start: Date(timeIntervalSince1970: row["start"]),
             duration: duration.map { .seconds($0) },
             event: event.map { EventID($0) },
-            people: decode(row["people"]),
-            languages: decode(row["languages"]),
+            people: decode(row["people"], using: decoder),
+            languages: decode(row["languages"], using: decoder),
             state: state(recording: row["recording"], jobs: jobs),
             pendingSuggestions: pending,
             audioFolder: URL(fileURLWithPath: row["audioFolder"], isDirectory: true)
@@ -176,6 +260,7 @@ final class MeetingIndex: Sendable {
 
     static func state(recording: Bool, jobs: [JobRow]) -> MeetingState {
         if recording { return .recording }
+        if jobs.isEmpty { return .queued(.transcript) }
         let ordered = PipelineStep.allCases.compactMap { step in jobs.first { $0.step == step } }
         if let running = ordered.first(where: { $0.status == .running }) { return .processing(running.step) }
         if let failed = ordered.first(where: { $0.status == .failed }) {
@@ -211,8 +296,9 @@ final class MeetingIndex: Sendable {
         (try? JSONEncoder().encode(values)).flatMap { String(bytes: $0, encoding: .utf8) } ?? "[]"
     }
 
-    private static func decode(_ text: String) -> [String] {
-        (try? JSONDecoder().decode([String].self, from: Data(text.utf8))) ?? []
+    private static func decode(_ text: String, using decoder: JSONDecoder) -> [String] {
+        guard text != "[]" else { return [] }
+        return (try? decoder.decode([String].self, from: Data(text.utf8))) ?? []
     }
 
     private func read<Value>(_ body: (Database) throws -> Value) throws(MeetingsError) -> Value {

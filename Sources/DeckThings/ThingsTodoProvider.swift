@@ -77,9 +77,10 @@ public actor ThingsTodoProvider: TodoProvider {
         let date = now()
         let day = Day(date, calendar: calendar)
         let dayStart = calendar.startOfDay(for: date)
+        let todayPacked = ThingsPackedDate.encode(day)
         let (rows, grouped) = try await database().read { db in
             let grouped = try Bool.fetchOne(db, sql: ThingsSQL.groupTodayByParent) ?? false
-            let arguments: StatementArguments = ["dayStart": dayStart.timeIntervalSince1970]
+            let arguments: StatementArguments = ["dayStart": dayStart.timeIntervalSince1970, "today": todayPacked]
             var rows = try ThingsTodoRow.fetchAll(db, sql: ThingsSQL.todayCandidates, arguments: arguments)
             try Self.attachDetails(to: &rows, in: db)
             return (rows, grouped)
@@ -97,18 +98,20 @@ public actor ThingsTodoProvider: TodoProvider {
         let date = now()
         let day = Day(date, calendar: calendar)
         let dayStart = calendar.startOfDay(for: date)
+        let todayPacked = ThingsPackedDate.encode(day)
         let (todayRows, anytimeRows, grouped) = try await database().read { db in
             let grouped = try Bool.fetchOne(db, sql: ThingsSQL.groupTodayByParent) ?? false
             var todayRows = try ThingsTodoRow.fetchAll(
                 db,
                 sql: ThingsSQL.todayCandidates,
-                arguments: ["dayStart": dayStart.timeIntervalSince1970]
+                arguments: ["dayStart": dayStart.timeIntervalSince1970, "today": todayPacked]
             )
+            let todayIDs = Set(todayRows.map(\.uuid))
             var anytimeRows = try ThingsTodoRow.fetchAll(
                 db,
                 sql: ThingsSQL.anytimeTodos,
-                arguments: ["today": ThingsPackedDate.encode(day)]
-            )
+                arguments: ["today": todayPacked]
+            ).filter { !todayIDs.contains($0.uuid) }
             try Self.attachDetails(to: &todayRows, in: db)
             try Self.attachDetails(to: &anytimeRows, in: db)
             return (todayRows, anytimeRows, grouped)
@@ -200,15 +203,23 @@ public actor ThingsTodoProvider: TodoProvider {
     static func attachDetails(to rows: inout [ThingsTodoRow], in db: Database) throws {
         let ids = rows.map(\.uuid)
         guard !ids.isEmpty else { return }
+        let chunkSize = 500
         var tags: [String: [String]] = [:]
-        for row in try Row.fetchAll(db, sql: ThingsSQL.tags(forTodoCount: ids.count), arguments: StatementArguments(ids)) {
-            tags[row["todo"], default: []].append(row["title"])
+        for start in stride(from: 0, to: ids.count, by: chunkSize) {
+            let chunk = Array(ids[start..<min(start + chunkSize, ids.count)])
+            for row in try Row.fetchAll(db, sql: ThingsSQL.tags(forTodoCount: chunk.count), arguments: StatementArguments(chunk)) {
+                tags[row["todo"], default: []].append(row["title"])
+            }
         }
+        let checklistIDs = rows.filter { $0.checklistTotal > 0 }.map(\.uuid)
         var items: [String: [ChecklistItem]] = [:]
-        let checklistSQL = ThingsSQL.checklistItems(forTodoCount: ids.count)
-        for row in try Row.fetchAll(db, sql: checklistSQL, arguments: StatementArguments(ids)) {
-            let item = ChecklistItem(title: row["title"] ?? "", isDone: (row["status"] as Int? ?? 0) != 0)
-            items[row["todo"], default: []].append(item)
+        for start in stride(from: 0, to: checklistIDs.count, by: chunkSize) {
+            let chunk = Array(checklistIDs[start..<min(start + chunkSize, checklistIDs.count)])
+            let checklistSQL = ThingsSQL.checklistItems(forTodoCount: chunk.count)
+            for row in try Row.fetchAll(db, sql: checklistSQL, arguments: StatementArguments(chunk)) {
+                let item = ChecklistItem(title: row["title"] ?? "", isDone: (row["status"] as Int? ?? 0) != 0)
+                items[row["todo"], default: []].append(item)
+            }
         }
         for index in rows.indices {
             rows[index].tags = tags[rows[index].uuid] ?? []

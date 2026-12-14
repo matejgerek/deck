@@ -2,11 +2,10 @@ import DeckState
 import SwiftUI
 
 struct NewTodoRow: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     let store: TodayStore
 
     var body: some View {
-        let palette = Palette.current(scheme)
         Row(isSelected: true) {
             CheckBox(isOn: false) {}
                 .disabled(true)

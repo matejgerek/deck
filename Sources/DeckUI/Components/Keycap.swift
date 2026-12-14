@@ -1,7 +1,7 @@
 import SwiftUI
 
 public struct Keycap: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     private let key: String
     private let tint: Color?
 
@@ -11,7 +11,6 @@ public struct Keycap: View {
     }
 
     public var body: some View {
-        let palette = Palette.current(scheme)
         let shape = RoundedRectangle(cornerRadius: Radius.keycap, style: .continuous)
         Text(key)
             .font(TypeScale.keycap)

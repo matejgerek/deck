@@ -70,7 +70,7 @@ public final class LibraryWrites {
             activity.log("todo.created", target: nil, outcome: ActivityError.outcome(error), ms: activity.milliseconds(since: started),
                          corr: corr, label: title, p: properties)
             guard !(error is TimeoutError) else { return (nil, .refused(Self.refusal(error, title: title))) }
-            return (nil, .refused("Things didn't add the project (\(ActivityError.code(error))): \(title)"))
+            return (nil, .refused("Deck couldn't add the project (\(ActivityError.code(error))): \(title)"))
         }
     }
 
@@ -105,9 +105,9 @@ public final class LibraryWrites {
 
     private static func refusal(_ error: any Error, title: String) -> String {
         guard error is TimeoutError else {
-            return "Things didn't take the change (\(ActivityError.code(error))); try again later: \(title)"
+            return "Deck couldn't save the change (\(ActivityError.code(error))); try again later: \(title)"
         }
-        return "Things hasn't confirmed it yet and it may still land; check before retrying: \(title)"
+        return "Deck hasn't confirmed it yet and it may still land; check before retrying: \(title)"
     }
 
     private func attempt<Value: Sendable>(_ write: @escaping @Sendable () async throws -> Value) async -> (any Error)? {
@@ -121,7 +121,7 @@ public final class LibraryWrites {
 
     private func refusal(for mutation: TodoMutation, on todo: Todo) -> String? {
         switch mutation {
-        case .trash: "Deck doesn't trash to-dos; the user can do that in Things"
+        case .trash: "Deck doesn't trash to-dos"
         case .complete where todo.status != .open: "It's already done: \(todo.title)"
         case .cancel where todo.status != .open: "It's already closed; reopen it first: \(todo.title)"
         case .reopen where todo.status == .open: "It's still open: \(todo.title)"

@@ -4,7 +4,7 @@ import SwiftUI
 
 public struct ScheduleCard: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     private let store: ScheduleStore
     private let linkedTitle: () -> String?
 
@@ -79,7 +79,7 @@ public struct ScheduleCard: View {
         Button(title) { click("schedule.earlier") { store.toggleEarlier() } }
             .buttonStyle(.plain)
             .font(TypeScale.link)
-            .foregroundStyle(Palette.current(scheme).text2)
+            .foregroundStyle(palette.text2)
     }
 
     @ViewBuilder
@@ -104,7 +104,7 @@ public struct ScheduleCard: View {
                         if !store.showsTomorrow, !agenda.hasUpcoming {
                             Text("Nothing else scheduled today.")
                                 .font(TypeScale.body)
-                                .foregroundStyle(Palette.current(scheme).text2)
+                                .foregroundStyle(palette.text2)
                                 .padding(.horizontal, Spacing.xl)
                                 .padding(.top, Spacing.l)
                                 .padding(.bottom, Spacing.xl)

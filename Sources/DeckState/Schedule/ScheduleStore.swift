@@ -14,6 +14,7 @@ public final class ScheduleStore {
     public var editTitle = ""
     var selectedRow: ScheduleRowID?
     var localEvents: [LocalEvent] = []
+    var settledCreates: [EventID: EventID] = [:]
     var eventOverrides: [EventID: EventOverride] = [:]
     var hiddenEvents: Set<EventID> = []
     var knownCalendars: [CalendarInfo] = []
@@ -66,7 +67,7 @@ public final class ScheduleStore {
     }
 
     public var nowStatus: NowStatus? {
-        if let day = shownDay { return ScheduleAgenda(day: day, now: now, showsEarlier: true).status }
+        if let agenda { return agenda.status }
         if case .unavailable = state { return nil }
         return .clear
     }

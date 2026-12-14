@@ -1,7 +1,7 @@
 import SwiftUI
 
 public struct Tag: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     private let text: String
 
     public init(_ text: String) {
@@ -9,7 +9,6 @@ public struct Tag: View {
     }
 
     public var body: some View {
-        let palette = Palette.current(scheme)
         Text(text)
             .font(TypeScale.meta)
             .foregroundStyle(palette.tagText)

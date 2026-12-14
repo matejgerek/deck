@@ -127,7 +127,7 @@ extension TodayStore {
             try? await Task.sleep(for: span)
             guard let self else { return }
             self.fresh.remove(id)
-            if let realID = self.created.first(where: { $0.todo.id == id })?.realID {
+            if let realID = self.created.first(where: { $0.todo.id == id })?.realID ?? self.settledCreates[id] {
                 self.fresh.remove(realID)
             }
         }

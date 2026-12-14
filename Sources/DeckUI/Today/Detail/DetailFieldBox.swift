@@ -1,13 +1,12 @@
 import SwiftUI
 
 struct DetailFieldBox<Content: View>: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     let isRinged: Bool
     var action: () -> Void = {}
     @ViewBuilder let content: Content
 
     var body: some View {
-        let palette = Palette.current(scheme)
         let shape = RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
         content
             .frame(maxWidth: .infinity, alignment: .leading)

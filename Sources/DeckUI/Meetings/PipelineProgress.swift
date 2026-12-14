@@ -2,12 +2,11 @@ import DeckCore
 import SwiftUI
 
 struct PipelineProgress: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     var state: MeetingState
     var onRetry: () -> Void
 
     var body: some View {
-        let palette = Palette.current(scheme)
         VStack(alignment: .leading, spacing: Spacing.xl) {
             Text(headline).font(TypeScale.summary).foregroundStyle(palette.text)
             ForEach(PipelineStep.allCases, id: \.self) { step in

@@ -3,7 +3,7 @@ import DeckState
 import SwiftUI
 
 struct TodoMeta: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     let item: TodayItem
     let today: Day
     let blockedAt: Date?
@@ -11,7 +11,6 @@ struct TodoMeta: View {
     var showsPlace = true
 
     var body: some View {
-        let palette = Palette.current(scheme)
         let todo = item.todo
         HStack(spacing: Spacing.s) {
             if let since = sinceDay(todo) {

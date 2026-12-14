@@ -2,7 +2,7 @@ import DeckState
 import SwiftUI
 
 struct AgentResultContent: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     @Environment(\.click) private var click
     var head: String?
     var text: String
@@ -11,7 +11,6 @@ struct AgentResultContent: View {
     var store: AgentStore
 
     var body: some View {
-        let palette = Palette.current(scheme)
         marker(palette)
         line(palette)
             .font(TypeScale.agentResult)

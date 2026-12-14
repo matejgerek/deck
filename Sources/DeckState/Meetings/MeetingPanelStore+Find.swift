@@ -8,8 +8,14 @@ extension MeetingPanelStore {
 
     public var visibleLines: [Int] {
         guard let lines = detail?.transcript?.lines else { return [] }
-        guard let speakerFilter else { return Array(lines.indices) }
-        return lines.indices.filter { lines[$0].speaker.name == speakerFilter }
+        if let cached = cachedVisibleLines, cached.version == transcriptVersion, cached.filter == speakerFilter {
+            return cached.lines
+        }
+        let computed = speakerFilter.map { filter in
+            lines.indices.filter { lines[$0].speaker.name == filter }
+        } ?? Array(lines.indices)
+        cachedVisibleLines = (transcriptVersion, speakerFilter, computed)
+        return computed
     }
 
     public var findNeedle: String {
@@ -19,7 +25,15 @@ extension MeetingPanelStore {
     public var findMatches: [Int] {
         let needle = findNeedle
         guard isFinding, !needle.isEmpty, let lines = detail?.transcript?.lines else { return [] }
-        return visibleLines.filter { lines[$0].text.localizedCaseInsensitiveContains(needle) }
+        if let cached = cachedFindMatches,
+           cached.version == transcriptVersion,
+           cached.filter == speakerFilter,
+           cached.needle == needle {
+            return cached.matches
+        }
+        let matches = visibleLines.filter { lines[$0].text.localizedCaseInsensitiveContains(needle) }
+        cachedFindMatches = (transcriptVersion, speakerFilter, needle, matches)
+        return matches
     }
 
     public var currentMatch: Int? {

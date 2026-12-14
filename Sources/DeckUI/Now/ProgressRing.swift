@@ -1,14 +1,13 @@
 import SwiftUI
 
 struct ProgressRing: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     let progress: Double
     let color: Color
     let number: String
     let unit: String
 
     var body: some View {
-        let palette = Palette.current(scheme)
         ZStack {
             Circle()
                 .inset(by: Metrics.ringStroke / 2)

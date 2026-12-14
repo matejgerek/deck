@@ -2,12 +2,11 @@ import DeckState
 import SwiftUI
 
 struct DetailPlace: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     let choice: PlaceChoice
     let isRinged: Bool
 
     var body: some View {
-        let palette = Palette.current(scheme)
         HStack(spacing: Spacing.m) {
             if choice.kind == .none {
                 Text(choice.title).foregroundStyle(palette.text3)

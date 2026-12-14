@@ -2,14 +2,13 @@ import DeckCore
 import SwiftUI
 
 struct RecentMeetingRow: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     var meeting: Meeting
     var now: Date
     var isSelected: Bool
     var onOpen: () -> Void
 
     var body: some View {
-        let palette = Palette.current(scheme)
         Button(action: onOpen) {
             Row(isSelected: isSelected) {
                 VStack(alignment: .leading, spacing: Spacing.xxs) {

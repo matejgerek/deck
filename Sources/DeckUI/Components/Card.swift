@@ -1,7 +1,7 @@
 import SwiftUI
 
 public struct Card<Accessory: View, Content: View>: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     @Environment(\.columnFocus) private var columnFocus
     private let title: String
     private let isPrimary: Bool
@@ -21,7 +21,6 @@ public struct Card<Accessory: View, Content: View>: View {
     }
 
     public var body: some View {
-        let palette = Palette.current(scheme)
         let isFocused = columnFocus == .focused
         let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
         VStack(alignment: .leading, spacing: .zero) {

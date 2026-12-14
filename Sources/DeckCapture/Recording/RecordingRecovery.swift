@@ -5,9 +5,9 @@ import Foundation
 enum RecordingRecovery {
     static func recover(in folder: URL) throws(CaptureError) -> RecordingJournal? {
         guard var journal = try RecordingJournal.load(from: folder) else { return nil }
+        guard journal.phase == .recording else { return journal }
         let manager = FileManager.default
         journal.segments.removeAll { !manager.fileExists(atPath: folder.appendingPathComponent($0.file).path) }
-        guard journal.phase == .recording else { return journal }
 
         let names = (try? manager.contentsOfDirectory(atPath: folder.path)) ?? []
         let indices = Set(names.compactMap { name -> Int? in

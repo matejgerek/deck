@@ -32,12 +32,7 @@ public final class PlacePickerStore {
         request != nil && focus.layers.contains(.placePicker)
     }
 
-    public var places: Places? {
-        switch state {
-        case let .content(places), let .degraded(places, _): places
-        case .empty, .unavailable: nil
-        }
-    }
+    public var places: Places? { state.value }
 
     public var problem: String? {
         switch state {

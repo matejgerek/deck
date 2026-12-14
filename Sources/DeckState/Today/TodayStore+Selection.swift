@@ -55,46 +55,53 @@ extension TodayStore {
     }
 
     public func move(by offset: Int) {
-        let cursors = cursors
+        let cursors = cachedCursors
         guard !cursors.isEmpty else { return }
-        let index = cursor.flatMap { cursors.firstIndex(of: $0) } ?? 0
+        let index = cursor.flatMap { cachedCursorIndex[$0] } ?? 0
         place(cursors[max(0, min(cursors.count - 1, index + offset))])
     }
 
     func keepPosition(of id: TodoID, while change: () -> Void) {
-        let before = cursors
-        guard cursor == .todo(id), let index = before.firstIndex(of: .todo(id)) else {
+        guard cursor == .todo(id), let index = cachedCursorIndex[.todo(id)] else {
             change()
             return
         }
         change()
-        let after = cursors
+        let after = cachedCursors
         guard !after.isEmpty else { return }
         place(after[min(index, after.count - 1)])
     }
 
     var cursor: TodayCursor? {
-        let cursors = cursors
-        guard !cursors.isEmpty else { return nil }
-        if picksDoneRow, cursors.contains(.doneRow) { return .doneRow }
-        if picksOlderRow, cursors.contains(.olderRow) { return .olderRow }
-        if let selectedID, cursors.contains(.todo(selectedID)) { return .todo(selectedID) }
-        return cursors.first
+        guard !cachedCursors.isEmpty else { return nil }
+        if picksDoneRow, cachedCursorIndex[.doneRow] != nil { return .doneRow }
+        if picksOlderRow, cachedCursorIndex[.olderRow] != nil { return .olderRow }
+        if let selectedID, cachedCursorIndex[.todo(selectedID)] != nil { return .todo(selectedID) }
+        return cachedCursors.first
     }
 
-    private var cursors: [TodayCursor] {
-        guard let list = currentList else { return [] }
-        var result = (list.now + list.groups.flatMap(\.items)).map { TodayCursor.todo($0.id) }
+    func rebuildCursorCache() {
+        guard let list = currentList else {
+            cachedCursors = []
+            cachedCursorIndex = [:]
+            return
+        }
+        var result = list.now.map { TodayCursor.todo($0.id) }
+        result += list.groups.flatMap(\.items).map { .todo($0.id) }
         if !list.older.isEmpty {
             result.append(.olderRow)
             if showsOlder { result += list.older.map { .todo($0.id) } }
         }
-        guard !list.done.isEmpty else { return result }
-        result.append(.doneRow)
-        if showsDone {
-            result += list.done.map { .todo($0.id) }
+        if !list.done.isEmpty {
+            result.append(.doneRow)
+            if showsDone { result += list.done.map { .todo($0.id) } }
         }
-        return result
+        var index: [TodayCursor: Int] = Dictionary(minimumCapacity: result.count)
+        for (pos, entry) in result.enumerated() where index[entry] == nil {
+            index[entry] = pos
+        }
+        cachedCursors = result
+        cachedCursorIndex = index
     }
 
     private func place(_ cursor: TodayCursor) {

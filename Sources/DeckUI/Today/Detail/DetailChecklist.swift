@@ -3,14 +3,13 @@ import DeckState
 import SwiftUI
 
 struct DetailChecklist: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     let store: TodayStore
     let todo: Todo
     let isRinged: Bool
     let isAdding: Bool
 
     var body: some View {
-        let palette = Palette.current(scheme)
         VStack(alignment: .leading, spacing: Spacing.s) {
             ForEach(Array(todo.checklistItems.enumerated()), id: \.offset) { _, item in
                 HStack(spacing: Spacing.l) {

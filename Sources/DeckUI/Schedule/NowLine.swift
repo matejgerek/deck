@@ -1,11 +1,10 @@
 import SwiftUI
 
 struct NowLine: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     let now: Date
 
     var body: some View {
-        let palette = Palette.current(scheme)
         HStack(spacing: Spacing.s) {
             Circle()
                 .fill(palette.record)

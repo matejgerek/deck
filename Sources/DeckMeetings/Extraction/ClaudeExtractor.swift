@@ -24,13 +24,21 @@ struct ClaudeExtractor: Extractor {
             ExtractionPrompt.instructions(input),
         ]
         let text = TranscriptRenderer.render(input.transcript)
-        let result = try await runner.run(
-            claude,
-            arguments: arguments,
-            input: Data(text.utf8),
-            directory: FileManager.default.temporaryDirectory
-        )
-        await recordSpend(result.output)
+        let estimateUSD = max(0.01, Double(text.utf8.count) / 4_000_000.0 * 3.0)
+        let reservation = try await ledger?.reserve(estimateUSD: estimateUSD)
+        let result: ProcessResult
+        do throws(MeetingsError) {
+            result = try await runner.run(
+                claude,
+                arguments: arguments,
+                input: Data(text.utf8),
+                directory: FileManager.default.temporaryDirectory
+            )
+        } catch {
+            if let reservation { await ledger?.release(reservation) }
+            throw error
+        }
+        await recordSpend(result.output, releasing: reservation)
         guard result.status == 0 else {
             let detail = String(bytes: result.error.prefix(300), encoding: .utf8) ?? ""
             throw .extractorFailed("claude exited with \(result.status): \(detail)")
@@ -38,8 +46,12 @@ struct ClaudeExtractor: Extractor {
         return try Self.decode(result.output)
     }
 
-    private func recordSpend(_ output: Data) async {
-        guard let ledger, let usage = ClaudeUsage.parse(output) else { return }
+    private func recordSpend(_ output: Data, releasing reservation: UUID?) async {
+        guard let ledger else { return }
+        guard let usage = ClaudeUsage.parse(output) else {
+            if let reservation { await ledger.release(reservation) }
+            return
+        }
         await ledger.record(SpendEntry(
             date: Date(),
             key: "summary",
@@ -52,7 +64,7 @@ struct ClaudeExtractor: Extractor {
             step: .summary,
             provider: .claude,
             basis: .reportedAPIEquivalent
-        ))
+        ), releasing: reservation)
     }
 
     static func decode(_ output: Data) throws(MeetingsError) -> Extraction {

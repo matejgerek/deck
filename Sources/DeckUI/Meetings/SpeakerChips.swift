@@ -4,12 +4,11 @@ import SwiftUI
 
 struct SpeakerChips: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     let store: MeetingPanelStore
     let tint: SpeakerTint
 
     var body: some View {
-        let palette = Palette.current(scheme)
         let shares = store.speakerShares
         HStack(spacing: Spacing.m) {
             ScrollView(.horizontal) {

@@ -2,7 +2,7 @@ import DeckState
 import SwiftUI
 
 public struct HintBar: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     private let registry: CommandRegistry
 
     public init(registry: CommandRegistry) {
@@ -18,7 +18,7 @@ public struct HintBar: View {
             }
         }
         .font(TypeScale.caption)
-        .foregroundStyle(Palette.current(scheme).hintText)
+        .foregroundStyle(palette.hintText)
         .lineLimit(1)
     }
 }

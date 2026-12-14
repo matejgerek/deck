@@ -8,116 +8,74 @@ extension TodayStore {
 
     private var boardCommands: [Command] {
         let hasSelection: @MainActor () -> Bool = { [weak self] in self?.selection != nil }
-        func onSelection(_ action: @escaping @MainActor (TodayStore, TodoID) -> Void) -> @MainActor () -> Void {
-            { [weak self] in
-                guard let self, let id = self.selection else { return }
-                action(self, id)
-            }
-        }
-        let complete = onSelection { $0.toggleComplete($1) }
-        let evening = onSelection { $0.toggleEvening($1) }
-        let now = onSelection { $0.toggleNow($1) }
-        let someday = onSelection { $0.moveToSomeday($1) }
-        let cancel = onSelection { $0.cancel($1) }
-        let copy = onSelection { $0.copyForAgent($1) }
         let isOpen: @MainActor () -> Bool = { [weak self] in self?.selectedItem.map { !$0.isDone } ?? false }
-        let postpone: @MainActor () -> Void = { [weak self] in self?.beginDefer() }
-        let open = onSelection { $0.openInThings($1) }
+        func onSel(_ action: @escaping @MainActor (TodayStore, TodoID) -> Void) -> @MainActor () -> Void {
+            { [weak self] in if let self, let id = self.selection { action(self, id) } }
+        }
+        var nowCmd = Command.key("today.now", "Now", .character("t"), area: .today, hint: true, when: isOpen,
+                                 perform: onSel { $0.toggleNow($1) })
+        nowCmd.liveHintTitle = { [weak self] in self?.selectedItem?.todo.isInToday == true ? "Out of Now" : "Now" }
+        var olderCmd = Command.key(
+            "today.older.toggle", "Expand or collapse older to-dos", .enter, area: .today, hint: true,
+            when: { [weak self] in self?.isOlderRowSelected ?? false }, perform: { [weak self] in self?.toggleOlder() }
+        )
+        olderCmd.liveHintTitle = { [weak self] in self?.showsOlder == true ? "Collapse older" : "Expand older" }
+        olderCmd.logsRun = true
+        var doneCmd = Command.key(
+            "today.done.toggle", "Expand or collapse Done", .enter, area: .today, hint: true,
+            when: { [weak self] in self?.isDoneRowSelected ?? false }, perform: { [weak self] in self?.toggleDone() }
+        )
+        doneCmd.liveHintTitle = { [weak self] in self?.showsDone == true ? "Collapse Done" : "Expand Done" }
+        doneCmd.logsRun = true
+        let complete = onSel { $0.toggleComplete($1) }
         return [
-            command("today.down", "Next to-do", .down) { [weak self] in self?.move(by: 1) },
-            command("today.up", "Previous to-do", .up) { [weak self] in self?.move(by: -1) },
-            command("today.up.k", "Previous to-do", .character("k")) { [weak self] in self?.move(by: -1) },
-            command("today.complete", "Done", .character("."), modifiers: .command, hints: true, when: hasSelection, complete),
-            command("today.complete.x", "Complete or reopen", .character("x"), when: hasSelection, complete),
-            command(TodayStore.deferCommand.rawValue, "Defer", .character("d"), hints: true, when: hasSelection, postpone),
-            command("today.evening", "This Evening", .character("e"), when: hasSelection, evening),
-            Command(
-                id: CommandID("today.now"),
-                title: "Now",
-                shortcut: KeyShortcut(.character("t")),
-                area: .today,
-                showsInHints: true,
-                liveHintTitle: { [weak self] in self?.selectedItem?.todo.isInToday == true ? "Out of Now" : "Now" },
-                isAvailable: isOpen,
-                perform: now
-            ),
-            command("today.someday", "Someday", .character("s"), hints: true, when: isOpen, someday),
-            command("today.cancel", "Cancel to-do", .delete, modifiers: .command, when: isOpen, cancel),
-            command("today.copy", "Copy to-do for an agent", .character("c"), modifiers: .command, when: hasSelection, copy),
-            Command(
-                id: CommandID("today.older.toggle"),
-                title: "Expand or collapse older to-dos",
-                shortcut: KeyShortcut(.enter),
-                area: .today,
-                showsInHints: true,
-                liveHintTitle: { [weak self] in self?.showsOlder == true ? "Collapse older" : "Expand older" },
-                logsRun: true,
-                isAvailable: { [weak self] in self?.isOlderRowSelected ?? false },
-                perform: { [weak self] in self?.toggleOlder() }
-            ),
-            command("today.detail", "Open", .enter, hints: true, when: hasSelection) { [weak self] in self?.openDetail() },
-            Command(
-                id: CommandID("today.done.toggle"),
-                title: "Expand or collapse Done",
-                shortcut: KeyShortcut(.enter),
-                area: .today,
-                showsInHints: true,
-                liveHintTitle: { [weak self] in self?.showsDone == true ? "Collapse Done" : "Expand Done" },
-                logsRun: true,
-                isAvailable: { [weak self] in self?.isDoneRowSelected ?? false },
-                perform: { [weak self] in self?.toggleDone() }
-            ),
-            command("today.open", "Open in app", .character("o"), when: hasSelection, open),
-            Command(
-                id: CommandID("board.new"),
-                title: "New to-do",
-                shortcut: KeyShortcut(.character("n")),
-                showsInHints: true,
-                perform: { [weak self] in self?.beginNewTodo() }
-            ),
+            .key("today.down", "Next to-do", .down, area: .today) { [weak self] in self?.move(by: 1) },
+            .key("today.up", "Previous to-do", .up, area: .today) { [weak self] in self?.move(by: -1) },
+            .key("today.up.k", "Previous to-do", .character("k"), area: .today) { [weak self] in self?.move(by: -1) },
+            .key("today.complete", "Done", .character("."), .command, area: .today, hint: true, when: hasSelection, perform: complete),
+            .key("today.complete.x", "Complete or reopen", .character("x"), area: .today, when: hasSelection, perform: complete),
+            .key(Self.deferCommand, "Defer", .character("d"), area: .today, hint: true, when: hasSelection) { [weak self] in
+                self?.beginDefer()
+            },
+            .key("today.evening", "This Evening", .character("e"), area: .today, when: hasSelection,
+                 perform: onSel { $0.toggleEvening($1) }),
+            nowCmd,
+            .key("today.someday", "Someday", .character("s"), area: .today, hint: true, when: isOpen,
+                 perform: onSel { $0.moveToSomeday($1) }),
+            .key("today.cancel", "Cancel to-do", .delete, .command, area: .today, when: isOpen, perform: onSel { $0.cancel($1) }),
+            .key("today.copy", "Copy to-do for an agent", .character("c"), .command, area: .today, when: hasSelection,
+                 perform: onSel { $0.copyForAgent($1) }),
+            olderCmd,
+            .key("today.detail", "Open", .enter, area: .today, hint: true, when: hasSelection) { [weak self] in self?.openDetail() },
+            doneCmd,
+            .key("today.open", "Open in app", .character("o"), area: .today, when: hasSelection, perform: onSel { $0.openInThings($1) }),
+            .key("board.new", "New to-do", .character("n"), hint: true) { [weak self] in self?.beginNewTodo() },
         ]
     }
 
     private var editorCommands: [Command] {
-        [
-            Command(
-                id: CommandID("today.editor.save"),
-                title: "Save",
-                shortcut: KeyShortcut(.enter),
-                layer: .todoEditor,
-                showsInHints: true,
-                liveHintTitle: { [weak self] in
-                    if case .checklistItem? = self?.editing { return "Add another" }
-                    return "Save"
-                },
-                isAvailable: { [weak self] in
-                    if case .notes? = self?.editing { return false }
-                    return true
-                },
-                perform: { [weak self] in self?.commitEdit() }
-            ),
-            Command(
-                id: CommandID("today.editor.cancel"),
-                title: "Done",
-                shortcut: KeyShortcut(.escape),
-                layer: .todoEditor,
-                showsInHints: true,
-                liveHintTitle: { [weak self] in
-                    switch self?.editing {
-                    case .newTodo?: "Cancel"
-                    case .checklistItem?: "Done"
-                    default: "Save and stop editing"
-                    }
-                },
-                perform: { [weak self] in self?.cancelEdit() }
-            ),
-        ]
+        var save = Command.key(
+            "today.editor.save", "Save", .enter, layer: .todoEditor, hint: true,
+            when: { [weak self] in if case .notes? = self?.editing { false } else { true } },
+            perform: { [weak self] in self?.commitEdit() }
+        )
+        save.liveHintTitle = { [weak self] in if case .checklistItem? = self?.editing { "Add another" } else { "Save" } }
+        var cancel = Command.key("today.editor.cancel", "Done", .escape, layer: .todoEditor, hint: true) { [weak self] in
+            self?.cancelEdit()
+        }
+        cancel.liveHintTitle = { [weak self] in
+            switch self?.editing {
+            case .newTodo?: "Cancel"
+            case .checklistItem?: "Done"
+            default: "Save and stop editing"
+            }
+        }
+        return [save, cancel]
     }
 
     private var deferCommands: [Command] {
         MenuCommands(
-            prefix: "today.defer.menu",
-            layer: .deferMenu,
+            prefix: "today.defer.menu", layer: .deferMenu,
             menu: { [weak self] in self?.deferMenu },
             move: { [weak self] in self?.moveDeferSelection(by: $0) },
             pick: { [weak self] in self?.pickDefer(at: $0) },
@@ -125,25 +83,5 @@ extension TodayStore {
         ).commands
     }
 
-    public static let deferCommand = CommandID("today.defer")
-
-    private func command(
-        _ id: String,
-        _ title: String,
-        _ key: Key,
-        modifiers: KeyModifiers = [],
-        hints: Bool = false,
-        when available: @escaping @MainActor () -> Bool = { true },
-        _ perform: @escaping @MainActor () -> Void
-    ) -> Command {
-        Command(
-            id: CommandID(id),
-            title: title,
-            shortcut: KeyShortcut(key, modifiers: modifiers),
-            area: .today,
-            showsInHints: hints,
-            isAvailable: available,
-            perform: perform
-        )
-    }
+    public static let deferCommand: CommandID = "today.defer"
 }

@@ -9,8 +9,16 @@ enum ThingsLibrarySQL {
 
     static let openProjects = """
         SELECT p.uuid, p.title, p.notes, p.status, p.area, p.start, p.startDate, p.startBucket, p.deadline,
-               (\(openTodoCountExpression("p.uuid"))) AS openTodos
+               COALESCE(counts.openTodos, 0) AS openTodos
         FROM TMTask p
+        LEFT JOIN (
+            SELECT COALESCE(c.project, ch.project) AS projectID, COUNT(*) AS openTodos
+            FROM TMTask c
+            LEFT JOIN TMTask ch ON ch.uuid = c.heading
+            WHERE c.type = 0 AND c.trashed = 0 AND c.status = 0 AND c.rt1_recurrenceRule IS NULL
+              AND COALESCE(c.project, ch.project) IS NOT NULL
+            GROUP BY projectID
+        ) counts ON counts.projectID = p.uuid
         WHERE p.type = 1 AND p.status = 0 AND p.trashed = 0
         ORDER BY p."index"
         """

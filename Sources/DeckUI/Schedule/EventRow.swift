@@ -3,13 +3,12 @@ import DeckState
 import SwiftUI
 
 struct EventRow: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     let entry: ScheduleEntry
     let isSelected: Bool
     var isLinked = false
 
     var body: some View {
-        let palette = Palette.current(scheme)
         let event = entry.event
         Row(isSelected: isSelected, isHighlighted: entry.phase == .now, isLinked: isLinked, spacing: Spacing.l) {
             RoundedRectangle(cornerRadius: Radius.bar)

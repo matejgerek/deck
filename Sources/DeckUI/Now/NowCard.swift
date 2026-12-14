@@ -4,7 +4,7 @@ import SwiftUI
 
 public struct NowCard: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     private let schedule: ScheduleStore
     private let today: TodayStore
     private let joiner: MeetingJoiner
@@ -69,7 +69,6 @@ public struct NowCard: View {
     }
 
     private func ring(_ status: NowStatus) -> some View {
-        let palette = Palette.current(scheme)
         let value: NowStatusValue
         let color: Color
         switch status {

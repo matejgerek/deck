@@ -3,7 +3,7 @@ import SwiftUI
 
 public struct PlacePickerView: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     @Bindable private var store: PlacePickerStore
     @FocusState private var isFieldFocused: Bool
 
@@ -13,7 +13,7 @@ public struct PlacePickerView: View {
 
     public var body: some View {
         if store.isOpen, let request = store.request {
-            picker(request, palette: Palette.current(scheme))
+            picker(request, palette: palette)
         }
     }
 

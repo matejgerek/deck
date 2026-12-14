@@ -4,7 +4,7 @@ import SwiftUI
 
 public struct EventEditor: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     @Bindable private var store: ScheduleStore
     @FocusState private var isTitleFocused: Bool
 
@@ -14,7 +14,7 @@ public struct EventEditor: View {
 
     public var body: some View {
         if let editing = store.editing {
-            editor(editing, palette: Palette.current(scheme))
+            editor(editing, palette: palette)
         }
     }
 

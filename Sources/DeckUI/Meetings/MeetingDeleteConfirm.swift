@@ -3,7 +3,7 @@ import SwiftUI
 
 public struct MeetingDeleteConfirm: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     private let store: MeetingPanelStore
 
     public init(store: MeetingPanelStore) {
@@ -17,7 +17,6 @@ public struct MeetingDeleteConfirm: View {
 
     public var body: some View {
         if store.isConfirmingDelete {
-            let palette = Palette.current(scheme)
             VStack(alignment: .leading, spacing: Spacing.m) {
                 Text("Delete this meeting?")
                     .font(TypeScale.panelTitle)

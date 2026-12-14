@@ -2,14 +2,13 @@ import DeckState
 import SwiftUI
 
 struct GapRow: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     @Environment(\.columnFocus) private var columnFocus
     let gap: FreeGap
     let isSelected: Bool
     let showsAction: Bool
 
     var body: some View {
-        let palette = Palette.current(scheme)
         let style = SelectionStyle(palette: palette, focus: columnFocus)
         let shape = RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
         HStack(spacing: Spacing.l) {

@@ -8,12 +8,16 @@ struct SpeakerMatcher: Sendable {
         let later = words(in: next, from: start, to: end)
         var votes: [String: [String: Double]] = [:]
         if !earlier.isEmpty, !later.isEmpty {
+            var byKey: [String: [Int]] = [:]
+            for index in earlier.indices {
+                byKey[earlier[index].key, default: []].append(index)
+            }
             var used = Set<Int>()
             for word in later {
-                let match = earlier.indices.first { index in
-                    !used.contains(index) && earlier[index].key == word.key && abs(earlier[index].time - word.time) <= wordTolerance
-                }
-                guard let match else { continue }
+                guard let candidates = byKey[word.key],
+                      let match = candidates.first(where: { index in
+                          !used.contains(index) && abs(earlier[index].time - word.time) <= wordTolerance
+                      }) else { continue }
                 used.insert(match)
                 votes[word.speaker, default: [:]][earlier[match].speaker, default: 0] += 1
             }
@@ -33,7 +37,7 @@ struct SpeakerMatcher: Sendable {
 
     func mapping(from votes: [String: [String: Double]]) -> [String: String] {
         let pairs = votes.flatMap { raw, targets in targets.map { (raw: raw, target: $0.key, score: $0.value) } }
-            .sorted { ($0.score, $1.raw) > ($1.score, $0.raw) }
+            .sorted { ($0.score, $1.raw, $1.target) > ($1.score, $0.raw, $0.target) }
         var mapping: [String: String] = [:]
         var taken = Set<String>()
         for pair in pairs where mapping[pair.raw] == nil && !taken.contains(pair.target) {
@@ -44,10 +48,12 @@ struct SpeakerMatcher: Sendable {
     }
 
     private func words(in turns: [PieceTurn], from start: Double, to end: Double) -> [(key: String, time: Double, speaker: String)] {
-        turns.flatMap { turn in
-            turn.words.compactMap { word in
+        turns.flatMap { turn -> [(key: String, time: Double, speaker: String)] in
+            guard turn.end >= start, turn.start <= end else { return [] }
+            return turn.words.compactMap { word in
+                guard word.middle >= start, word.middle <= end else { return nil }
                 let key = WordKey.normalized(word.text)
-                guard !key.isEmpty, word.middle >= start, word.middle <= end else { return nil }
+                guard !key.isEmpty else { return nil }
                 return (key, word.start, turn.speaker)
             }
         }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DetailStatusLine: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     let text: String
     let tone: Tone
     let actions: [(key: String, title: String)]
@@ -12,7 +12,6 @@ struct DetailStatusLine: View {
     }
 
     var body: some View {
-        let palette = Palette.current(scheme)
         let colour = tone == .warn ? palette.warn : palette.accent
         HStack(spacing: Spacing.l) {
             Text(text).frame(maxWidth: .infinity, alignment: .leading)

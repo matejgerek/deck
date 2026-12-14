@@ -5,7 +5,12 @@ import Observation
 @MainActor
 @Observable
 public final class MeetingPanelStore {
-    public internal(set) var detail: MeetingDetail?
+    public internal(set) var detail: MeetingDetail? {
+        didSet {
+            transcriptVersion &+= 1
+            invalidateFindCache()
+        }
+    }
     public internal(set) var problem: String?
     public private(set) var tab: MeetingPanelTab = .summary
     public private(set) var selection = 0
@@ -13,10 +18,18 @@ public final class MeetingPanelStore {
     public private(set) var justCopiedSummary = false
     public private(set) var highlightedLine: Int?
     public var findQuery = "" {
-        didSet { findMatch = 0 }
+        didSet {
+            findMatch = 0
+            cachedFindMatches = nil
+        }
     }
     public internal(set) var findMatch = 0
-    public internal(set) var speakerFilter: String?
+    public internal(set) var speakerFilter: String? {
+        didSet {
+            cachedVisibleLines = nil
+            cachedFindMatches = nil
+        }
+    }
     public internal(set) var renamingSpeaker: String?
     public var renameText = "" {
         didSet { renameChoice = 0 }
@@ -37,6 +50,10 @@ public final class MeetingPanelStore {
     @ObservationIgnored private var leaving: Task<Void, Never>?
     @ObservationIgnored private var fading: Task<Void, Never>?
     @ObservationIgnored private var pendingSentence: String?
+    @ObservationIgnored var transcriptVersion = 0
+    @ObservationIgnored var cachedSpeakerShares: (version: Int, shares: [SpeakerShare])?
+    @ObservationIgnored var cachedVisibleLines: (version: Int, filter: String?, lines: [Int])?
+    @ObservationIgnored var cachedFindMatches: (version: Int, filter: String?, needle: String, matches: [Int])?
 
     public init(
         meetings: MeetingsStore,
@@ -60,6 +77,13 @@ public final class MeetingPanelStore {
         self.copiedBeat = copiedBeat
         self.highlightBeat = highlightBeat
         self.activity = activity
+        focus.onDismiss { [weak self] in self?.close() }
+    }
+
+    func invalidateFindCache() {
+        cachedSpeakerShares = nil
+        cachedVisibleLines = nil
+        cachedFindMatches = nil
     }
 
     public var isOpen: Bool {
@@ -160,6 +184,7 @@ public final class MeetingPanelStore {
 
     public func show(_ newTab: MeetingPanelTab) {
         guard tab != newTab else { return }
+        if newTab != .transcript, isFinding { closeFind() }
         tab = newTab
         logTab()
     }

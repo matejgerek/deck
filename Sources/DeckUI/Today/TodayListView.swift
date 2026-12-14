@@ -4,7 +4,7 @@ import SwiftUI
 
 struct TodayListView: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     let store: TodayStore
     let list: TodayList
     let blockStarts: [String: Date]
@@ -107,7 +107,6 @@ struct TodayListView: View {
     }
 
     private var nowSection: some View {
-        let palette = Palette.current(scheme)
         let count = list.nowCount
         return VStack(alignment: .leading, spacing: .zero) {
             GroupLabel(

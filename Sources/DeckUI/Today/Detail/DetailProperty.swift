@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DetailProperty<Value: View>: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     let label: String
     @ViewBuilder let value: Value
 
@@ -9,7 +9,7 @@ struct DetailProperty<Value: View>: View {
         HStack(alignment: .firstTextBaseline, spacing: .zero) {
             Text(label)
                 .font(TypeScale.propertyLabel)
-                .foregroundStyle(Palette.current(scheme).text3)
+                .foregroundStyle(palette.text3)
                 .frame(width: Metrics.detailLabel, alignment: .leading)
             value.font(TypeScale.property)
         }

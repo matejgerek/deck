@@ -36,62 +36,32 @@ extension TodayStore {
     }
 
     var detailEditorCommands: [Command] {
-        let editingExisting: @MainActor () -> Bool = { [weak self] in
-            guard let editing = self?.editing else { return false }
-            return editing != .newTodo
-        }
-        let editingNotes: @MainActor () -> Bool = { [weak self] in
-            if case .notes? = self?.editing { return true }
-            return false
-        }
+        let editingExisting: @MainActor () -> Bool = { [weak self] in self?.editing != nil && self?.editing != .newTodo }
+        let editingNotes: @MainActor () -> Bool = { [weak self] in if case .notes? = self?.editing { true } else { false } }
+        var theirs = Command.key(
+            "today.editor.theirs", "Use the other version", .enter, [.command, .shift], layer: .todoEditor,
+            when: { [weak self] in self?.notesChangedElsewhere ?? false }, perform: { [weak self] in self?.useTheirNotes() }
+        )
+        theirs.logsRun = true
         return [
-            Command(
-                id: CommandID("today.editor.saveNotes"),
-                title: "Save",
-                shortcut: KeyShortcut(.enter, modifiers: .command),
-                layer: .todoEditor,
-                showsInHints: true,
-                isAvailable: editingNotes,
-                perform: { [weak self] in self?.finishEdit() }
-            ),
-            Command(
-                id: CommandID("today.editor.complete"),
-                title: "Save and complete",
-                shortcut: KeyShortcut(.character("."), modifiers: .command),
-                layer: .todoEditor,
-                showsInHints: true,
-                isAvailable: editingExisting,
-                perform: { [weak self] in self?.completeFromDetail() }
-            ),
-            Command(
-                id: CommandID("today.editor.theirs"),
-                title: "Use the other version",
-                shortcut: KeyShortcut(.enter, modifiers: [.command, .shift]),
-                layer: .todoEditor,
-                logsRun: true,
-                isAvailable: { [weak self] in self?.notesChangedElsewhere ?? false },
-                perform: { [weak self] in self?.useTheirNotes() }
-            ),
+            .key("today.editor.saveNotes", "Save", .enter, .command, layer: .todoEditor, hint: true, when: editingNotes) { [weak self] in
+                self?.finishEdit()
+            },
+            .key("today.editor.complete", "Save and complete", .character("."), .command, layer: .todoEditor, hint: true,
+                 when: editingExisting) { [weak self] in self?.completeFromDetail() },
+            theirs,
         ]
     }
 
     var deadlineCommands: [Command] {
         MenuCommands(
-            prefix: "today.deadline.menu",
-            layer: .deadlineMenu,
+            prefix: "today.deadline.menu", layer: .deadlineMenu,
             menu: { [weak self] in self?.deadlineMenu },
             move: { [weak self] in self?.moveDeadlineSelection(by: $0) },
             pick: { [weak self] in self?.pickDeadline(at: $0) },
             cancel: { [weak self] in self?.cancelDeadline() }
         ).commands + [
-            Command(
-                id: CommandID("today.deadline.menu.clear"),
-                title: "Clear",
-                shortcut: KeyShortcut(.delete),
-                layer: .deadlineMenu,
-                showsInHints: true,
-                perform: { [weak self] in self?.clearDeadline() }
-            ),
+            .key("today.deadline.menu.clear", "Clear", .delete, layer: .deadlineMenu, hint: true) { [weak self] in self?.clearDeadline() },
         ]
     }
 

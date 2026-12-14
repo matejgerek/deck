@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MeetingButton: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     var title: String
     var key: String?
     var style: MeetingButtonStyle = .plain
@@ -10,7 +10,6 @@ struct MeetingButton: View {
     var action: () -> Void
 
     var body: some View {
-        let palette = Palette.current(scheme)
         let shape = RoundedRectangle(cornerRadius: Radius.button, style: .continuous)
         Button(action: action) {
             HStack(spacing: Spacing.m) {
@@ -35,7 +34,7 @@ struct MeetingButton: View {
         switch style {
         case .plain: palette.text
         case .primary: palette.primaryText
-        case .record: MeetingsPalette.current(scheme).onRecord
+        case .record: MeetingsPalette.dark.onRecord
         }
     }
 

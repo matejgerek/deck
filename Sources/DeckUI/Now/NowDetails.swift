@@ -3,14 +3,13 @@ import DeckState
 import SwiftUI
 
 struct NowDetails<Hints: View>: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     let status: NowStatus
     let openCount: Int?
     let joinHint: JoinHint?
     @ViewBuilder let hints: (JoinHint) -> Hints
 
     var body: some View {
-        let palette = Palette.current(scheme)
         VStack(alignment: .leading, spacing: Spacing.xs) {
             switch status {
             case let .inMeeting(entry, left, _):
@@ -40,14 +39,14 @@ struct NowDetails<Hints: View>: View {
     private func title(_ text: String) -> some View {
         Text(text)
             .font(TypeScale.nowTitle)
-            .foregroundStyle(Palette.current(scheme).text)
+            .foregroundStyle(palette.text)
             .lineLimit(2)
     }
 
     private func detail(_ parts: [String]) -> some View {
         Text(parts.joined(separator: " · "))
             .font(TypeScale.nowDetail)
-            .foregroundStyle(Palette.current(scheme).text2)
+            .foregroundStyle(palette.text2)
             .lineLimit(2)
     }
 

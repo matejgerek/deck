@@ -1,13 +1,12 @@
 import SwiftUI
 
 struct CheckBox: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var isOn: Bool
     var action: () -> Void
 
     var body: some View {
-        let palette = Palette.current(scheme)
         Button(action: action) {
             ZStack {
                 Circle()

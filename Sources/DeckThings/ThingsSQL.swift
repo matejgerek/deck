@@ -22,7 +22,8 @@ enum ThingsSQL {
         WHERE t.trashed = 0
           AND t.type IN (0, 1)
           AND t.rt1_recurrenceRule IS NULL
-          AND (t.startDate IS NOT NULL OR t.deadline IS NOT NULL)
+          AND ((t.startDate IS NOT NULL AND t.startDate <= :today AND t.start IN (1, 2))
+               OR (t.deadline IS NOT NULL AND t.deadline <= :today))
           AND (t.status = 0 OR (t.status IN (2, 3) AND t.stopDate >= :dayStart))
         """
 

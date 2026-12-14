@@ -2,11 +2,10 @@ import DeckCore
 import SwiftUI
 
 struct SummaryList: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     var summary: MeetingSummary
 
     var body: some View {
-        let palette = Palette.current(scheme)
         VStack(alignment: .leading, spacing: Spacing.xl) {
             ForEach(Array(summary.points.enumerated()), id: \.offset) { _, point in
                 HStack(alignment: .firstTextBaseline, spacing: .zero) {

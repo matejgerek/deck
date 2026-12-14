@@ -50,6 +50,7 @@ public struct OverlayView<Left: View, Centre: View, Right: View, Floating: View>
                 .padding(.bottom, Metrics.hintBottom)
             floating
         }
+        .environment(\.palette, palette)
         .environment(\.click, ClickRouter(registry: registry))
     }
 

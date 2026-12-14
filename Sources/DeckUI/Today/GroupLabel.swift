@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct GroupLabel: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     var title: String
     var detail: String?
     var isAccent = false
@@ -9,7 +9,6 @@ struct GroupLabel: View {
     var key: (cap: String, label: String)?
 
     var body: some View {
-        let palette = Palette.current(scheme)
         HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
             Text(title.uppercased())
                 .font(TypeScale.label)

@@ -44,8 +44,7 @@ struct GeminiTranscriber: TranscriptionProvider {
     func cached(_ piece: TranscriptionPiece) async -> PieceTranscript? {
         guard let stored = cache?.load(piece.key) else { return nil }
         let body = Data(stored.body.utf8)
-        guard let turns = try? GeminiResponseParser().turns(body, duration: piece.duration) else { return nil }
-        let usage = GeminiResponseParser().usage(body)
+        guard let (turns, usage) = try? GeminiResponseParser().parse(body, duration: piece.duration) else { return nil }
         return PieceTranscript(turns: turns, usage: TranscriptionUsage(
             audioSeconds: piece.duration,
             inputTokens: usage.inputTokens,
@@ -73,16 +72,23 @@ struct GeminiTranscriber: TranscriptionProvider {
         }
         let elapsed = Date().timeIntervalSince(started)
         let parser = GeminiResponseParser()
-        let usage = parser.usage(body)
+        let parsed = try? parser.parse(body, duration: piece.duration)
+        let usage = parsed?.usage ?? parser.usage(body)
         let cost = pricing.cost(inputTokens: usage.inputTokens, outputTokens: usage.outputTokens)
-        cache?.save(CachedResponse(
-            model: model,
-            settings: settingsKey(languages: requestLanguages(for: piece), vocabulary: piece.vocabulary),
-            audioSeconds: piece.duration,
-            requestSeconds: elapsed,
-            created: Date(),
-            body: String(bytes: body, encoding: .utf8) ?? ""
-        ), for: piece.key)
+        let previousWords = cache?.load(piece.key)
+            .flatMap { try? parser.turns(Data($0.body.utf8), duration: piece.duration) }
+            .map { $0.reduce(0) { $0 + max($1.words.count, $1.text.split(separator: " ").count) } } ?? -1
+        let newWords = parsed?.turns.reduce(0) { $0 + max($1.words.count, $1.text.split(separator: " ").count) } ?? -1
+        if newWords >= previousWords {
+            cache?.save(CachedResponse(
+                model: model,
+                settings: settingsKey(languages: requestLanguages(for: piece), vocabulary: piece.vocabulary),
+                audioSeconds: piece.duration,
+                requestSeconds: elapsed,
+                created: Date(),
+                body: String(bytes: body, encoding: .utf8) ?? ""
+            ), for: piece.key)
+        }
         await ledger?.record(SpendEntry(
             date: Date(),
             key: piece.key,
@@ -99,7 +105,7 @@ struct GeminiTranscriber: TranscriptionProvider {
         ), releasing: reservation)
         let seconds = String(format: "%.0f", piece.duration)
         MeetingsLog.logger.notice("Transcribed piece \(piece.index) (\(seconds, privacy: .public) s) in \(Int(elapsed)) s")
-        let turns = try parser.turns(body, duration: piece.duration)
+        let turns: [PieceTurn] = if let parsed { parsed.turns } else { try parser.turns(body, duration: piece.duration) }
         return PieceTranscript(turns: turns, usage: TranscriptionUsage(
             audioSeconds: piece.duration,
             inputTokens: usage.inputTokens,
@@ -160,7 +166,11 @@ struct GeminiTranscriber: TranscriptionProvider {
             guard remaining > 0, [429, 500, 502, 503, 504].contains(status), delay <= maximumRetryDelay else {
                 throw .requestFailed(status: status, message: failure.summary)
             }
-            try? await Task.sleep(for: .seconds(delay + 1))
+            do {
+                try await Task.sleep(for: .seconds(delay + 1))
+            } catch {
+                throw .timedOut(.transcript)
+            }
         }
     }
 }

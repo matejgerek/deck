@@ -3,7 +3,7 @@ import SwiftUI
 
 public struct ConsoleBar: View {
     @Environment(\.click) private var click
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
     private let store: PaletteStore
     private let agent: AgentStore?
 
@@ -22,7 +22,6 @@ public struct ConsoleBar: View {
     }
 
     private var console: some View {
-        let palette = Palette.current(scheme)
         return Button {
             click(PaletteStore.openCommand.rawValue) { store.open() }
         } label: {
