@@ -18,11 +18,30 @@ public enum ActivityFolder {
             return Day(isoDate: String(name.dropLast(".jsonl".count)))
         }
         for day in days.sorted(by: >) {
-            if let last = ActivityFileReader.events(in: fileURL(for: day, in: folder)).map(\.sequence).max() {
-                return last
-            }
+            let url = fileURL(for: day, in: folder)
+            if let last = lastSequence(inFile: url) { return last }
+            if let last = ActivityFileReader.events(in: url).map(\.sequence).max() { return last }
         }
         return 0
+    }
+
+    private static func lastSequence(inFile url: URL) -> Int? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let size = try? handle.seekToEnd(), size > 0 else { return nil }
+        let tailBytes: UInt64 = 16_384
+        let start = size > tailBytes ? size - tailBytes : 0
+        try? handle.seek(toOffset: start)
+        guard let data = try? handle.readToEnd(), !data.isEmpty else { return nil }
+        let decoder = JSONDecoder()
+        let lines = data.split(separator: UInt8(ascii: "\n"))
+        let candidates = start > 0 ? lines.dropFirst() : lines[...]
+        for line in candidates.reversed() {
+            if let event = try? decoder.decode(ActivityEvent.self, from: Data(line)) {
+                return event.sequence
+            }
+        }
+        return nil
     }
 
     static func fileURL(for day: Day, in folder: URL) -> URL {
