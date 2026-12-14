@@ -61,14 +61,12 @@ public final class MeetingJoiner {
                 id: CommandID("board.join"),
                 title: "Join the current or next meeting",
                 shortcut: KeyShortcut(.character("j")),
-                isAvailable: { [weak self] in self?.target != nil },
                 perform: { [weak self] in self?.join() }
             ),
             Command(
                 id: CommandID("board.joinAndRecord"),
                 title: "Join and record the current or next meeting",
                 shortcut: KeyShortcut(.character("j"), modifiers: .shift),
-                isAvailable: { [weak self] in self?.target != nil },
                 perform: { [weak self] in self?.joinAndRecord() }
             ),
         ]
