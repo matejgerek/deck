@@ -113,8 +113,7 @@ struct TodayListView: View {
                 title: "Now",
                 detail: list.now.isEmpty ? "Empty" : "\(count) of \(TodayStore.nowLimit)",
                 isAccent: true,
-                isWarning: count > TodayStore.nowLimit,
-                key: (cap: "T", label: "in or out of Now")
+                isWarning: count > TodayStore.nowLimit
             )
             rows(list.now, showsPlace: true)
         }
