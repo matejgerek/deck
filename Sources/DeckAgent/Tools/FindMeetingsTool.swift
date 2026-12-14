@@ -67,8 +67,16 @@ enum FindMeetingsTool: AgentTool {
         let found = hits.filter { since == nil || $0.meeting.start >= (since ?? .distantPast) }.prefix(limit)
         guard !found.isEmpty else { return .ok("No meetings mention \(search.quoted()). Try fewer or other words.") }
         var lines: [String] = []
+        var details: [MeetingID: MeetingDetail?] = [:]
         for hit in found {
-            let detail = try? await context.stores.read { try await pipeline.meeting(hit.meeting.id) }
+            let id = hit.meeting.id
+            let detail: MeetingDetail?
+            if let loaded = details[id] {
+                detail = loaded
+            } else {
+                detail = try? await context.stores.read { try await pipeline.meeting(id) }
+                details[id] = detail
+            }
             let number = detail?.transcript?.lines.firstIndex { $0.text == hit.sentence || $0.text.contains(hit.sentence) }
             let speaker = number.flatMap { detail?.transcript?.lines[$0].speaker.name }
             let quote = [number.map { "L\($0 + 1)" }, speaker.map { "\($0):" }].compactMap(\.self).joined(separator: " ")

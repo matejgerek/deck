@@ -9,23 +9,36 @@ enum CallLinkFinder {
         "google.com": "q",
     ]
 
+    private static let hostHints = [
+        "meet.google", "zoom.us", "teams.microsoft", "teams.live", "slack.com", "webex.com", "safelinks.protection", "google.com",
+    ]
+
+    nonisolated(unsafe) private static let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+
     static func find(in event: EKEvent) -> CallLink? {
-        let texts = [event.url?.absoluteString, event.location, event.structuredLocation?.title, event.notes]
-        return CallLink.detect(in: texts.map { $0.map(expand) })
+        let fields: [() -> String?] = [
+            { event.url?.absoluteString }, { event.location }, { event.structuredLocation?.title }, { event.notes },
+        ]
+        for field in fields {
+            if let text = field(), let link = link(in: text) { return link }
+        }
+        return nil
     }
 
-    static func expand(_ text: String) -> String {
+    static func link(in text: String) -> CallLink? {
+        guard !text.isEmpty, mayHoldCall(text), let detector else { return nil }
         let decoded = text
             .replacingOccurrences(of: "&amp;", with: "&")
             .replacingOccurrences(of: "&#x3D;", with: "=")
             .replacingOccurrences(of: "&#61;", with: "=")
-        let unwrapped = links(in: decoded).compactMap(unwrap).map(\.absoluteString)
-        return ([decoded] + unwrapped).joined(separator: "\n")
+        let urls = detector.matches(in: decoded, range: NSRange(decoded.startIndex..., in: decoded)).compactMap(\.url)
+        if let direct = urls.lazy.compactMap(CallLink.init(url:)).first { return direct }
+        return urls.lazy.compactMap(unwrap).compactMap(CallLink.init(url:)).first
     }
 
-    private static func links(in text: String) -> [URL] {
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return [] }
-        return detector.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap(\.url)
+    private static func mayHoldCall(_ text: String) -> Bool {
+        let lowered = text.lowercased()
+        return hostHints.contains { lowered.contains($0) }
     }
 
     private static func unwrap(_ url: URL) -> URL? {
