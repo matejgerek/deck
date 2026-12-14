@@ -91,6 +91,7 @@ extension TodayStore {
         case .palette?: "palette"
         case .mcp?: "mcp"
         case .voice?: "voice"
+        case .external?: "external"
         default: "inline"
         }
         var properties: [String: ActivityValue] = [

@@ -61,17 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                          agent: agent)
         )
         overlay.context = { Self.overlayContext(board: board, meetings: meetings) }
-        let model = SettingsModel(
-            settings: settings,
-            calendar: composition.calendar,
-            secrets: Keychain(),
-            loginItem: LoginItem(),
-            permissions: { await PermissionReader.current() },
-            request: { await PermissionRequester.request($0) },
-            claude: { ClaudeLocator.executable() },
-            spending: { [pipeline = composition.pipeline] in await pipeline.spending() },
-            activity: activity
-        )
+        let model = Self.settingsModel(composition: composition, settings: settings, activity: activity)
         let hub = hub
         let settingsWindow = SettingsWindowController(model: model, activity: activity) { hub.report() }
         self.overlay = overlay

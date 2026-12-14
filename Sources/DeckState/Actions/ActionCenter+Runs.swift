@@ -20,6 +20,13 @@ extension ActionCenter {
         return true
     }
 
+    public func finishOutside(_ run: AgentRunID, summary: String) {
+        let made = changes(in: run)
+        let undoable = finish(run, summary: summary)
+        guard made.count >= 1 else { return }
+        show(Toast(text: summary, action: undoable ? .undo : nil))
+    }
+
     func record(_ step: UndoStep?, in run: AgentRunID) {
         var entry = runs[run] ?? RunUndo()
         entry.changes += 1

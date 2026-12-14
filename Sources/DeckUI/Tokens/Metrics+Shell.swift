@@ -6,4 +6,5 @@ extension Metrics {
     public static let settingsHeight: CGFloat = 720
     public static let calendarSwatch: CGFloat = 10
     public static let secretField: CGFloat = 220
+    public static let setupCommandLines = 3
 }

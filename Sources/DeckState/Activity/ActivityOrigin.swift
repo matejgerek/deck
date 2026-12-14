@@ -8,12 +8,20 @@ public struct ActivityOrigin: Hashable, Sendable {
     public var source: ActivitySource
     public var command: CommandID?
     public var run: AgentRunID?
+    public var client: String?
 
-    public init(actor: ActivityActor, source: ActivitySource, command: CommandID? = nil, run: AgentRunID? = nil) {
+    public init(
+        actor: ActivityActor,
+        source: ActivitySource,
+        command: CommandID? = nil,
+        run: AgentRunID? = nil,
+        client: String? = nil
+    ) {
         self.actor = actor
         self.source = source
         self.command = command
         self.run = run
+        self.client = client
     }
 
     public static let system = ActivityOrigin(actor: .system, source: .auto)
@@ -24,5 +32,9 @@ public struct ActivityOrigin: Hashable, Sendable {
 
     public static func agent(run: AgentRunID, source: ActivitySource = .mcp) -> ActivityOrigin {
         ActivityOrigin(actor: .agent, source: source, run: run)
+    }
+
+    public static func external(run: AgentRunID, client: String) -> ActivityOrigin {
+        ActivityOrigin(actor: .agent, source: .external, run: run, client: client)
     }
 }

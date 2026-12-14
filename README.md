@@ -24,4 +24,8 @@ build/Deck.app/Contents/MacOS/Deck --probe quiet <meetingFolder>   # replays a r
 open -W --stdout /dev/stdout build/Deck.app --args --probe calendar
 ```
 
+`Deck --mcp` (any build) is a stdio MCP server for Claude Code, Claude Desktop, Codex or Cursor: it
+forwards to the running Deck over `~/Library/Application Support/<bundle id>/mcp.sock` and opens Deck when
+needed. Settings › Use Deck from your agents has the setup commands.
+
 Releases ship through [Hub](https://github.com/matejgerek/hub): every push to `main` publishes one.

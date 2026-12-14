@@ -12,6 +12,7 @@ public struct SettingsView: View {
         Form {
             SetupSettingsSection(model: model)
             GeneralSettingsSection(model: model)
+            AgentsSettingsSection(model: model)
             CalendarSettingsSection(model: model)
             SpendingSettingsSection(spending: model.spending)
         }

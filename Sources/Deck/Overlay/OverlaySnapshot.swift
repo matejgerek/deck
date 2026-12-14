@@ -86,6 +86,6 @@ enum OverlaySnapshot {
             moves: moves,
             now: { now },
             scriptedSentence: sentence
-        ))
+        ), outside: nil)
     }
 }

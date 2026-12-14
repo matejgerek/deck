@@ -7,7 +7,7 @@ import Foundation
 
 @MainActor
 enum AgentWiring {
-    static func live(_ parts: AgentParts) -> AgentStore {
+    static func live(_ parts: AgentParts, outside: AgentSocketServer?) -> AgentStore {
         let board = parts.board
         let kit = DeckAgentKit(
             board: AgentBoard(
@@ -16,7 +16,8 @@ enum AgentWiring {
                 blocks: board.blocks,
                 panel: parts.meetings.panel,
                 recording: parts.meetings.recording,
-                focus: parts.focus
+                focus: parts.focus,
+                actions: board.actions
             ),
             sources: parts.sources,
             activity: parts.activity,
@@ -40,6 +41,10 @@ enum AgentWiring {
             defer { runner.requestEnded(for: run) }
             return await server.handle(run: run, body: body)
         }
+        outside?.setHandler(
+            { connection, line in await server.handleOutside(connection: connection, body: line) },
+            closed: { connection in await server.outsideClosed(connection) }
+        )
         let dictation: any Dictation = parts.scriptedSentence.map { DemoDictation(sentence: $0) } ?? SpeechDictation()
         let services = AgentServices(dictation: dictation, runner: runner, endpoint: endpoint)
         let agent = AgentStore(services: services, context: context, actions: board.actions, focus: parts.focus, activity: parts.activity)

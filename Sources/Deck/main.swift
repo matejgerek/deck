@@ -3,6 +3,10 @@ import DeckAgentIO
 
 let options = LaunchOptions(arguments: CommandLine.arguments)
 
+if options.mcp {
+    exit(MCPBridge.run(bundleID: BuildFlavor.bundleID, app: Bundle.main.bundleURL))
+}
+
 if let probe = options.probe {
     exit(await Probe.run(probe, arguments: options.probeArguments))
 }
