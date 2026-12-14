@@ -8,7 +8,10 @@ public final class TodayStore {
     public private(set) var state: CardState<TodaySnapshot> = .empty(reason: TodayStore.emptyReason) {
         didSet { rebuildList() }
     }
-    public private(set) var list: CardState<TodayList> = .empty(reason: TodayStore.emptyReason)
+    public private(set) var list: CardState<TodayList> = .empty(reason: TodayStore.emptyReason) {
+        didSet { cursorCache = nil }
+    }
+    @ObservationIgnored var cursorCache: TodayCursors?
     public internal(set) var editing: TodoEditing?
     public internal(set) var deferMenu: DeferMenu?
     public internal(set) var detail: TodoDetail?
@@ -198,15 +201,19 @@ public final class TodayStore {
         let moment = now()
         let window = TimeInterval(timing.confirm.components.seconds)
         let base = Dictionary(snapshot.todos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        overrides = overrides.filter { id, override in
+        let keptOverrides = overrides.filter { id, override in
             guard let sentAt = override.sentAt else { return true }
             guard let todo = base[id] else { return created.contains { $0.realID == id } && moment.timeIntervalSince(sentAt) < window }
             return !override.isSatisfied(by: todo) && moment.timeIntervalSince(sentAt) < window
         }
-        created.removeAll { local in
-            guard let realID = local.realID, let createdAt = local.createdAt else { return false }
-            return base[realID] != nil || moment.timeIntervalSince(createdAt) >= window
+        let keptCreated = created.filter { local in
+            guard let realID = local.realID, let createdAt = local.createdAt else { return true }
+            return base[realID] == nil && moment.timeIntervalSince(createdAt) < window
         }
-        hidden = hidden.filter { base[$0] != nil }
+        let keptHidden = hidden.filter { base[$0] != nil }
+        // Each of these rebuilds the list when set, so only touch the ones that changed.
+        if keptOverrides != overrides { overrides = keptOverrides }
+        if keptCreated != created { created = keptCreated }
+        if keptHidden != hidden { hidden = keptHidden }
     }
 }

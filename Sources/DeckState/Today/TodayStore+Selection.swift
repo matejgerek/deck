@@ -56,34 +56,50 @@ extension TodayStore {
 
     public func move(by offset: Int) {
         let cursors = cursors
-        guard !cursors.isEmpty else { return }
-        let index = cursor.flatMap { cursors.firstIndex(of: $0) } ?? 0
-        place(cursors[max(0, min(cursors.count - 1, index + offset))])
+        guard !cursors.order.isEmpty else { return }
+        let index = cursor.flatMap { cursors.position[$0] } ?? 0
+        place(cursors.order[max(0, min(cursors.order.count - 1, index + offset))])
     }
 
     func keepPosition(of id: TodoID, while change: () -> Void) {
-        let before = cursors
-        guard cursor == .todo(id), let index = before.firstIndex(of: .todo(id)) else {
+        guard cursor == .todo(id), let index = cursors.position[.todo(id)] else {
             change()
             return
         }
         change()
-        let after = cursors
+        let after = cursors.order
         guard !after.isEmpty else { return }
         place(after[min(index, after.count - 1)])
     }
 
     var cursor: TodayCursor? {
         let cursors = cursors
-        guard !cursors.isEmpty else { return nil }
-        if picksDoneRow, cursors.contains(.doneRow) { return .doneRow }
-        if picksOlderRow, cursors.contains(.olderRow) { return .olderRow }
-        if let selectedID, cursors.contains(.todo(selectedID)) { return .todo(selectedID) }
-        return cursors.first
+        guard let first = cursors.order.first else { return nil }
+        if picksDoneRow, cursors.position[.doneRow] != nil { return .doneRow }
+        if picksOlderRow, cursors.position[.olderRow] != nil { return .olderRow }
+        if let selectedID, cursors.position[.todo(selectedID)] != nil { return .todo(selectedID) }
+        return first
     }
 
-    private var cursors: [TodayCursor] {
-        guard let list = currentList else { return [] }
+    // Every arrow key reads the cursor order dozens of times (commands, hints, rows), so build it once per list.
+    private var cursors: TodayCursors {
+        let list = currentList
+        let showsOlder = showsOlder
+        let showsDone = showsDone
+        if let cached = cursorCache, cached.showsOlder == showsOlder, cached.showsDone == showsDone {
+            return cached
+        }
+        let built = TodayCursors(
+            order: Self.cursorOrder(list, showsOlder: showsOlder, showsDone: showsDone),
+            showsOlder: showsOlder,
+            showsDone: showsDone
+        )
+        cursorCache = built
+        return built
+    }
+
+    private static func cursorOrder(_ list: TodayList?, showsOlder: Bool, showsDone: Bool) -> [TodayCursor] {
+        guard let list else { return [] }
         var result = (list.now + list.groups.flatMap(\.items)).map { TodayCursor.todo($0.id) }
         if !list.older.isEmpty {
             result.append(.olderRow)
