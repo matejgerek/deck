@@ -45,7 +45,17 @@ enum AgentWiring {
             { connection, line in await server.handleOutside(connection: connection, body: line) },
             closed: { connection in await server.outsideClosed(connection) }
         )
-        let dictation: any Dictation = parts.scriptedSentence.map { DemoDictation(sentence: $0) } ?? SpeechDictation()
+        let dictation: any Dictation
+        if let sentence = parts.scriptedSentence {
+            dictation = DemoDictation(sentence: sentence)
+        } else {
+            let speech = SpeechDictation()
+            if parts.isEnabled() {
+                let locale = parts.locale()
+                Task(priority: .utility) { await speech.prewarm(locale: locale) }
+            }
+            dictation = speech
+        }
         let services = AgentServices(dictation: dictation, runner: runner, endpoint: endpoint)
         let agent = AgentStore(services: services, context: context, actions: board.actions, focus: parts.focus, activity: parts.activity)
         server.observer = AgentToolObserver(
