@@ -27,7 +27,10 @@ extension AgentClock {
         }
         if let day = Day(isoDate: words) { return day }
         let bare = words.replacingOccurrences(of: "next ", with: "").replacingOccurrences(of: "on ", with: "")
-        guard bare.count >= 3, let index = Self.weekdays.firstIndex(where: { bare.hasPrefix($0.lowercased()) }) else { return nil }
+        let fullNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+        guard let index = Self.weekdays.indices.first(where: {
+            bare == Self.weekdays[$0].lowercased() || bare == fullNames[$0]
+        }) else { return nil }
         return next(weekday: index + 1)
     }
 
@@ -54,12 +57,15 @@ extension AgentClock {
             meridiem = String(body.suffix(2))
             body = String(body.dropLast(2)).trimmingCharacters(in: .whitespaces)
         }
-        let pieces = body.split(whereSeparator: { $0 == ":" || $0 == "." }).map(String.init)
-        guard (1...3).contains(pieces.count), pieces.allSatisfy({ $0.allSatisfy(\.isNumber) }), var hour = Int(pieces[0]) else {
+        let pieces = body.split(omittingEmptySubsequences: false, whereSeparator: { $0 == ":" || $0 == "." }).map(String.init)
+        guard (1...3).contains(pieces.count),
+              pieces.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isNumber) }),
+              var hour = Int(pieces[0]) else {
             return nil
         }
         let minute = pieces.count > 1 ? Int(pieces[1]) ?? -1 : 0
-        guard (0..<60).contains(minute) else { return nil }
+        let second = pieces.count > 2 ? Int(pieces[2]) ?? -1 : 0
+        guard (0..<60).contains(minute), (0..<60).contains(second) else { return nil }
         if let meridiem {
             guard (1...12).contains(hour) else { return nil }
             hour = hour % 12 + (meridiem == "pm" ? 12 : 0)

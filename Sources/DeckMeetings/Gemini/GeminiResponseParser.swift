@@ -1,17 +1,34 @@
 import Foundation
 
 struct GeminiResponseParser: Sendable {
+    func parse(_ body: Data, duration: Double) throws(MeetingsError) -> (turns: [PieceTurn], usage: GeminiUsage) {
+        guard let root = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else {
+            throw .invalidResponse("not JSON")
+        }
+        return (try Self.turns(fromRoot: root, duration: duration), Self.usage(fromRoot: root))
+    }
+
     func usage(_ body: Data) -> GeminiUsage {
-        guard let root = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
-              let usage = root["usageMetadata"] as? [String: Any] else { return GeminiUsage(inputTokens: 0, outputTokens: 0) }
-        let output = Self.int(usage["candidatesTokenCount"]) + Self.int(usage["thoughtsTokenCount"])
-        return GeminiUsage(inputTokens: Self.int(usage["promptTokenCount"]), outputTokens: output)
+        guard let root = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else {
+            return GeminiUsage(inputTokens: 0, outputTokens: 0)
+        }
+        return Self.usage(fromRoot: root)
     }
 
     func turns(_ body: Data, duration: Double) throws(MeetingsError) -> [PieceTurn] {
         guard let root = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else {
             throw .invalidResponse("not JSON")
         }
+        return try Self.turns(fromRoot: root, duration: duration)
+    }
+
+    private static func usage(fromRoot root: [String: Any]) -> GeminiUsage {
+        guard let usage = root["usageMetadata"] as? [String: Any] else { return GeminiUsage(inputTokens: 0, outputTokens: 0) }
+        let output = int(usage["candidatesTokenCount"]) + int(usage["thoughtsTokenCount"])
+        return GeminiUsage(inputTokens: int(usage["promptTokenCount"]), outputTokens: output)
+    }
+
+    private static func turns(fromRoot root: [String: Any], duration: Double) throws(MeetingsError) -> [PieceTurn] {
         if let candidate = (root["candidates"] as? [[String: Any]])?.first,
            candidate["content"] == nil, candidate["finishReason"] as? String == "STOP" {
             return []
@@ -48,10 +65,9 @@ struct GeminiResponseParser: Sendable {
             guard let text = (raw["word"] as? String) ?? (raw["text"] as? String) else { continue }
             let word = PieceWord(text: text, start: seconds(raw["startOffset"]) ?? 0, end: seconds(raw["endOffset"]) ?? 0)
             let wordSpeaker = (raw["speakerLabel"] as? String) ?? speaker
-            if var open = current, open.speaker == wordSpeaker {
-                open.words.append(word)
-                open.end = max(open.end, word.end)
-                current = open
+            if current?.speaker == wordSpeaker {
+                current?.words.append(word)
+                if let end = current?.end { current?.end = max(end, word.end) }
             } else {
                 if let open = current { turns.append(open) }
                 current = PieceTurn(speaker: wordSpeaker, start: word.start, end: word.end, text: "", language: language, words: [word])

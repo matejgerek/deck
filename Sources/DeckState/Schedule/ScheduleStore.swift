@@ -14,6 +14,7 @@ public final class ScheduleStore {
     public var editTitle = ""
     var selectedRow: ScheduleRowID?
     var localEvents: [LocalEvent] = []
+    var settledCreates: [EventID: EventID] = [:]
     var eventOverrides: [EventID: EventOverride] = [:]
     var hiddenEvents: Set<EventID> = []
     var knownCalendars: [CalendarInfo] = []

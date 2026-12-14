@@ -103,6 +103,11 @@ final class CaptureMixer: @unchecked Sendable {
         var pending = final
             ? max(microphone.backlog, system.backlog)
             : Int(time * SegmentWriter.sampleRate) - writtenFrames
+        let maxTickFrames = Int(SegmentWriter.sampleRate * 5)
+        if !final, pending > maxTickFrames {
+            writtenFrames += pending - maxTickFrames
+            pending = maxTickFrames
+        }
         writer.record(tracks: [microphone.diagnostics, system.diagnostics])
         while pending > 0, writeFailure == nil {
             let count = min(pending, SegmentWriter.chunkFrames)

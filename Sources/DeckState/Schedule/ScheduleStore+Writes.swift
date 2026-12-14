@@ -74,8 +74,13 @@ extension ScheduleStore {
 
     func shown(_ day: ScheduleDay) -> ScheduleDay {
         let baseIDs = Set(day.events.map(\.id))
+        let targetDay = Day(day.now, calendar: calendar)
         let local = localEvents
-            .filter { local in !local.isUndone && !(local.realID.map(baseIDs.contains) ?? false) }
+            .filter { local in
+                !local.isUndone
+                    && Day(local.event.start, calendar: calendar) == targetDay
+                    && !(local.realID.map(baseIDs.contains) ?? false)
+            }
             .map(\.event)
         var copy = day
         copy.events = (day.events.filter { !hiddenEvents.contains($0.id) } + local).map { eventOverrides[$0.id]?.event ?? $0 }
@@ -99,6 +104,7 @@ extension ScheduleStore {
     }
 
     private func confirmCreate(_ localID: EventID, as realID: EventID) {
+        settledCreates[localID] = realID
         guard let index = localEvents.firstIndex(where: { $0.event.id == localID }) else { return }
         localEvents[index].realID = realID
         localEvents[index].createdAt = clock()
@@ -109,12 +115,15 @@ extension ScheduleStore {
     }
 
     private func undoCreate(_ localID: EventID) {
-        guard let index = localEvents.firstIndex(where: { $0.event.id == localID }) else { return }
-        localEvents[index].isUndone = true
-        actions.say("Undone · removed from your calendar")
-        if let realID = localEvents[index].realID {
-            remove(realID)
+        if let index = localEvents.firstIndex(where: { $0.event.id == localID }) {
+            localEvents[index].isUndone = true
+            actions.say("Undone · removed from your calendar")
+            if let realID = localEvents[index].realID { remove(realID) }
+            return
         }
+        guard let realID = settledCreates.removeValue(forKey: localID) else { return }
+        actions.say("Undone · removed from your calendar")
+        remove(realID)
     }
 
     private func remove(_ id: EventID) {

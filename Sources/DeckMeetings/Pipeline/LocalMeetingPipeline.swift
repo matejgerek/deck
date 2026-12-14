@@ -136,10 +136,16 @@ public actor LocalMeetingPipeline: MeetingPipeline {
     }
 
     public func retry(_ step: PipelineStep, of meeting: MeetingID) async {
+        if let active = work[meeting] {
+            active.cancel()
+            await active.value
+        }
         let folder = library.folder(meeting)
         let reset = step == .transcript ? PipelineStep.allCases : [step]
         for target in reset {
             folder.remove(target)
+            try? index().replaceSearch(meeting, kind: target == .transcript ? "transcript" : "summary", sentences: [])
+            if target == .summary { try? index().replaceSuggestions(meeting, with: []) }
             try? index().setJob(JobRow(meeting: meeting, step: target, status: .pending, attempts: 0, lastError: nil))
         }
         changed()

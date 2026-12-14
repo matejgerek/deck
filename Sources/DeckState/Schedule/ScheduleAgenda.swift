@@ -51,7 +51,7 @@ public struct ScheduleAgenda: Hashable, Sendable {
         self.current = all.first { $0.phase == .now && !$0.isDeclined }
         self.next = nextIndex.map { all[$0] }
         self.now = now
-        let inEvent = all.contains { $0.phase == .now }
+        let inEvent = all.contains { $0.phase == .now && !$0.isDeclined }
         let firstLater = visible.first { $0.phase == .upcoming }
         let laterIndex = firstLater.flatMap { later in rows.firstIndex { $0.id == .event(later.id) } }
         if isToday, !inEvent, let laterIndex {
@@ -77,14 +77,21 @@ public struct ScheduleAgenda: Hashable, Sendable {
             busyUntil = max(busyUntil ?? event.end, event.end)
         }
         var rows: [ScheduleRow] = []
+        rows.reserveCapacity(entries.count + gaps.count)
+        var gapIndex = 0
         for entry in entries where isVisible(entry) {
-            while let gap = gaps.first, !entry.event.isAllDay, gap.start <= entry.event.start {
-                rows.append(.gap(gap))
-                gaps.removeFirst()
+            while gapIndex < gaps.count, !entry.event.isAllDay,
+                  (!entry.isDeclined && gaps[gapIndex].start <= entry.event.start) || gaps[gapIndex].end <= entry.event.start {
+                rows.append(.gap(gaps[gapIndex]))
+                gapIndex += 1
             }
             rows.append(.event(entry))
         }
-        return rows + gaps.map(ScheduleRow.gap)
+        while gapIndex < gaps.count {
+            rows.append(.gap(gaps[gapIndex]))
+            gapIndex += 1
+        }
+        return rows
     }
 
     private static func phase(of event: CalendarEvent, at now: Date) -> EventPhase {

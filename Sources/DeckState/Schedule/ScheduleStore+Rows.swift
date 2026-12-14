@@ -4,7 +4,7 @@ import Foundation
 extension ScheduleStore {
     public var shownAgenda: ScheduleAgenda? {
         guard showsTomorrow else { return agenda }
-        return tomorrow.map { ScheduleAgenda(day: $0, now: now, showsEarlier: true, isToday: false) }
+        return tomorrow.map { ScheduleAgenda(day: shown($0), now: now, showsEarlier: true, isToday: false) }
     }
 
     public var selectedRowID: ScheduleRowID? {

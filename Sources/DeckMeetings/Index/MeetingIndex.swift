@@ -176,6 +176,7 @@ final class MeetingIndex: Sendable {
 
     static func state(recording: Bool, jobs: [JobRow]) -> MeetingState {
         if recording { return .recording }
+        if jobs.isEmpty { return .queued(.transcript) }
         let ordered = PipelineStep.allCases.compactMap { step in jobs.first { $0.step == step } }
         if let running = ordered.first(where: { $0.status == .running }) { return .processing(running.step) }
         if let failed = ordered.first(where: { $0.status == .failed }) {

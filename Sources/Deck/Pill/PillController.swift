@@ -28,9 +28,9 @@ final class PillController {
         panel.orderFrontRegardless()
     }
 
-    private static func shows(_ phase: RecordingPhase) -> Bool {
+    static func shows(_ phase: RecordingPhase) -> Bool {
         switch phase {
-        case .prompt, .recording: true
+        case .prompt, .recording, .failed(_, .stop): true
         case .idle, .processing, .ready, .failed: false
         }
     }

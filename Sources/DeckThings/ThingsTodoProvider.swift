@@ -200,15 +200,20 @@ public actor ThingsTodoProvider: TodoProvider {
     static func attachDetails(to rows: inout [ThingsTodoRow], in db: Database) throws {
         let ids = rows.map(\.uuid)
         guard !ids.isEmpty else { return }
+        let chunkSize = 500
         var tags: [String: [String]] = [:]
-        for row in try Row.fetchAll(db, sql: ThingsSQL.tags(forTodoCount: ids.count), arguments: StatementArguments(ids)) {
-            tags[row["todo"], default: []].append(row["title"])
-        }
         var items: [String: [ChecklistItem]] = [:]
-        let checklistSQL = ThingsSQL.checklistItems(forTodoCount: ids.count)
-        for row in try Row.fetchAll(db, sql: checklistSQL, arguments: StatementArguments(ids)) {
-            let item = ChecklistItem(title: row["title"] ?? "", isDone: (row["status"] as Int? ?? 0) != 0)
-            items[row["todo"], default: []].append(item)
+        // SQLite caps bound parameters, so a large Today or Anytime list is read in chunks.
+        for start in stride(from: 0, to: ids.count, by: chunkSize) {
+            let chunk = Array(ids[start..<min(start + chunkSize, ids.count)])
+            for row in try Row.fetchAll(db, sql: ThingsSQL.tags(forTodoCount: chunk.count), arguments: StatementArguments(chunk)) {
+                tags[row["todo"], default: []].append(row["title"])
+            }
+            let checklistSQL = ThingsSQL.checklistItems(forTodoCount: chunk.count)
+            for row in try Row.fetchAll(db, sql: checklistSQL, arguments: StatementArguments(chunk)) {
+                let item = ChecklistItem(title: row["title"] ?? "", isDone: (row["status"] as Int? ?? 0) != 0)
+                items[row["todo"], default: []].append(item)
+            }
         }
         for index in rows.indices {
             rows[index].tags = tags[rows[index].uuid] ?? []

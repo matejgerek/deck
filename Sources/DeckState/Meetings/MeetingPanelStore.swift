@@ -60,6 +60,7 @@ public final class MeetingPanelStore {
         self.copiedBeat = copiedBeat
         self.highlightBeat = highlightBeat
         self.activity = activity
+        focus.onDismiss { [weak self] in self?.close() }
     }
 
     public var isOpen: Bool {
@@ -160,6 +161,7 @@ public final class MeetingPanelStore {
 
     public func show(_ newTab: MeetingPanelTab) {
         guard tab != newTab else { return }
+        if newTab != .transcript, isFinding { closeFind() }
         tab = newTab
         logTab()
     }
