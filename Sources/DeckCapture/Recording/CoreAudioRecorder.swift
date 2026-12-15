@@ -9,10 +9,18 @@ public actor CoreAudioRecorder: Recorder {
     private var isStopping = false
     private var systemFailure: CaptureError?
     private var systemStayedSilent = false
+    private let tuning: CaptureTuning
     private(set) var lastProblems: [CaptureError] = []
     private(set) var lastSources: [String: String] = [:]
+    private(set) var lastMicrophoneWatch = MicrophoneWatchReport()
 
-    public init() {}
+    public init() {
+        tuning = .standard
+    }
+
+    init(tuning: CaptureTuning) {
+        self.tuning = tuning
+    }
 
     public nonisolated var status: AsyncStream<RecordingStatus> { statusBroadcaster.stream() }
 
@@ -33,7 +41,7 @@ public actor CoreAudioRecorder: Recorder {
             _ = try? await unstopped.stop()
             guard session == nil, !isStopping else { throw CaptureError.alreadyRecording }
         }
-        let session = CaptureSession(status: statusBroadcaster)
+        let session = CaptureSession(status: statusBroadcaster, tuning: tuning)
         self.session = session
         do {
             try await session.start(into: folder)
@@ -81,6 +89,7 @@ public actor CoreAudioRecorder: Recorder {
     private func remember(_ session: CaptureSession) {
         lastProblems = session.problems
         lastSources = session.sources
+        lastMicrophoneWatch = session.microphoneWatch
         systemFailure = lastSources[CaptureSource.system.rawValue] == "failed"
             ? lastProblems.last { if case .systemAudioUnavailable = $0 { true } else { false } }
             : nil

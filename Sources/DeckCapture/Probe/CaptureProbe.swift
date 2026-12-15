@@ -4,6 +4,7 @@ import Foundation
 
 public enum CaptureProbe {
     public static func run(_ arguments: [String]) async -> Int32 {
+        if arguments.contains("--stress") { return await CaptureStressProbe.run(arguments) }
         if let path = value(after: "--recover", in: arguments) { return recover(URL(fileURLWithPath: path)) }
         let seconds = min(max(value(after: "--seconds", in: arguments).flatMap { Int($0) } ?? 10, 1), 600)
         let hardTimeout = max(30, seconds + 20)
@@ -77,7 +78,7 @@ public enum CaptureProbe {
         }
     }
 
-    private static func value(after flag: String, in arguments: [String]) -> String? {
+    static func value(after flag: String, in arguments: [String]) -> String? {
         guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }
         return arguments[index + 1]
     }
@@ -103,7 +104,7 @@ public enum CaptureProbe {
         (value * 10_000).rounded() / 10_000
     }
 
-    private static func emit(_ value: some Encodable) {
+    static func emit(_ value: some Encodable) {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         encoder.dateEncodingStrategy = .iso8601

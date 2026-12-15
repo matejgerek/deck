@@ -7,9 +7,11 @@ final class MicrophoneInput: @unchecked Sendable {
     private(set) var voiceProcessing = false
     private let engine = AVAudioEngine()
     private let wantsVoiceProcessing: Bool
+    private let deaf: Bool
 
-    init(voiceProcessing: Bool = true) {
+    init(voiceProcessing: Bool = true, deaf: Bool = false) {
         wantsVoiceProcessing = voiceProcessing
+        self.deaf = deaf
     }
 
     var isRunning: Bool { engine.isRunning }
@@ -29,8 +31,9 @@ final class MicrophoneInput: @unchecked Sendable {
         }
         let ring = SampleRing(sampleRate: format.sampleRate)
         self.ring = ring
+        let deaf = deaf
         input.installTap(onBus: 0, bufferSize: 2048, format: format) { buffer, _ in
-            guard let channels = buffer.floatChannelData else { return }
+            guard !deaf, let channels = buffer.floatChannelData else { return }
             ring.write(interleaved: channels[0], frames: Int(buffer.frameLength), channels: 1)
         }
         engine.connect(input, to: engine.mainMixerNode, format: format)

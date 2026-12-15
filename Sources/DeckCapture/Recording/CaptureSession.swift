@@ -10,9 +10,14 @@ final class CaptureSession: @unchecked Sendable {
     private let status: Broadcaster<RecordingStatus>
     private let problemLog = Mutex<[CaptureError]>([])
     private let sourceStates = Mutex<[String: String]>([:])
+    private let watchReport = Mutex(MicrophoneWatchReport())
+    private let clock = ContinuousClock()
+    private let tuning: CaptureTuning
+    private let opener: MicrophoneOpener
     private var mixer: CaptureMixer?
     private var microphone: MicrophoneInput?
     private var microphoneGeneration = 0
+    private var stallWatch: MicrophoneStallWatch
     private var system: SystemAudioTap?
     private var listeners: [HALListener] = []
     private var rateListeners: [HALListener] = []
@@ -22,12 +27,16 @@ final class CaptureSession: @unchecked Sendable {
     private var inputRebuildPending = false
     private var outputRebuildPending = false
 
-    init(status: Broadcaster<RecordingStatus>) {
+    init(status: Broadcaster<RecordingStatus>, tuning: CaptureTuning) {
         self.status = status
+        self.tuning = tuning
+        opener = MicrophoneOpener(tuning: tuning)
+        stallWatch = MicrophoneStallWatch(tuning: tuning)
     }
 
     var problems: [CaptureError] { problemLog.withLock { $0 } }
     var sources: [String: String] { sourceStates.withLock { $0 } }
+    var microphoneWatch: MicrophoneWatchReport { watchReport.withLock { $0 } }
 
     func start(into folder: URL) async throws(CaptureError) {
         try await perform { () throws(CaptureError) in try self.startOnQueue(folder: folder) }
@@ -68,11 +77,19 @@ final class CaptureSession: @unchecked Sendable {
         watchdog = nil
         listeners = []
         rateListeners = []
+        stallWatch.finish(frames: microphone?.ring?.deliveredFrames, now: clock.now)
         stopMicrophone()
         stopSystem()
+        let report = stallWatch.report
+        watchReport.withLock { $0 = report }
         let summary = try mixer.finish()
         self.mixer = nil
-        CaptureLog.logger.notice("Recording stopped with \(summary.journal.segments.count) segments")
+        CaptureLog.logger.notice(
+            """
+            Recording stopped with \(summary.journal.segments.count) segments; the microphone was silent for at most \
+            \(report.longestSilenceSeconds) s and reopened \(report.reopens) times
+            """
+        )
         return summary
     }
 
@@ -109,13 +126,13 @@ final class CaptureSession: @unchecked Sendable {
     private func startMicrophone(waiting: Bool) -> Bool {
         microphoneGeneration += 1
         let generation = microphoneGeneration
-        let bluetooth = HAL.isBluetooth(HAL.defaultInputDevice())
+        let opener = opener
         sourceStates.withLock { $0[CaptureSource.microphone.rawValue] = "starting" }
         guard !waiting else {
-            return adoptMicrophone(Self.openMicrophone(bluetooth: bluetooth), generation: generation)
+            return adoptMicrophone(opener.open(), generation: generation)
         }
         microphoneQueue.async { [weak self] in
-            let result = Self.openMicrophone(bluetooth: bluetooth)
+            let result = opener.open()
             guard let session = self else {
                 if case let .success(input) = result { input.stop() }
                 return
@@ -134,6 +151,7 @@ final class CaptureSession: @unchecked Sendable {
                 return false
             }
             microphone = input
+            stallWatch.adopted(now: clock.now)
             if let ring = input.ring { mixer?.attach(.microphone, ring: ring) }
             sourceStates.withLock { $0[CaptureSource.microphone.rawValue] = input.voiceProcessing ? "voiceProcessing" : "raw" }
             return true
@@ -143,42 +161,6 @@ final class CaptureSession: @unchecked Sendable {
         }
     }
 
-    private static func openMicrophone(bluetooth: Bool) -> Result<MicrophoneInput, CaptureError> {
-        let clock = ContinuousClock()
-        let began = clock.now
-        if bluetooth {
-            // A headset in call mode already cancels echo, and voice processing on it can stall for seconds.
-            CaptureLog.logger.notice("The default input is Bluetooth; opening the microphone without voice processing")
-        } else {
-            let input = MicrophoneInput()
-            do {
-                try input.start()
-                logOpened(input, after: began.duration(to: clock.now))
-                return .success(input)
-            } catch {
-                // Voice processing can't start with some inputs (aggregate devices); plain input still works.
-                let elapsed = milliseconds(began.duration(to: clock.now))
-                CaptureLog.logger.error(
-                    "Microphone with voice processing failed after \(elapsed) ms, trying without: \(error.description, privacy: .public)"
-                )
-            }
-        }
-        let input = MicrophoneInput(voiceProcessing: false)
-        do {
-            try input.start()
-        } catch {
-            return .failure(error)
-        }
-        logOpened(input, after: began.duration(to: clock.now))
-        return .success(input)
-    }
-
-    private static func logOpened(_ input: MicrophoneInput, after elapsed: Duration) {
-        let mode = input.voiceProcessing ? "voiceProcessing" : "raw"
-        let total = milliseconds(elapsed)
-        CaptureLog.logger.notice("Microphone opened (\(mode, privacy: .public)) in \(total) ms")
-    }
-
     static func milliseconds(_ duration: Duration) -> Int {
         Int(duration / .milliseconds(1))
     }
@@ -186,6 +168,7 @@ final class CaptureSession: @unchecked Sendable {
     private func stopMicrophone() {
         microphoneGeneration += 1
         guard let microphone else { return }
+        stallWatch.released(frames: microphone.ring?.deliveredFrames ?? 0, now: clock.now)
         microphone.stop()
         mixer?.detach(.microphone)
         self.microphone = nil
@@ -271,7 +254,8 @@ final class CaptureSession: @unchecked Sendable {
 
     private func startWatchdog() {
         let timer = DispatchSource.makeTimerSource(queue: queue)
-        timer.schedule(deadline: .now() + .seconds(2), repeating: .seconds(2), leeway: .milliseconds(200))
+        let interval = DispatchTimeInterval.milliseconds(Self.milliseconds(tuning.watchdogInterval))
+        timer.schedule(deadline: .now() + interval, repeating: interval, leeway: .milliseconds(200))
         timer.setEventHandler { [weak self] in self?.checkSources() }
         timer.resume()
         watchdog = timer
@@ -279,15 +263,34 @@ final class CaptureSession: @unchecked Sendable {
 
     private func checkSources() {
         guard mixer != nil else { return }
-        if let microphone, !microphone.isRunning {
-            CaptureLog.logger.notice("The microphone engine stopped; restarting it")
-            stopMicrophone()
-            _ = startMicrophone(waiting: false)
+        if let microphone {
+            checkMicrophone(microphone)
         }
         if let system, !system.isAlive {
             CaptureLog.logger.notice("The capture device died; rebuilding the system audio tap")
             stopSystem()
             _ = startSystem()
+        }
+    }
+
+    private func checkMicrophone(_ microphone: MicrophoneInput) {
+        guard microphone.isRunning else {
+            CaptureLog.logger.notice("The microphone engine stopped; restarting it")
+            stopMicrophone()
+            _ = startMicrophone(waiting: false)
+            return
+        }
+        switch stallWatch.check(frames: microphone.ring?.deliveredFrames ?? 0, now: clock.now) {
+        case .fine:
+            break
+        case let .reopen(silence):
+            CaptureLog.logger.notice("The microphone delivered no audio for \(Self.milliseconds(silence)) ms; reopening it")
+            stopMicrophone()
+            _ = startMicrophone(waiting: false)
+        case let .giveUp(silence):
+            stopMicrophone()
+            let detail = "It delivered no audio for \(Self.milliseconds(silence)) ms after reopening."
+            record(.microphoneUnavailable(detail), source: .microphone)
         }
     }
 }
