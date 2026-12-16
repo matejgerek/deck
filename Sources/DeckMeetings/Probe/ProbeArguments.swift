@@ -8,7 +8,6 @@ struct ProbeArguments: Sendable {
     var cache: URL?
     var base: URL?
     var budget = 1.0
-    var languages: [String] = []
     var userName: String?
     var model: String?
     var title: String?
@@ -41,7 +40,6 @@ struct ProbeArguments: Sendable {
                 rebuild = true
                 index += 1
                 continue
-            case "--languages": languages = value.map { $0.split(separator: ",").map(String.init) } ?? []
             default:
                 folder = URL(fileURLWithPath: (argument as NSString).expandingTildeInPath, isDirectory: true)
                 index += 1

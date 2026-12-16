@@ -28,8 +28,7 @@ public enum PipelineProbe {
         let transcriber = GeminiTranscriber(
             apiKey: { needsKey ? apiKey() : nil },
             cache: ResponseCache(directory: cache.appending(path: "transcription", directoryHint: .isDirectory)),
-            ledger: ledger,
-            languageCodes: options.languages
+            ledger: ledger
         )
         let extractor = options.model.map { ClaudeExtractor(model: $0, ledger: ledger) } ?? ClaudeExtractor(ledger: ledger)
         let pipeline = LocalMeetingPipeline(
@@ -99,7 +98,7 @@ public enum PipelineProbe {
             let modified = (try? folder.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date()
             try target.write(MeetingFile(
                 id: id, title: options.title ?? folder.lastPathComponent, start: modified, event: nil, people: options.people,
-                languages: [], durationSeconds: nil, audioFolder: folder.path, recording: false, created: Date()
+                durationSeconds: nil, audioFolder: folder.path, recording: false, created: Date()
             ))
         }
         return (library, id)

@@ -40,6 +40,9 @@ enum IndexSchema {
                 );
                 """)
         }
+        migrator.registerMigration("v2") { db in
+            try db.execute(sql: "ALTER TABLE meeting DROP COLUMN languages;")
+        }
         return migrator
     }
 }

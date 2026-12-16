@@ -25,10 +25,6 @@ enum MeetingFormat {
         return String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 
-    static func languages(_ codes: [String]) -> String {
-        codes.map { $0.uppercased() }.joined(separator: " · ")
-    }
-
     static func owner(_ owner: Owner) -> String {
         switch owner {
         case .me: "You"
@@ -50,7 +46,7 @@ enum MeetingFormat {
     }
 
     static func panelMeta(_ meeting: Meeting, now: Date) -> String {
-        [when(meeting, now: now), attendees(meeting.people), languages(meeting.languages)]
+        [when(meeting, now: now), attendees(meeting.people)]
             .filter { !$0.isEmpty }
             .joined(separator: " · ")
     }

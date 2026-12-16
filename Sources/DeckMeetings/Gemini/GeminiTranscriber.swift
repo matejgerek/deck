@@ -6,7 +6,6 @@ struct GeminiTranscriber: TranscriptionProvider {
     var apiKey: @Sendable () -> String?
     var cache: ResponseCache?
     var ledger: SpendLedger?
-    var languageCodes: [String] = []
     var wordTimestamps = true
     var requestTimeout: TimeInterval = 900
     var maximumRetryDelay: Double = 90
@@ -29,16 +28,12 @@ struct GeminiTranscriber: TranscriptionProvider {
     }
 
     var settingsKey: String {
-        settingsKey(languages: languageCodes)
+        settingsKey(vocabulary: TranscriptionVocabulary())
     }
 
-    func settingsKey(languages: [String], vocabulary: TranscriptionVocabulary = TranscriptionVocabulary()) -> String {
-        let base = "\(model)|diarization|words=\(wordTimestamps)|languages=\(languages.joined(separator: ","))"
+    func settingsKey(vocabulary: TranscriptionVocabulary = TranscriptionVocabulary()) -> String {
+        let base = "\(model)|diarization|words=\(wordTimestamps)"
         return vocabulary.isEmpty ? base : "\(base)|vocabulary=\(vocabulary.keyText)"
-    }
-
-    func requestLanguages(for piece: TranscriptionPiece) -> [String] {
-        piece.languages.isEmpty ? languageCodes : piece.languages
     }
 
     func cached(_ piece: TranscriptionPiece) async -> PieceTranscript? {
@@ -64,7 +59,7 @@ struct GeminiTranscriber: TranscriptionProvider {
         let body: Data
         let started = Date()
         do throws(MeetingsError) {
-            let request = try makeRequest(audio: data, key: key, languages: requestLanguages(for: piece), vocabulary: piece.vocabulary)
+            let request = try makeRequest(audio: data, key: key, vocabulary: piece.vocabulary)
             body = try await send(request, attempts: 3)
         } catch {
             if let reservation { await ledger?.release(reservation) }
@@ -82,7 +77,7 @@ struct GeminiTranscriber: TranscriptionProvider {
         if newWords >= previousWords {
             cache?.save(CachedResponse(
                 model: model,
-                settings: settingsKey(languages: requestLanguages(for: piece), vocabulary: piece.vocabulary),
+                settings: settingsKey(vocabulary: piece.vocabulary),
                 audioSeconds: piece.duration,
                 requestSeconds: elapsed,
                 created: Date(),
@@ -119,13 +114,11 @@ struct GeminiTranscriber: TranscriptionProvider {
     private func makeRequest(
         audio: Data,
         key: String,
-        languages: [String],
         vocabulary: TranscriptionVocabulary
     ) throws(MeetingsError) -> URLRequest {
         guard let url = endpoint?.appending(path: "\(model):generateContent") else { throw .invalidResponse("endpoint") }
         var config: [String: Any] = ["diarization": true]
         if wordTimestamps { config["wordTimestamp"] = true }
-        if !languages.isEmpty { config["languageCodes"] = languages }
         if !vocabulary.isEmpty { config["customVocabulary"] = vocabulary.terms }
         let payload: [String: Any] = [
             "contents": [["role": "user", "parts": [["inlineData": ["mimeType": "audio/m4a", "data": audio.base64EncodedString()]]]]],

@@ -18,7 +18,6 @@ enum FixtureMeetings {
         spec.id = meeting.id.rawValue
         var result = detail(spec, on: day)
         result.meeting = meeting
-        result.meeting.languages = spec.languages
         result.meeting.state = .ready
         result.meeting.pendingSuggestions = result.suggestions.count
         return result
@@ -27,7 +26,7 @@ enum FixtureMeetings {
     private static func failed(on day: FixtureDay) -> MeetingDetail {
         var result = detail(FixtureMeetingSpec(
             id: "v1", title: "Supplier call", daysFromToday: 0, hour: 17, minutes: 24, event: nil,
-            people: ["You", "Lukas"], languages: [], summary: [], suggestions: [], transcript: []
+            people: ["You", "Lukas"], summary: [], suggestions: [], transcript: []
         ), on: day)
         result.summary = nil
         result.transcript = nil
@@ -53,7 +52,6 @@ enum FixtureMeetings {
             duration: .seconds(spec.minutes * 60),
             event: spec.event.map(EventID.init(rawValue:)),
             people: spec.people,
-            languages: spec.languages,
             state: .ready,
             pendingSuggestions: suggestions.filter { $0.state == .pending }.count,
             audioFolder: FileManager.default.temporaryDirectory.appending(path: "DeckFixtures/\(spec.id)")
@@ -131,7 +129,7 @@ enum FixtureMeetings {
 
     private static let fresh = FixtureMeetingSpec(
         id: "fresh", title: "Design sync", daysFromToday: 0, hour: 11, minutes: 42, event: nil,
-        people: ["You", "Petra", "Tomáš"], languages: ["sk", "cs", "en"],
+        people: ["You", "Petra", "Tomáš"],
         summary: [
             "Agreed: v1 ships the overlay with all three calendars visible, no filtering.",
             "Tomáš is worried about blur performance on older Macs; a solid fallback is acceptable.",
@@ -156,7 +154,7 @@ enum FixtureMeetings {
     private static let base: [FixtureMeetingSpec] = [
         FixtureMeetingSpec(
             id: "e1", title: "Daily standup", daysFromToday: 0, hour: 9, minutes: 15, event: "e1",
-            people: ["You", "Petra", "Tomáš", "Jana"], languages: ["sk", "en"],
+            people: ["You", "Petra", "Tomáš", "Jana"],
             summary: [
                 "Onboarding PR is ready for review, merge planned for Wednesday.",
                 "Analytics export is still missing two fields that Petra needs.",
@@ -177,7 +175,7 @@ enum FixtureMeetings {
         ),
         FixtureMeetingSpec(
             id: "m1", title: "Kovac Logistics weekly", daysFromToday: -1, hour: 14, minutes: 52, event: nil,
-            people: ["You", "Martin K.", "Eva"], languages: ["sk", "en"],
+            people: ["You", "Martin K.", "Eva"],
             summary: [
                 "Q1 volumes expected 20% higher; they want a pricing proposal by Friday.",
                 "Invoice contact changes to Eva from January.",
@@ -194,7 +192,7 @@ enum FixtureMeetings {
         ),
         FixtureMeetingSpec(
             id: "m2", title: "1:1 with Petra", daysFromToday: -1, hour: 10, minutes: 31, event: nil,
-            people: ["You", "Petra"], languages: ["sk"],
+            people: ["You", "Petra"],
             summary: [
                 "Petra wants to own the onboarding redesign end to end.",
                 "Agreed on a weekly design review on Fridays.",
@@ -207,7 +205,7 @@ enum FixtureMeetings {
         ),
         FixtureMeetingSpec(
             id: "m3", title: "Hiring sync", daysFromToday: -5, hour: 15, minutes: 25, event: nil,
-            people: ["You", "Jana", "Ondrej"], languages: ["cs", "en"],
+            people: ["You", "Jana", "Ondrej"],
             summary: ["Two backend candidates move to the final round.", "Ondrej prepares the take-home task."],
             suggestions: [
                 FixtureSuggestionSpec("Schedule final rounds for both candidates", "You", "Mon", .approved),
@@ -220,7 +218,7 @@ enum FixtureMeetings {
         ),
         FixtureMeetingSpec(
             id: "m4", title: "Daily standup", daysFromToday: -5, hour: 9, minutes: 14, event: nil,
-            people: ["You", "Petra", "Tomáš", "Jana"], languages: ["sk", "en"],
+            people: ["You", "Petra", "Tomáš", "Jana"],
             summary: ["Release slipped by one day because of the calendar sync bug."],
             suggestions: [FixtureSuggestionSpec("Write release notes for the sync fix", "You", "Fri", .approved)],
             transcript: [("00:04", "Tomáš", "Release posunieme o deň, kvôli tomu sync bugu.")]

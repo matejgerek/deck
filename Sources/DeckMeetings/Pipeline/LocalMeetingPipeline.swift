@@ -22,7 +22,6 @@ public actor LocalMeetingPipeline: MeetingPipeline {
         apiKey: @escaping @Sendable () -> String?,
         claude: URL? = nil,
         claudeModel: String = "sonnet",
-        languageHints: [String] = [],
         userName: @escaping @Sendable () -> String? = { nil },
         removeFillers: @escaping @Sendable () -> Bool = { true },
         timeouts: PipelineTimeouts = PipelineTimeouts()
@@ -32,8 +31,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
         let transcriber = GeminiTranscriber(
             apiKey: apiKey,
             cache: ResponseCache(directory: library.cacheURL.appending(path: "transcription", directoryHint: .isDirectory)),
-            ledger: ledger,
-            languageCodes: languageHints
+            ledger: ledger
         )
         self.init(
             library: library,
@@ -90,7 +88,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
         let folder = library.folder(id)
         let file = MeetingFile(
             id: id, title: draft.title, start: draft.start, event: draft.event, people: draft.people,
-            languages: [], durationSeconds: nil, audioFolder: nil, recording: true, created: Date()
+            durationSeconds: nil, audioFolder: nil, recording: true, created: Date()
         )
         try folder.write(file)
         try index().upsert(file, audioFolder: folder.audioFolder(for: file))

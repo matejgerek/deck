@@ -5,7 +5,6 @@ struct PieceTurn: Codable, Hashable, Sendable {
     var start: Double
     var end: Double
     var text: String
-    var language: String?
     var words: [PieceWord]
 
     func shifted(by offset: Double) -> PieceTurn {
@@ -14,7 +13,6 @@ struct PieceTurn: Codable, Hashable, Sendable {
             start: start + offset,
             end: end + offset,
             text: text,
-            language: language,
             words: words.map { $0.shifted(by: offset) }
         )
     }

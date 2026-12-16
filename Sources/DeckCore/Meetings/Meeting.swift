@@ -7,7 +7,6 @@ public struct Meeting: Identifiable, Hashable, Sendable, Codable {
     public var duration: Duration?
     public var event: EventID?
     public var people: [String]
-    public var languages: [String]
     public var state: MeetingState
     public var pendingSuggestions: Int
     public var audioFolder: URL
@@ -19,7 +18,6 @@ public struct Meeting: Identifiable, Hashable, Sendable, Codable {
         duration: Duration? = nil,
         event: EventID? = nil,
         people: [String] = [],
-        languages: [String] = [],
         state: MeetingState = .ready,
         pendingSuggestions: Int = 0,
         audioFolder: URL
@@ -30,7 +28,6 @@ public struct Meeting: Identifiable, Hashable, Sendable, Codable {
         self.duration = duration
         self.event = event
         self.people = people
-        self.languages = languages
         self.state = state
         self.pendingSuggestions = pendingSuggestions
         self.audioFolder = audioFolder

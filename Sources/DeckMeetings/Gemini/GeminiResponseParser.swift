@@ -49,7 +49,7 @@ struct GeminiResponseParser: Sendable {
             let text = parts.compactMap { $0["text"] as? String }.joined(separator: "\n")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             if !text.isEmpty {
-                turns = [PieceTurn(speaker: "spk_1", start: 0, end: duration, text: text, language: nil, words: [])]
+                turns = [PieceTurn(speaker: "spk_1", start: 0, end: duration, text: text, words: [])]
             }
         }
         return turns
@@ -57,7 +57,6 @@ struct GeminiResponseParser: Sendable {
 
     private static func turns(from transcription: [String: Any], fallbackText: String?) -> [PieceTurn] {
         let speaker = (transcription["speakerLabel"] as? String) ?? (transcription["speaker"] as? String) ?? "spk_1"
-        let language = transcription["languageCode"] as? String
         let rawWords = (transcription["words"] as? [[String: Any]]) ?? []
         var turns: [PieceTurn] = []
         var current: PieceTurn?
@@ -70,7 +69,7 @@ struct GeminiResponseParser: Sendable {
                 if let end = current?.end { current?.end = max(end, word.end) }
             } else {
                 if let open = current { turns.append(open) }
-                current = PieceTurn(speaker: wordSpeaker, start: word.start, end: word.end, text: "", language: language, words: [word])
+                current = PieceTurn(speaker: wordSpeaker, start: word.start, end: word.end, text: "", words: [word])
             }
         }
         if let open = current { turns.append(open) }
@@ -81,7 +80,7 @@ struct GeminiResponseParser: Sendable {
             guard !text.isEmpty else { return [] }
             let start = seconds(transcription["startOffset"]) ?? 0
             let end = seconds(transcription["endOffset"]) ?? start
-            turns = [PieceTurn(speaker: speaker, start: start, end: end, text: text, language: language, words: [])]
+            turns = [PieceTurn(speaker: speaker, start: start, end: end, text: text, words: [])]
         } else {
             for index in turns.indices {
                 turns[index].text = joined(turns[index].words)
