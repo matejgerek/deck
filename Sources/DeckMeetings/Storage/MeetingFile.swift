@@ -7,7 +7,6 @@ struct MeetingFile: Codable, Hashable, Sendable {
     var start: Date
     var event: EventID?
     var people: [String]
-    var languages: [String]
     var durationSeconds: Double?
     var audioFolder: String?
     var recording: Bool

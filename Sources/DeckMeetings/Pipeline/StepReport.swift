@@ -15,7 +15,6 @@ struct StepReport: Codable, Hashable, Sendable {
     var cachedPieces: Int?
     var retriedPieces: Int?
     var incompletePieces: [IncompletePiece]?
-    var languageHint: [String]?
     var usage: TranscriptionUsage?
     var pieceTurns: Int?
     var stitchedLines: Int?
@@ -26,7 +25,6 @@ struct StepReport: Codable, Hashable, Sendable {
     var speakers: Int?
     var meIdentified: Bool?
     var meScores: [Double]?
-    var languages: [String]?
     var summaryPoints: Int?
     var suggestions: Int?
     var suggestionsForMe: Int?

@@ -13,7 +13,6 @@ struct TranscriptStep: Sendable {
 
     func run(
         audioFolder: URL,
-        hints: LanguageHints = LanguageHints(),
         vocabulary: TranscriptionVocabulary = TranscriptionVocabulary()
     ) async throws(MeetingsError) -> (TranscriptFile, StepReport) {
         let started = Date()
@@ -22,7 +21,7 @@ struct TranscriptStep: Sendable {
         let gains = envelope?.gains() ?? [:]
         var report = StepReport(step: .transcript)
         let attempts = try await transcribe(
-            layout, envelope: envelope, gains: gains, hints: hints, vocabulary: vocabulary, report: &report
+            layout, envelope: envelope, gains: gains, vocabulary: vocabulary, report: &report
         )
         let pieces = attempts.map { StitchedPiece(start: $0.plan.start, end: $0.plan.end, turns: $0.transcript.turns) }
         let stitcher = TranscriptStitcher()
@@ -57,7 +56,6 @@ struct TranscriptStep: Sendable {
         report.speakers = transcript.speakers.count
         report.meIdentified = me != nil
         report.meScores = scores.values.sorted(by: >).map { ($0 * 100).rounded() / 100 }
-        report.languages = transcript.languages
         report.incompletePieces = incomplete.isEmpty ? nil : incomplete
         for piece in incomplete {
             let detail = "\(Int(piece.start))-\(Int(piece.end)) s: \(piece.words) words in \(Int(piece.speechSeconds)) s of speech"
@@ -70,7 +68,6 @@ struct TranscriptStep: Sendable {
         _ layout: AudioLayout,
         envelope: LevelEnvelope?,
         gains: [AudioRole: Float],
-        hints: LanguageHints,
         vocabulary: TranscriptionVocabulary,
         report: inout StepReport
     ) async throws(MeetingsError) -> [PieceAttempt] {
@@ -94,16 +91,13 @@ struct TranscriptStep: Sendable {
             )
         }
 
-        let meeting = hints.meeting
         var attempts = try await queue.map(plans) { plan async throws(MeetingsError) -> PieceAttempt in
             try Task.checkCancellation(or: .timedOut(.transcript))
             defer { audio.discard(plan) }
-            return try await runner.first(plan, languages: meeting, vocabulary: vocabulary) { () throws(MeetingsError) -> URL in
+            return try await runner.first(plan, vocabulary: vocabulary) { () throws(MeetingsError) -> URL in
                 try audio.url(for: plan)
             }
         }
-        let detected = TranscriptBuilder.languages(attempts.filter { !$0.coverage.isThin }.flatMap(\.transcript.turns))
-        let retryLanguages = hints.forRetry(detected: detected)
         let thin = attempts.filter(\.coverage.isThin)
         let retried = try await queue.map(thin) { attempt async throws(MeetingsError) -> PieceAttempt in
             try Task.checkCancellation(or: .timedOut(.transcript))
@@ -113,7 +107,7 @@ struct TranscriptStep: Sendable {
             MeetingsLog.logger.notice(
                 "Piece \(plan.index) looks thin (\(words) words in \(Int(plan.speechSeconds ?? 0)) s of speech); asking again"
             )
-            return try await runner.retry(attempt, languages: retryLanguages, vocabulary: vocabulary) { () throws(MeetingsError) -> URL in
+            return try await runner.retry(attempt) { () throws(MeetingsError) -> URL in
                 try audio.url(for: plan)
             }
         }
@@ -129,8 +123,6 @@ struct TranscriptStep: Sendable {
         report.cachedPieces = attempts.filter { $0.cachedHits > 0 && $0.requests == 0 }.count
         let retriedCount = attempts.filter(\.retried).count
         report.retriedPieces = retriedCount > 0 ? retriedCount : nil
-        let hinted = Set(attempts.flatMap(\.piece.languages))
-        report.languageHint = hinted.isEmpty ? nil : hinted.sorted()
         report.vocabularyTerms = vocabulary.isEmpty ? nil : vocabulary.terms.count
         return attempts
     }

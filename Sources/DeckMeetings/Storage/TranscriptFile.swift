@@ -4,7 +4,6 @@ import Foundation
 struct TranscriptFile: Codable, Hashable, Sendable {
     var speakers: [TranscriptFileSpeaker]
     var lines: [TranscriptFileLine]
-    var languages: [String]
     var provider: String
     var audioSeconds: Double
     var pieces: Int

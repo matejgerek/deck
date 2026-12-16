@@ -38,19 +38,18 @@ final class MeetingIndex: Sendable {
 
     func upsert(_ meeting: MeetingFile, audioFolder: URL) throws(MeetingsError) {
         let people = Self.json(meeting.people)
-        let languages = Self.json(meeting.languages)
         try write { db in
             try db.execute(
                 sql: """
-                    INSERT INTO meeting (id, title, start, duration, event, people, languages, audioFolder, recording)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO meeting (id, title, start, duration, event, people, audioFolder, recording)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(id) DO UPDATE SET title = excluded.title, start = excluded.start,
                         duration = excluded.duration, event = excluded.event, people = excluded.people,
-                        languages = excluded.languages, audioFolder = excluded.audioFolder, recording = excluded.recording
+                        audioFolder = excluded.audioFolder, recording = excluded.recording
                     """,
                 arguments: [
                     meeting.id.rawValue, meeting.title, meeting.start.timeIntervalSince1970, meeting.durationSeconds,
-                    meeting.event?.rawValue, people, languages, audioFolder.path, meeting.recording,
+                    meeting.event?.rawValue, people, audioFolder.path, meeting.recording,
                 ]
             )
         }
@@ -167,7 +166,6 @@ final class MeetingIndex: Sendable {
             duration: duration.map { .seconds($0) },
             event: event.map { EventID($0) },
             people: decode(row["people"]),
-            languages: decode(row["languages"]),
             state: state(recording: row["recording"], jobs: jobs),
             pendingSuggestions: pending,
             audioFolder: URL(fileURLWithPath: row["audioFolder"], isDirectory: true)

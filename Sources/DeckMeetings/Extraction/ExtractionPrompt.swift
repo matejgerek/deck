@@ -2,15 +2,14 @@ import Foundation
 
 enum ExtractionPrompt {
     static let schema = """
-    {"type":"object","additionalProperties":false,"required":["summary","suggestedTodos","speakers","languages"],\
+    {"type":"object","additionalProperties":false,"required":["summary","suggestedTodos","speakers"],\
     "properties":{\
     "summary":{"type":"array","items":{"type":"string"}},\
     "suggestedTodos":{"type":"array","items":{"type":"object","additionalProperties":false,\
     "required":["title","due"],"properties":{\
     "title":{"type":"string"},"due":{"type":["string","null"]}}}},\
     "speakers":{"type":"array","items":{"type":"object","additionalProperties":false,\
-    "required":["label","name"],"properties":{"label":{"type":"string"},"name":{"type":"string"}}}},\
-    "languages":{"type":"array","items":{"type":"string"}}}}
+    "required":["label","name"],"properties":{"label":{"type":"string"},"name":{"type":"string"}}}}}}
     """
 
     static let system = """
@@ -57,7 +56,6 @@ enum ExtractionPrompt {
 
         speakers: map a speaker label to a person's name only when the transcript makes it clear \
         (someone is addressed by name or introduces themselves). Leave out labels you are unsure about.
-        languages: the languages spoken, as ISO 639-1 codes, most used first.
         """
     }
 }

@@ -18,10 +18,9 @@ extension LocalMeetingPipeline {
             case .transcript:
                 let audio = folder.audioFolder(for: file)
                 let transcriptStep = transcriptStep
-                let hints = LanguageHints(meeting: file.languages, recent: recentLanguages(excluding: meeting))
                 let vocabulary = TranscriptionVocabulary(people: file.people, userName: summaryStep.userName(), title: file.title)
                 let (transcript, stepReport) = try await Deadline.run(seconds: seconds, step: step) {
-                    try await transcriptStep.run(audioFolder: audio, hints: hints, vocabulary: vocabulary)
+                    try await transcriptStep.run(audioFolder: audio, vocabulary: vocabulary)
                 }
                 guard !deleted.contains(meeting) else { return false }
                 try saveTranscript(transcript, of: meeting)
@@ -82,7 +81,6 @@ extension LocalMeetingPipeline {
         try folder.write(transcript)
         guard var file = try folder.readMeeting() else { throw .meetingNotFound(meeting) }
         file.durationSeconds = transcript.audioSeconds
-        if !transcript.languages.isEmpty { file.languages = transcript.languages }
         try folder.write(file)
         try index().upsert(file, audioFolder: folder.audioFolder(for: file))
         try index().replaceSearch(meeting, kind: "transcript", sentences: transcript.lines.flatMap { SentenceSplitter.sentences($0.text) })
@@ -97,15 +95,10 @@ extension LocalMeetingPipeline {
         for name in names where !file.people.contains(where: { $0.localizedCaseInsensitiveContains(name) }) {
             file.people.append(name)
         }
-        if file.languages.isEmpty { file.languages = transcript.languages }
         try folder.write(file)
         try index().upsert(file, audioFolder: folder.audioFolder(for: file))
         try index().replaceSuggestions(meeting, with: summary.suggestions)
         try index().replaceSearch(meeting, kind: "summary", sentences: summary.points + summary.suggestions.map(\.title))
-    }
-
-    private func recentLanguages(excluding meeting: MeetingID) -> [String] {
-        LanguageHints.recent(from: (try? index().meetings()) ?? [], excluding: meeting)
     }
 
     static func isTransient(_ error: MeetingsError) -> Bool {

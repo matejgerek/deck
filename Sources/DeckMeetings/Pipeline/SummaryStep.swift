@@ -54,9 +54,6 @@ struct SummaryStep: Sendable {
         for index in named.speakers.indices where named.speakers[index].isMe {
             named.speakers[index].name = user ?? "Me"
         }
-        if named.languages.isEmpty {
-            named.languages = extraction.languages
-        }
         var report = StepReport(step: .summary)
         report.seconds = Date().timeIntervalSince(started)
         report.summaryPoints = points.count
@@ -64,7 +61,6 @@ struct SummaryStep: Sendable {
         report.suggestionsForMe = suggestions.filter(\.ownerIsMe).count
         report.suggestionsWithDue = suggestions.filter { $0.due != nil }.count
         report.namedSpeakers = namedCount
-        report.languages = extraction.languages
         return (summary, named, report)
     }
 
