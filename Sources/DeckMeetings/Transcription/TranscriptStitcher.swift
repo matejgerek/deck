@@ -90,12 +90,6 @@ struct TranscriptStitcher: Sendable {
         return Set(words.filter { Double($0.value) >= floor }.keys)
     }
 
-    func merged(_ turns: [PieceTurn]) -> [PieceTurn] {
-        var result: [PieceTurn] = []
-        for turn in turns { append(turn, to: &result) }
-        return result
-    }
-
     private func append(_ turn: PieceTurn, to turns: inout [PieceTurn]) {
         guard var last = turns.last, last.speaker == turn.speaker, turn.start - last.end <= mergeGap,
               turn.end - last.start <= longestTurn, !last.words.isEmpty || !turn.words.isEmpty else {

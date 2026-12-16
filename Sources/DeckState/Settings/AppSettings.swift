@@ -41,12 +41,6 @@ public final class AppSettings {
             changed(Keys.appearance, .string(appearance.rawValue))
         }
     }
-    public var removeFillers: Bool {
-        didSet {
-            defaults.set(removeFillers, forKey: Keys.removeFillers)
-            changed(Keys.removeFillers, .bool(removeFillers))
-        }
-    }
     public var voiceCommands: Bool {
         didSet {
             defaults.set(voiceCommands, forKey: Keys.voiceCommands)
@@ -83,10 +77,6 @@ public final class AppSettings {
         return name.isEmpty ? nil : name
     }
 
-    public nonisolated static func storedRemoveFillers() -> Bool {
-        UserDefaults.standard.object(forKey: Keys.removeFillers) as? Bool ?? true
-    }
-
     public init(defaults: UserDefaults = .standard, activity: ActivityTracker = ActivityTracker()) {
         self.defaults = defaults
         self.activity = activity
@@ -96,7 +86,6 @@ public final class AppSettings {
         showsNoArea = defaults.object(forKey: Keys.showsNoArea) as? Bool ?? true
         userName = defaults.string(forKey: Keys.userName) ?? ""
         appearance = defaults.string(forKey: Keys.appearance).flatMap(Appearance.init(rawValue:)) ?? .system
-        removeFillers = defaults.object(forKey: Keys.removeFillers) as? Bool ?? true
         voiceCommands = defaults.object(forKey: Keys.voiceCommands) as? Bool ?? true
         voiceLocale = defaults.string(forKey: Keys.voiceLocale) ?? Self.defaultVoiceLocale
         outsideAgents = defaults.object(forKey: Keys.outsideAgents) as? Bool ?? true
@@ -143,7 +132,6 @@ public final class AppSettings {
         static let showsNoArea = "showsNoArea"
         static let appearance = "appearance"
         static let userName = "userName"
-        static let removeFillers = "removeFillers"
         static let voiceCommands = "voiceCommands"
         static let voiceLocale = "voiceLocale"
         static let outsideAgents = "outsideAgents"

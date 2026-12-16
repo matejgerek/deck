@@ -36,8 +36,7 @@ struct Composition {
         let pipeline = LocalMeetingPipeline(
             base: paths.dataFolder,
             apiKey: { Keychain.geminiKey() },
-            userName: { AppSettings.storedUserName() },
-            removeFillers: { AppSettings.storedRemoveFillers() }
+            userName: { AppSettings.storedUserName() }
         )
         let activityFolder = ActivityFolder.defaultURL(isDevelopment: BuildFlavor.isDevelopment)
         return Composition(

@@ -22,8 +22,6 @@ struct GeneralSettingsSection: View {
                 text: Bindable(model.settings).userName,
                 prompt: Text(AppSettings.defaultUserName ?? "Me")
             )
-            Toggle("Remove filler words from transcripts", isOn: Bindable(model.settings).removeFillers)
-                .help("Drops “ehm”, “hm”, “uh” and similar sounds from new transcripts")
             Toggle("Voice commands", isOn: Bindable(model.settings).voiceCommands)
                 .help("Hold ⌘D in Deck and say what to change")
             Picker("Voice command language", selection: Bindable(model.settings).voiceLocale) {

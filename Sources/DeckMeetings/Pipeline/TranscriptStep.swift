@@ -5,7 +5,6 @@ struct TranscriptStep: Sendable {
     let audioLimit: Double?
     var check = CoverageCheck()
     var queue = PieceQueue()
-    var removeFillers: @Sendable () -> Bool = { true }
 
     func layout(of folder: URL) throws(MeetingsError) -> AudioLayout {
         try AudioScanner().layout(of: folder).limited(to: audioLimit)
@@ -28,12 +27,7 @@ struct TranscriptStep: Sendable {
         let stitched = stitcher.stitch(pieces, envelope: envelope)
         report.pieceTurns = pieces.map(\.turns.count).reduce(0, +)
         report.stitchedLines = stitched.turns.count
-        var turns = stitched.turns
-        if removeFillers() {
-            let cleaned = FillerFilter().clean(turns)
-            turns = stitcher.merged(cleaned.turns)
-            report.fillersRemoved = cleaned.removed
-        }
+        let turns = stitched.turns
         guard !turns.isEmpty else { throw .emptyTranscript }
         let detector = MeDetector()
         let scores = envelope.map { detector.scores(turns, envelope: $0) } ?? [:]
@@ -52,7 +46,7 @@ struct TranscriptStep: Sendable {
         report.audioSeconds = layout.duration
         report.pieces = pieces.count
         report.lines = transcript.lines.count
-        report.words = transcript.lines.map { $0.words.isEmpty ? $0.text.split(separator: " ").count : $0.words.count }.reduce(0, +)
+        report.words = turns.map { $0.words.isEmpty ? $0.text.split(separator: " ").count : $0.words.count }.reduce(0, +)
         report.speakers = transcript.speakers.count
         report.meIdentified = me != nil
         report.meScores = scores.values.sorted(by: >).map { ($0 * 100).rounded() / 100 }

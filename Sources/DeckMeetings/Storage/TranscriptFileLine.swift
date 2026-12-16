@@ -5,5 +5,4 @@ struct TranscriptFileLine: Codable, Hashable, Sendable {
     var start: Double
     var end: Double
     var text: String
-    var words: [TranscriptFileWord]
 }

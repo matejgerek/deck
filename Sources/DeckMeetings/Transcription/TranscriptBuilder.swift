@@ -15,8 +15,7 @@ enum TranscriptBuilder {
                 speaker: turn.speaker,
                 start: turn.start,
                 end: turn.end,
-                text: turn.text,
-                words: turn.words.map { TranscriptFileWord(text: $0.text, start: $0.start, end: $0.end) }
+                text: turn.text
             )
         }
         return TranscriptFile(
