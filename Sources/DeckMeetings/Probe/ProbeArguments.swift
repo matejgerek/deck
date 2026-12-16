@@ -14,7 +14,6 @@ struct ProbeArguments: Sendable {
     var people: [String] = []
     var search: String?
     var rebuild = false
-    var keepFillers = false
 
     init(_ arguments: [String]) {
         var index = 0
@@ -32,10 +31,6 @@ struct ProbeArguments: Sendable {
             case "--title": title = value
             case "--people": people = value.map { $0.split(separator: ",").map(String.init) } ?? []
             case "--search": search = value
-            case "--keep-fillers":
-                keepFillers = true
-                index += 1
-                continue
             case "--rebuild":
                 rebuild = true
                 index += 1

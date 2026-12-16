@@ -36,7 +36,6 @@ public enum PipelineProbe {
             transcriber: transcriber,
             extractor: extractor,
             userName: { options.userName },
-            removeFillers: { !options.keepFillers },
             timeouts: PipelineTimeouts(),
             audioLimit: options.excerpt,
             ledger: ledger

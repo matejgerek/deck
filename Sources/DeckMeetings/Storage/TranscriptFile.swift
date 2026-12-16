@@ -18,8 +18,7 @@ struct TranscriptFile: Codable, Hashable, Sendable {
                 speaker: Speaker(name: speaker?.name ?? line.speaker, isMe: speaker?.isMe ?? false),
                 start: .seconds(line.start),
                 end: .seconds(line.end),
-                text: line.text,
-                words: line.words.map { TranscriptWord(text: $0.text, start: .seconds($0.start), end: .seconds($0.end)) }
+                text: line.text
             )
         }, incomplete: incompleteRanges)
     }
