@@ -27,6 +27,15 @@ final class SampleRing: @unchecked Sendable {
     var deliveredFrames: Int { writeIndex.load(ordering: .relaxed) + dropped.load(ordering: .relaxed) }
 
     func write(interleaved samples: UnsafePointer<Float>, frames: Int, channels: Int) {
+        write(frames: frames, channels: channels) { frame, channel in samples[frame * channels + channel] }
+    }
+
+    func write(planar samples: UnsafePointer<UnsafeMutablePointer<Float>>, frames: Int, channels: Int) {
+        write(frames: frames, channels: channels) { frame, channel in samples[channel][frame] }
+    }
+
+    @inline(__always)
+    private func write(frames: Int, channels: Int, sample: (_ frame: Int, _ channel: Int) -> Float) {
         guard frames > 0, channels > 0 else { return }
         let write = writeIndex.load(ordering: .relaxed)
         let read = readIndex.load(ordering: .acquiring)
@@ -36,8 +45,7 @@ final class SampleRing: @unchecked Sendable {
         let scale = 1 / Float(channels)
         for frame in 0..<count {
             var sum: Float = 0
-            let base = frame * channels
-            for channel in 0..<channels { sum += samples[base + channel] }
+            for channel in 0..<channels { sum += sample(frame, channel) }
             storage[(write + frame) & mask] = sum * scale
         }
         writeIndex.store(write + count, ordering: .releasing)
