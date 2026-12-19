@@ -18,6 +18,8 @@ struct RunMonitor {
 
     mutating func handle(_ event: RunEvent, onLine: () -> Void) throws(AgentRunError) {
         switch event {
+        case .promptFailed:
+            throw .invalidOutput
         case .output(let data):
             pending.append(data)
             while let newline = pending.firstIndex(of: 0x0A) {
