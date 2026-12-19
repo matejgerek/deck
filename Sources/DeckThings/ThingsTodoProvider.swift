@@ -12,6 +12,7 @@ public actor ThingsTodoProvider: TodoProvider {
     private let broadcaster = Broadcaster<Void>()
     private var watcher: FolderWatcher?
     private var queue: DatabaseQueue?
+    private var openFile: ThingsDatabaseFile?
     var createChain: Task<Void, Never>?
     var claimedIDs: Set<String> = []
 
@@ -29,9 +30,8 @@ public actor ThingsTodoProvider: TodoProvider {
     }
 
     private static func makeWatcher(locator: ThingsDatabaseLocator, broadcaster: Broadcaster<Void>) -> FolderWatcher? {
-        locator.databaseFolder().flatMap { folder in
-            FolderWatcher(folder: folder, latency: 0.1, debounce: 0.25) { broadcaster.send(()) }
-        }
+        guard locator.databaseFolder() != nil else { return nil }
+        return FolderWatcher(folder: locator.groupContainer, latency: 0.1, debounce: 0.25) { broadcaster.send(()) }
     }
 
     public nonisolated var changes: AsyncStream<Void> { broadcaster.stream() }
@@ -181,15 +181,17 @@ public actor ThingsTodoProvider: TodoProvider {
     }
 
     func database() throws -> DatabaseQueue {
-        if let queue { return queue }
-        guard let file = locator.databaseFile() else { throw ThingsError.databaseNotFound }
+        guard let file = locator.databaseFile().flatMap(ThingsDatabaseFile.init) else { throw ThingsError.databaseNotFound }
+        if let queue, file == openFile { return queue }
         var configuration = Configuration()
         configuration.readonly = true
+        configuration.busyMode = .timeout(1)
         configuration.label = "Things"
         do {
-            let queue = try DatabaseQueue(path: file.path(percentEncoded: false), configuration: configuration)
+            let queue = try DatabaseQueue(path: file.path, configuration: configuration)
             log.info("Opened the Things database read-only")
             self.queue = queue
+            openFile = file
             return queue
         } catch {
             log.error("Couldn't open the Things database: \(String(describing: error), privacy: .public)")

@@ -9,15 +9,25 @@ public struct ThingsDatabaseLocator: Sendable {
     }
 
     public func databaseFolder() -> URL? {
-        let files = FileManager.default
-        guard let entries = try? files.contentsOfDirectory(at: groupContainer, includingPropertiesForKeys: nil) else {
+        guard let entries = try? FileManager.default.contentsOfDirectory(at: groupContainer, includingPropertiesForKeys: nil) else {
             return nil
         }
         return entries
             .filter { $0.lastPathComponent.hasPrefix("ThingsData-") }
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
             .map { $0.appending(path: "Things Database.thingsdatabase", directoryHint: .isDirectory) }
-            .first { files.fileExists(atPath: $0.appending(path: "main.sqlite").path(percentEncoded: false)) }
+            .compactMap { folder in Self.lastWrite(in: folder).map { (folder: folder, date: $0) } }
+            .max { $0.date < $1.date }?
+            .folder
+    }
+
+    private static func lastWrite(in folder: URL) -> Date? {
+        guard let database = modificationDate(of: folder.appending(path: "main.sqlite")) else { return nil }
+        return max(database, modificationDate(of: folder.appending(path: "main.sqlite-wal")) ?? database)
+    }
+
+    private static func modificationDate(of file: URL) -> Date? {
+        let attributes = try? FileManager.default.attributesOfItem(atPath: file.path(percentEncoded: false))
+        return attributes?[.modificationDate] as? Date
     }
 
     public func databaseFile() -> URL? {
