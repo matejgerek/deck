@@ -21,9 +21,11 @@ struct ActivityFileWriter {
         } else {
             current = try open(file, day: day)
         }
+        let end = try? current.seekToEnd()
         do {
             try current.write(contentsOf: data)
         } catch {
+            if let end { try? current.truncate(atOffset: end) }
             close()
             throw .writeFailed(path: file.path, reason: error.localizedDescription)
         }
@@ -41,14 +43,16 @@ struct ActivityFileWriter {
         } catch {
             throw .folderUnavailable(path: folder.path, reason: error.localizedDescription)
         }
-        let descriptor = Darwin.open(file.path, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0o644)
+        let descriptor = Darwin.open(file.path, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0o600)
         guard descriptor >= 0 else { throw .openFailed(path: file.path, code: errno) }
+        fchmod(descriptor, 0o600)
         let opened = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         if Self.endsMidLine(file) {
             try? opened.write(contentsOf: Data([UInt8(ascii: "\n")]))
         }
         handle = opened
         self.day = day
+        ActivityFolder.prune(folder, today: day)
         return opened
     }
 

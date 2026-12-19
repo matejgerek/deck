@@ -5,6 +5,7 @@ public actor ActivityLog: ActivityRecorder, ActivityReader {
     public static let capacity = 500
     private static let flushInterval = Duration.seconds(1)
     private static let flushThreshold = 64 * 1024
+    private static let pendingLimit = 1024 * 1024
     private static let diskDays = 2
 
     private let continuation: AsyncStream<ActivityLogItem>.Continuation
@@ -101,13 +102,18 @@ public actor ActivityLog: ActivityRecorder, ActivityReader {
 
     private func writePending() {
         guard let day = pendingDay, !pending.isEmpty, var current = writer else { return }
+        defer { writer = current }
         do {
             try current.append(pending, day: day)
+            pending.removeAll(keepingCapacity: true)
         } catch {
+            guard pending.count >= Self.pendingLimit else {
+                ActivityOSLog.logger.error("Will retry \(self.pending.count) bytes of activity: \(error, privacy: .public)")
+                return
+            }
             ActivityOSLog.logger.error("Dropped \(self.pending.count) bytes of activity: \(error, privacy: .public)")
+            pending.removeAll()
         }
-        writer = current
-        pending.removeAll(keepingCapacity: true)
     }
 
     private func diskEvents(since: Date, excluding known: [ActivityEvent]) -> [ActivityEvent] {
