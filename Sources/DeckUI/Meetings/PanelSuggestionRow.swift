@@ -32,7 +32,11 @@ struct PanelSuggestionRow: View {
             case .pending:
                 HStack(spacing: Spacing.s) {
                     MeetingButton(title: "A", height: Metrics.panelButton, action: onAdd)
+                        .accessibilityLabel("Add suggested to-do")
+                        .help("Add suggested to-do")
                     MeetingButton(title: "X", height: Metrics.panelButton, action: onSkip)
+                        .accessibilityLabel("Skip suggested to-do")
+                        .help("Skip suggested to-do")
                 }
             case .added:
                 Text("Added").font(TypeScale.note).foregroundStyle(palette.ok).fixedSize()

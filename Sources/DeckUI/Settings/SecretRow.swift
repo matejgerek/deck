@@ -11,6 +11,7 @@ struct SecretRow: View {
             HStack {
                 SecureField(isStored ? "Saved in Keychain" : "Not set", text: draft)
                     .labelsHidden()
+                    .accessibilityLabel(kind.title)
                     .frame(width: Metrics.secretField)
                     .onSubmit { model.saveDraft(for: kind) }
                 Button("Save") { model.saveDraft(for: kind) }

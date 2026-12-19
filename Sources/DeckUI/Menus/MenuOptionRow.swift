@@ -11,7 +11,7 @@ struct MenuOptionRow: View {
     var body: some View {
         Button(action: action) {
             Row(isSelected: isSelected) {
-                Keycap("\(number)")
+                Keycap("\(number)").accessibilityHidden(true)
                 Text(title).font(titleFont).frame(maxWidth: .infinity, alignment: .leading)
                 Text(hint).font(TypeScale.note).opacity(Metrics.suggestionMetaOpacity)
             }

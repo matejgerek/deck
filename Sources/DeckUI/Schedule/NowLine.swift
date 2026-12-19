@@ -19,6 +19,7 @@ struct NowLine: View {
         }
         .padding(.horizontal, Spacing.rowHorizontal)
         .padding(.vertical, Spacing.xxs)
-        .accessibilityLabel("Now")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Now, \(DeckFormat.time(now))")
     }
 }

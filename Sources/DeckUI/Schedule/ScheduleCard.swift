@@ -94,6 +94,8 @@ public struct ScheduleCard: View {
                             rowView(row, selected: selected)
                                 .id(row.id)
                                 .onTapGesture { click("schedule.select") { store.select(row: row.id) } }
+                                .accessibilityAddTraits(selected == row.id ? [.isButton, .isSelected] : .isButton)
+                                .accessibilityAction { click("schedule.select") { store.select(row: row.id) } }
                         }
                         if agenda.showsNowLineAtEnd {
                             NowLine(now: agenda.now)

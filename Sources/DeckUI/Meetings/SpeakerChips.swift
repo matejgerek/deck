@@ -27,7 +27,7 @@ struct SpeakerChips: View {
                     Text(store.renameTarget.map { "Rename \($0)" } ?? "Rename")
                         .lineLimit(1)
                         .fixedSize()
-                    Keycap("N")
+                    Keycap("N").accessibilityHidden(true)
                 }
                 .font(TypeScale.compactButton)
                 .foregroundStyle(palette.text2)
@@ -50,7 +50,7 @@ struct SpeakerChips: View {
                     .lineLimit(1)
                     .fixedSize()
                 if number < 10 {
-                    Keycap("\(number)")
+                    Keycap("\(number)").accessibilityHidden(true)
                 }
             }
             .font(TypeScale.compactButton)
@@ -61,6 +61,7 @@ struct SpeakerChips: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
         .help(isOn ? "Show everyone" : "Show only \(share.speaker.name), then N renames them")
     }
 }

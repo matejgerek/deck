@@ -16,7 +16,7 @@ struct MeetingButton: View {
             HStack(spacing: Spacing.m) {
                 Text(title)
                 if let key {
-                    Keycap(key)
+                    Keycap(key).accessibilityHidden(true)
                 }
             }
             .font(font)

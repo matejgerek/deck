@@ -25,23 +25,27 @@ struct TodoMeta: View {
             ForEach(item.tags, id: \.self) { Tag($0) }
             if let deadline = todo.deadline {
                 Text("⚑ \(BoardFormat.deadline(deadline, today: today))")
+                    .accessibilityLabel(BoardFormat.deadline(deadline, today: today))
                     .foregroundStyle(deadline <= today ? palette.hot : palette.text2)
             } else if item.isNew, !todo.isInToday {
-                Text("● New").foregroundStyle(palette.accent)
+                Text("● New").accessibilityLabel("New").foregroundStyle(palette.accent)
             }
             if let meeting = item.meeting {
                 Text(BoardFormat.meeting(meeting, today: today))
             }
             if let checklist = todo.checklist {
                 Text("☰ \(checklist.done)/\(checklist.total)")
+                    .accessibilityLabel("Checklist, \(checklist.done) of \(checklist.total) done")
             }
             if isUnsaved {
-                Text("¶ Not saved").foregroundStyle(palette.warn)
+                Text("¶ Not saved").accessibilityLabel("Notes not saved").foregroundStyle(palette.warn)
             } else if item.hasNotes {
-                Text("¶")
+                Text("¶").accessibilityLabel("Has notes")
             }
             if let reminder = todo.reminder, todo.isEvening {
-                Text("◷ Reminder \(DeckFormat.time(reminder))").foregroundStyle(palette.accent)
+                Text("◷ Reminder \(DeckFormat.time(reminder))")
+                    .accessibilityLabel("Reminder \(DeckFormat.time(reminder))")
+                    .foregroundStyle(palette.accent)
             }
         }
         .font(TypeScale.meta)
