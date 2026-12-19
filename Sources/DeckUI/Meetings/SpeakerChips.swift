@@ -20,7 +20,6 @@ struct SpeakerChips: View {
                 }
             }
             .scrollIndicators(.never)
-            .scrollClipDisabled()
             Spacer(minLength: .zero)
             Button { click("panel.renameSpeaker") { store.startRenameFocused() } } label: {
                 HStack(spacing: Spacing.xs) {

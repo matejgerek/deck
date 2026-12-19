@@ -10,14 +10,10 @@ struct NewTodoRow: View {
         Row(isSelected: true) {
             CheckBox(isOn: false) {}
                 .disabled(true)
-            ZStack(alignment: .leading) {
+            HStack(spacing: Spacing.s) {
                 TodoTitleField(store: store, placeholder: "New to-do, e.g. Call the bank #admin @project")
                 if let place = store.newTodoPlace {
-                    HStack(spacing: Spacing.s) {
-                        Text(store.editText).font(TypeScale.todoTitle).lineLimit(1).fixedSize().hidden()
-                        PlaceChip(place)
-                    }
-                    .allowsHitTesting(false)
+                    PlaceChip(place)
                 }
             }
             Text("Anytime")

@@ -6,6 +6,13 @@ enum DeckFormat {
         date.formatted(.dateTime.hour().minute())
     }
 
+    static var timeColumn: CGFloat {
+        switch Locale.current.hourCycle {
+        case .oneToTwelve, .zeroToEleven: Metrics.twelveHourTimeColumn
+        default: Metrics.timeColumn
+        }
+    }
+
     static func length(from start: Date, to end: Date) -> String {
         length(minutes: Int(end.timeIntervalSince(start) / 60))
     }
