@@ -38,7 +38,8 @@ final class SegmentWriter {
             previous.phase = .recording
             previous.updatedAt = startedAt
             journal = previous
-            index = (previous.segments.map(\.index).max() ?? 0) + 1
+            let used = RecordingRecovery.finalizedIndices(in: folder).union(previous.segments.map(\.index))
+            index = (used.max() ?? 0) + 1
         } else {
             journal = RecordingJournal(startedAt: startedAt, sampleRate: Self.sampleRate, segmentSeconds: Self.segmentSeconds)
             index = 1
@@ -84,6 +85,15 @@ final class SegmentWriter {
         journal.inProgressStartedAt = nil
         journal.updatedAt = Date()
         try journal.save(to: folder)
+    }
+
+    func finishAfterFailure() throws(CaptureError) {
+        file?.close()
+        file = nil
+        shadow?.close()
+        shadow = nil
+        try journal.save(to: folder)
+        if let recovered = try RecordingRecovery.recover(in: folder) { journal = recovered }
     }
 
     private func openSegment() throws(CaptureError) {
