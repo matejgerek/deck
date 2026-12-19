@@ -26,7 +26,7 @@ struct ProcessRunner: Sendable {
                         }
                     }
                     do {
-                        try process.run()
+                        try box.launch()
                     } catch {
                         try? stdout.fileHandleForWriting.close()
                         try? stderr.fileHandleForWriting.close()
