@@ -26,6 +26,16 @@ public actor AgentSocketServer {
         Task { await self.reconcile() }
     }
 
+    public nonisolated func stopBlocking(timeout: TimeInterval) -> Bool {
+        wanted.withLock { $0 = false }
+        let semaphore = DispatchSemaphore(value: 0)
+        Task {
+            await self.reconcile()
+            semaphore.signal()
+        }
+        return semaphore.wait(timeout: .now() + timeout) == .success
+    }
+
     private func reconcile() {
         let want = wanted.withLock { $0 }
         if want, listener == nil {

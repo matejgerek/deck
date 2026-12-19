@@ -16,6 +16,7 @@ final class BridgeLink: Sendable {
     private let app: URL?
     private let state = Mutex(BridgeState())
     private let output = Mutex(())
+    private let writing = Mutex(())
 
     init(path: String, app: URL?) {
         self.path = path
@@ -32,7 +33,7 @@ final class BridgeLink: Sendable {
             Thread.sleep(forTimeInterval: Self.retryEvery / 4)
         }
         let socket = state.withLock { $0.socket }
-        if socket >= 0 { shutdown(socket, SHUT_RDWR) }
+        if socket >= 0 { lose(socket) }
         return 0
     }
 
@@ -44,7 +45,7 @@ final class BridgeLink: Sendable {
         guard let socket = connectedSocket(replaying: !isInitialize) else { return refuse(message) }
         let isRequest = message?["method"] != nil && message?["id"] != nil
         if isRequest { state.withLock { $0.awaited += 1 } }
-        guard UnixSocket.write(socket, line + Self.newline) else {
+        guard write(line, to: socket) else {
             lose(socket)
             return refuse(message)
         }
@@ -65,7 +66,13 @@ final class BridgeLink: Sendable {
             return replay
         }
         Thread.detachNewThread { self.pump(socket) }
-        if let replay, UnixSocket.write(socket, replay + Self.newline) { awaitReplay() }
+        if let replay {
+            guard write(replay, to: socket) else {
+                lose(socket)
+                return nil
+            }
+            awaitReplay()
+        }
         AgentIOLog.logger.notice("The agent bridge connected to Deck")
         return socket
     }
@@ -114,36 +121,41 @@ final class BridgeLink: Sendable {
     private func pump(_ socket: Int32) {
         var reader = LineReader(descriptor: socket)
         while let line = reader.next() {
-            if isReplayAnswer(line) { continue }
+            let message = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any]
+            if isReplayAnswer(message) { continue }
             emit(line)
-            state.withLock { $0.awaited = max(0, $0.awaited - 1) }
+            if Self.isAnswer(message) { state.withLock { $0.awaited = max(0, $0.awaited - 1) } }
         }
-        state.withLock { state in
-            if state.socket == socket {
-                state.socket = -1
-                state.awaited = 0
-            }
-        }
-        Darwin.close(socket)
+        lose(socket)
+        writing.withLock { _ in _ = Darwin.close(socket) }
         AgentIOLog.logger.notice("The agent bridge lost Deck")
     }
 
     private func lose(_ socket: Int32) {
+        // pump closes the descriptor only after dropping it here, so it is still ours while the state names it.
         state.withLock { state in
-            if state.socket == socket {
-                state.socket = -1
-                state.awaited = 0
-            }
+            if state.drop(socket) { _ = shutdown(socket, SHUT_RDWR) }
         }
-        shutdown(socket, SHUT_RDWR)
     }
 
-    private func isReplayAnswer(_ line: Data) -> Bool {
-        guard state.withLock({ $0.replayPending }),
-              let message = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any],
-              message["id"] as? String == Self.replayID else { return false }
-        state.withLock { $0.replayPending = false }
-        return true
+    private func write(_ line: Data, to socket: Int32) -> Bool {
+        writing.withLock { _ in
+            guard state.withLock({ $0.socket == socket }) else { return false }
+            return UnixSocket.write(socket, line + Self.newline)
+        }
+    }
+
+    private func isReplayAnswer(_ message: [String: Any]?) -> Bool {
+        guard message?["id"] as? String == Self.replayID else { return false }
+        return state.withLock { state in
+            defer { state.replayPending = false }
+            return state.replayPending
+        }
+    }
+
+    private static func isAnswer(_ message: [String: Any]?) -> Bool {
+        guard let message, message["method"] == nil, let id = message["id"] else { return false }
+        return !(id is NSNull)
     }
 
     private func refuse(_ message: [String: Any]?) {
