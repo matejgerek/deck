@@ -40,8 +40,8 @@ final class ChangeFeed: @unchecked Sendable {
             guard authorizationWatch == nil else { return }
             authorizationWatch = Task { [weak self] in
                 var last = EKEventStore.authorizationStatus(for: .event)
-                while last != .fullAccess, !Task.isCancelled {
-                    try? await Task.sleep(for: interval)
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: last == .fullAccess ? interval * 15 : interval)
                     let status = EKEventStore.authorizationStatus(for: .event)
                     if status != last {
                         last = status
