@@ -1,6 +1,7 @@
 import Foundation
 
 enum RunEvent: Sendable {
+    case promptFailed
     case output(Data)
     case outputClosed
     case diagnostics(Data)
