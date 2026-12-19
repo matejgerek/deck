@@ -66,6 +66,7 @@ public struct MeetingPanel: View {
         }
         .frame(width: Metrics.panelWidth, height: Metrics.panelHeight, alignment: .top)
         .modifier(PopoverBox())
+        .modifier(ModalBackdrop { click("panel.close") { store.close() } })
     }
 
     private func main(_ detail: MeetingDetail) -> some View {

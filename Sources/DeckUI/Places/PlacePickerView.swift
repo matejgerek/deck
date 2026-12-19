@@ -40,6 +40,7 @@ public struct PlacePickerView: View {
         .overlay { shape.strokeBorder(palette.selectionBorder, lineWidth: Spacing.hairline) }
         .padding(.top, Metrics.menuTop)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .modifier(ModalBackdrop { click("places.cancel") { store.cancel() } })
         .onAppear { isFieldFocused = true }
     }
 
