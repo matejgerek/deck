@@ -3,6 +3,7 @@ import SwiftUI
 struct DetailFieldBox<Content: View>: View {
     @Environment(\.colorScheme) private var scheme
     let isRinged: Bool
+    var isCombined = false
     var action: () -> Void = {}
     @ViewBuilder let content: Content
 
@@ -17,5 +18,9 @@ struct DetailFieldBox<Content: View>: View {
             .overlay { shape.strokeBorder(isRinged ? palette.selectionBorder : .clear, lineWidth: Spacing.hairline) }
             .contentShape(shape)
             .onTapGesture(perform: action)
+            .accessibilityElement(children: isCombined ? .combine : .contain)
+            .accessibilityAddTraits(isCombined ? .isButton : [])
+            .accessibilityAddTraits(isRinged ? .isSelected : [])
+            .accessibilityAction(.default, action)
     }
 }

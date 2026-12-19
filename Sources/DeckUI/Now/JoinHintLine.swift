@@ -31,11 +31,8 @@ struct JoinHintLine: View {
         let palette = Palette.current(scheme)
         return Button(action: action) {
             HStack(spacing: Spacing.s) {
-                if isLit {
-                    Keycap(key, tint: palette.accent)
-                } else {
-                    Keycap(key)
-                }
+                Keycap(key, tint: isLit ? palette.accent : nil)
+                    .accessibilityHidden(true)
                 Text(title)
             }
             .foregroundStyle(isLit ? palette.text : palette.text2)
