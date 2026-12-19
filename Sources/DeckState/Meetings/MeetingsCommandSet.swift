@@ -79,8 +79,9 @@ public final class MeetingsCommandSet {
             .key("recording.retry", "Retry the recording", .character("r"), .shift,
                  when: { [weak self] in if case .failed? = self?.recording.phase { true } else { false } },
                  perform: { [weak self] in self?.recording.retry() }),
-            .key("meetings.retry", "Retry the suggested to-do", .character("r"), .shift,
-                 when: { [weak self] in self?.meetings.failure != nil }, perform: { [weak self] in self?.meetings.retry() }),
+            .key("meetings.retryAnywhere", "Retry the suggested to-do", .character("r"), .shift,
+                 when: { [weak self] in self.map { $0.meetings.failure != nil && !$0.meetings.isFocused } ?? false },
+                 perform: { [weak self] in self?.meetings.retry() }),
             openLatestCommand(),
             .key(PaletteStore.openCommand, "Commands", .character("k"), .command, hint: true) { [weak self] in self?.palette.open() },
         ]
@@ -95,6 +96,8 @@ public final class MeetingsCommandSet {
         toggle.logsRun = true
         let hasSug: @MainActor () -> Bool = { [weak self] in self?.meetings.selectedSuggestion != nil }
         return [
+            .key("meetings.retry", "Retry the suggested to-do", .character("r"), .shift, area: .meetings,
+                 when: { [weak self] in self?.meetings.failure != nil }, perform: { [weak self] in self?.meetings.retry() }),
             .key("meetings.up", "Move up", .up, area: .meetings) { [weak self] in self?.meetings.move(by: -1) },
             .key("meetings.down", "Move down", .down, area: .meetings) { [weak self] in self?.meetings.move(by: 1) },
             .key("meetings.open", "Open meeting", .enter, area: .meetings, hint: true,
@@ -124,13 +127,16 @@ public final class MeetingsCommandSet {
     }
 
     private func panelCommands() -> [Command] {
-        [
-            panelCommand("panel.up", "Previous suggested to-do", .up) { $0.move(by: -1) },
-            panelCommand("panel.down", "Select", .down, hint: true) { $0.move(by: 1) },
-            panelCommand("panel.add", "Add", .character("a"), hint: true) { $0.addSelected() },
-            panelCommand("panel.addEnter", "Add", .enter) { $0.addSelected() },
-            panelCommand("panel.skip", "Skip", .character("x"), hint: true) { $0.skipSelected() },
-            panelCommand("panel.addAll", "Add all", .character("a"), .shift, hint: true) { $0.addAll() },
+        let hasAny: @MainActor (MeetingPanelStore) -> Bool = { !$0.suggestions.isEmpty }
+        let hasPending: @MainActor (MeetingPanelStore) -> Bool = { $0.selectedPendingSuggestion != nil }
+        let hasPendingLeft: @MainActor (MeetingPanelStore) -> Bool = { $0.pendingCount > 0 }
+        return [
+            panelCommand("panel.up", "Previous suggested to-do", .up, when: hasAny) { $0.move(by: -1) },
+            panelCommand("panel.down", "Select", .down, hint: true, when: hasAny) { $0.move(by: 1) },
+            panelCommand("panel.add", "Add", .character("a"), hint: true, when: hasPending) { $0.addSelected() },
+            panelCommand("panel.addEnter", "Add", .enter, when: hasPending) { $0.addSelected() },
+            panelCommand("panel.skip", "Skip", .character("x"), hint: true, when: hasPending) { $0.skipSelected() },
+            panelCommand("panel.addAll", "Add all", .character("a"), .shift, hint: true, when: hasPendingLeft) { $0.addAll() },
             tabCommand(),
             .key("panel.copyTranscript", "Copy transcript", .character("c"), [.command, .shift], layer: .meeting,
                  when: { [weak self] in self?.panel.hasTranscript ?? false }, perform: { [weak self] in self?.panel.copyTranscript() }),
@@ -148,11 +154,16 @@ public final class MeetingsCommandSet {
         _ key: Key,
         _ modifiers: KeyModifiers = [],
         hint: Bool = false,
+        when available: @escaping @MainActor (MeetingPanelStore) -> Bool = { _ in true },
         perform: @escaping @MainActor (MeetingPanelStore) -> Void
     ) -> Command {
-        .key(id, title, key, modifiers, layer: .meeting, hint: hint) { [weak self] in
-            if let panel = self?.panel { perform(panel) }
-        }
+        .key(
+            id, title, key, modifiers, layer: .meeting, hint: hint,
+            when: { [weak self] in self.map { available($0.panel) } ?? false },
+            perform: { [weak self] in
+                if let panel = self?.panel { perform(panel) }
+            }
+        )
     }
 
     private func paletteCommands() -> [Command] {

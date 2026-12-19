@@ -82,10 +82,17 @@ extension MeetingPanelStore {
         guard let old = renamingSpeaker, let id = detail?.meeting.id else { return }
         let changes = !name.isEmpty && name != old
         endRename(cancelled: !changes)
-        guard changes, let before = detail?.transcript else { return }
+        guard changes, hasTranscript else { return }
         activity.log("meeting.speaker_renamed", target: .meeting(id), p: ["chose_suggestion": .bool(choseSuggestion)])
-        detail?.transcript = Self.renamed(before, from: old, to: name)
-        if speakerFilter == old { speakerFilter = name }
+        sendRename(from: old, to: name, in: id)
+    }
+
+    private func sendRename(from old: String, to name: String, in id: MeetingID) {
+        let before = detail?.meeting.id == id ? detail?.transcript : nil
+        if let before {
+            detail?.transcript = Self.renamed(before, from: old, to: name)
+            if speakerFilter == old { speakerFilter = name }
+        }
         let pipeline = pipeline
         let timeout = timeout
         Task { [weak self] in
@@ -93,10 +100,14 @@ extension MeetingPanelStore {
                 try await Deadline.run(within: timeout) { try await pipeline.renameSpeaker(old, to: name, in: id) }
             } catch {
                 StateLog.state.error("Speaker wasn't renamed: \(String(describing: error), privacy: .public)")
-                guard let self, self.detail?.meeting.id == id else { return }
-                self.detail?.transcript = before
-                if self.speakerFilter == name { self.speakerFilter = old }
-                self.problem = "Couldn't rename \(old). Try again."
+                guard let self else { return }
+                if let before, self.detail?.meeting.id == id {
+                    self.detail?.transcript = before
+                    if self.speakerFilter == name { self.speakerFilter = old }
+                }
+                self.actions?.failed("Couldn't rename \(old)", event: "meeting.speaker_renamed") { [weak self] in
+                    self?.sendRename(from: old, to: name, in: id)
+                }
             }
         }
     }

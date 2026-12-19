@@ -28,8 +28,12 @@ extension MeetingPanelStore {
 
     public func confirmDelete() {
         guard isConfirmingDelete, let meeting = detail?.meeting else { return }
-        let id = meeting.id
         focus.remove(.meetingDelete)
+        discard(meeting)
+    }
+
+    private func discard(_ meeting: Meeting) {
+        let id = meeting.id
         let pipeline = pipeline
         let timeout = timeout
         Task { [weak self] in
@@ -39,14 +43,16 @@ extension MeetingPanelStore {
                 self.activity.log(
                     "meeting.deleted", target: .meeting(id), outcome: .ok, p: ["state": .string(meeting.state.activityName)]
                 )
-                self.close()
+                if self.detail?.meeting.id == id { self.close() }
                 self.actions?.done("Meeting deleted", event: "meeting.deleted") { [weak self] in self?.restore(id, from: trashed) }
             } catch {
                 self?.activity.log(
                     "meeting.deleted", target: .meeting(id), outcome: ActivityError.outcome(error),
                     p: ["state": .string(meeting.state.activityName), "error": .string(ActivityError.code(error))]
                 )
-                self?.problem = "Couldn't move the meeting to the Trash"
+                self?.actions?.failed("Couldn't move “\(meeting.title)” to the Trash", event: "meeting.deleted") { [weak self] in
+                    self?.discard(meeting)
+                }
             }
         }
     }
