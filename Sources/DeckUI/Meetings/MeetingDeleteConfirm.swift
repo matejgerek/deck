@@ -33,7 +33,9 @@ public struct MeetingDeleteConfirm: View {
                 }
                 .padding(.top, Spacing.m)
             }
-            .modifier(FloatingCard(width: Metrics.confirmWidth, top: Metrics.menuTop, padding: Spacing.menuPadding))
+            .modifier(FloatingCard(width: Metrics.confirmWidth, top: Metrics.menuTop, padding: Spacing.menuPadding) {
+                click("panel.delete.cancel") { store.cancelDelete() }
+            })
         }
     }
 }

@@ -18,7 +18,8 @@ public struct DeferMenuView: View {
                 selected: menu.selected,
                 title: \.title,
                 hint: { hint($0, today: menu.today) },
-                pick: { index in click("today.defer.menu.pick\(index + 1)") { store.pickDefer(at: index) } }
+                pick: { index in click("today.defer.menu.pick\(index + 1)") { store.pickDefer(at: index) } },
+                cancel: { click("today.defer.menu.cancel") { store.cancelDefer() } }
             )
         }
     }

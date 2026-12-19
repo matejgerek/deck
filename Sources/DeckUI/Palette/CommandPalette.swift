@@ -58,6 +58,7 @@ public struct CommandPalette: View {
         .frame(width: Metrics.centreColumn)
         .padding(.top, overlayTop)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .modifier(ModalBackdrop { click("palette.close") { store.close() } })
         .onAppear { focusField() }
         .onChange(of: store.isFrontmost) { _, isFrontmost in
             if isFrontmost { focusField() }

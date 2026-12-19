@@ -8,6 +8,7 @@ struct OptionMenuView<Option: Hashable>: View {
     var title: (Option) -> String
     var hint: (Option) -> String
     var pick: (Int) -> Void
+    var cancel: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: .zero) {
@@ -22,6 +23,6 @@ struct OptionMenuView<Option: Hashable>: View {
                 ) { pick(index) }
             }
         }
-        .modifier(FloatingCard(width: Metrics.menuWidth, top: Metrics.menuTop, padding: Spacing.menuPadding))
+        .modifier(FloatingCard(width: Metrics.menuWidth, top: Metrics.menuTop, padding: Spacing.menuPadding, dismiss: cancel))
     }
 }

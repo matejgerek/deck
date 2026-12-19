@@ -51,6 +51,8 @@ public struct EventEditor: View {
                 MeetingButton(title: "Cancel") { click("schedule.editor.cancel") { store.cancelEdit() } }
             }
         }
-        .modifier(FloatingCard(width: Metrics.editorWidth, top: Metrics.editorTop, padding: Spacing.editorPadding))
+        .modifier(FloatingCard(width: Metrics.editorWidth, top: Metrics.editorTop, padding: Spacing.editorPadding) {
+            click("schedule.editor.cancel") { store.cancelEdit() }
+        })
     }
 }

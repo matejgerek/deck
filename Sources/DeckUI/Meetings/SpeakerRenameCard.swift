@@ -45,7 +45,9 @@ public struct SpeakerRenameCard: View {
                 }
                 .padding(.top, Spacing.xs)
             }
-            .modifier(FloatingCard(width: Metrics.confirmWidth, top: Metrics.menuTop, padding: Spacing.menuPadding))
+            .modifier(FloatingCard(width: Metrics.confirmWidth, top: Metrics.menuTop, padding: Spacing.menuPadding) {
+                click("panel.rename.cancel") { store.cancelRename() }
+            })
             .onAppear { isFocused = true }
         }
     }
