@@ -3,6 +3,7 @@ import SwiftUI
 struct AgentShimmer: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.animationsPaused) private var animationsPaused
 
     var body: some View {
         GeometryReader { proxy in
@@ -10,7 +11,7 @@ struct AgentShimmer: View {
             if reduceMotion {
                 line(width).offset(x: (proxy.size.width - width) / 2)
             } else {
-                TimelineView(.animation) { context in
+                TimelineView(.animation(minimumInterval: Motion.pulseFrame, paused: animationsPaused)) { context in
                     let progress = Motion.cycle(at: context.date, period: Motion.agentShimmer)
                     line(width).offset(x: -width + progress * (proxy.size.width + width))
                 }

@@ -14,8 +14,11 @@ public struct ConsoleBar: View {
 
     public var body: some View {
         if let agent, agent.shownPhase != .idle {
-            AgentBar(store: agent)
-                .opacity(store.isOpen ? 0 : 1)
+            if store.isOpen {
+                Color.clear.frame(height: Metrics.consoleHeight)
+            } else {
+                AgentBar(store: agent)
+            }
         } else {
             console
         }
