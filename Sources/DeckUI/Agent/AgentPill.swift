@@ -21,7 +21,7 @@ public struct AgentPill: View {
         let colors = MeetingsPalette.dark
         Button(action: onOpen) {
             HStack(spacing: Spacing.l) {
-                AgentOrb(color: AgentPalette.dark.agent)
+                AgentOrb(color: AgentPalette.dark.agent, pulses: store.shownPhase.isBusy)
                 Text(title).lineLimit(1).frame(maxWidth: Metrics.agentPillTextMax)
                 if store.changes > 0 {
                     Text(store.changes == 1 ? "1 change" : "\(store.changes) changes")

@@ -8,7 +8,8 @@ final class PillController {
     private let panel = PillPanel()
 
     init(recording: RecordingStore, triggers: RecordingTriggers, focus: FocusModel, settings: AppSettings) {
-        panel.contentView = NSHostingView(rootView: PillContent(recording: recording, triggers: triggers, settings: settings))
+        let content = PillContent(recording: recording, triggers: triggers, focus: focus, settings: settings)
+        panel.contentView = NSHostingView(rootView: content)
         Watch.changes(of: { Self.shows(recording.phase) && !focus.isPresented }, perform: { [weak self] visible in
             self?.show(visible)
         })

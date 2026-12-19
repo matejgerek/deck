@@ -31,6 +31,7 @@ public struct OverlayView<Left: View, Centre: View, Right: View, Floating: View>
             let top = max(Metrics.overlayTop, (proxy.size.height * Metrics.overlayTopShare).rounded())
             board(top: top).environment(\.overlayTop, top)
         }
+        .environment(\.animationsPaused, !focus.isPresented)
     }
 
     private func board(top: CGFloat) -> some View {
