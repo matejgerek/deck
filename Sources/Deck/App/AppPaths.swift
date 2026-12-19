@@ -14,7 +14,7 @@ struct AppPaths: Sendable {
         do {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         } catch {
-            AppLog.app.error("Couldn't create the data folder \(name, privacy: .public)")
+            AppLog.app.error("Couldn't create the data folder \(name, privacy: .public): \(error.localizedDescription, privacy: .public)")
         }
         return url
     }
