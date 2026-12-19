@@ -29,7 +29,7 @@ public struct CommandPalette: View {
                     .font(TypeScale.paletteField)
                     .foregroundStyle(palette.text2)
                     .frame(width: Metrics.paletteIcon)
-                ZStack(alignment: .leading) {
+                HStack(spacing: Spacing.s) {
                     TextField(
                         "Command",
                         text: $store.query,
@@ -40,11 +40,7 @@ public struct CommandPalette: View {
                     .foregroundStyle(palette.text)
                     .focused($isFieldFocused)
                     if let place = store.place {
-                        HStack(spacing: Spacing.s) {
-                            Text(store.query).font(TypeScale.paletteField).lineLimit(1).fixedSize().hidden()
-                            PlaceChip(place)
-                        }
-                        .allowsHitTesting(false)
+                        PlaceChip(place)
                     }
                 }
                 Keycap("esc")
@@ -55,7 +51,9 @@ public struct CommandPalette: View {
             list(palette)
         }
         .modifier(PopoverBox())
-        .frame(width: Metrics.centreColumn)
+        .frame(maxWidth: Metrics.centreColumn)
+        .padding(.leading, Metrics.leftColumn + Spacing.columnGap + Spacing.xl)
+        .padding(.trailing, Metrics.rightColumn + Spacing.columnGap + Spacing.xl)
         .padding(.top, overlayTop)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .modifier(ModalBackdrop { click("palette.close") { store.close() } })
