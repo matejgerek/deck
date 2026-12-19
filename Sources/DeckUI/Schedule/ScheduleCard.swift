@@ -51,8 +51,8 @@ public struct ScheduleCard: View {
 
     @ViewBuilder
     private func tomorrow(_ agenda: ScheduleAgenda?) -> some View {
-        if let day = store.tomorrow {
-            if day.events.isEmpty {
+        if let agenda {
+            if agenda.entries.isEmpty {
                 CardMessage(text: "Nothing scheduled tomorrow")
             } else {
                 list(agenda)

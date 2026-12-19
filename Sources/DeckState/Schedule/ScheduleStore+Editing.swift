@@ -9,7 +9,7 @@ extension ScheduleStore {
 
     public func beginEdit() {
         guard editing == nil, let entry = selectedEntry, canEditSelection else { return }
-        guard !localEvents.contains(where: { $0.event.id == entry.id }) else {
+        guard !isAwaitingCreation(entry.id) else {
             actions.say("Still adding it to your calendar")
             return
         }
