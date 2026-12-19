@@ -19,7 +19,12 @@ extension MeetingPanelStore {
     public var findMatches: [Int] {
         let needle = findNeedle
         guard isFinding, !needle.isEmpty, let lines = detail?.transcript?.lines else { return [] }
-        return visibleLines.filter { lines[$0].text.localizedCaseInsensitiveContains(needle) }
+        if let findResults, findResults.answers(needle: needle, speaker: speakerFilter, lines: lines) {
+            return findResults.matches
+        }
+        let matches = visibleLines.filter { lines[$0].text.localizedCaseInsensitiveContains(needle) }
+        findResults = FindResults(needle: needle, speaker: speakerFilter, lines: lines, matches: matches)
+        return matches
     }
 
     public var currentMatch: Int? {
@@ -58,6 +63,7 @@ extension MeetingPanelStore {
         }
         focus.remove(.transcriptFind, cancelled: findNeedle.isEmpty)
         findQuery = ""
+        findResults = nil
     }
 
     private func stepMatch(by offset: Int) {
