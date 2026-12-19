@@ -11,7 +11,6 @@ public actor LocalMeetingPipeline: MeetingPipeline {
     private let broadcaster = Broadcaster<Void>()
     private let stepBroadcaster = Broadcaster<PipelineStepReport>(buffering: .unbounded)
     private var openedIndex: MeetingIndex?
-    private var running: Set<MeetingID> = []
     private var work: [MeetingID: Task<Void, Never>] = [:]
     private(set) var deleted: Set<MeetingID> = []
     private var wake: Task<Void, Never>?
@@ -95,13 +94,20 @@ public actor LocalMeetingPipeline: MeetingPipeline {
     }
 
     public func process(_ meeting: MeetingID) async {
-        guard !running.contains(meeting), !deleted.contains(meeting) else { return }
-        running.insert(meeting)
-        let task = Task { await self.processSteps(meeting) }
+        guard work[meeting] == nil, !deleted.contains(meeting) else { return }
+        let task = Task {
+            await self.processSteps(meeting)
+            self.work[meeting] = nil
+        }
         work[meeting] = task
         await task.value
-        work[meeting] = nil
-        running.remove(meeting)
+    }
+
+    private func stopWork(on meeting: MeetingID) async {
+        while let active = work[meeting] {
+            active.cancel()
+            await active.value
+        }
     }
 
     private func processSteps(_ meeting: MeetingID) async {
@@ -131,10 +137,8 @@ public actor LocalMeetingPipeline: MeetingPipeline {
     }
 
     public func retry(_ step: PipelineStep, of meeting: MeetingID) async {
-        if let active = work[meeting] {
-            active.cancel()
-            await active.value
-        }
+        await stopWork(on: meeting)
+        guard !deleted.contains(meeting) else { return }
         let folder = library.folder(meeting)
         let reset = step == .transcript ? PipelineStep.allCases : [step]
         for target in reset {
@@ -161,13 +165,16 @@ public actor LocalMeetingPipeline: MeetingPipeline {
             throw MeetingsError.storage("Stop the recording first")
         }
         deleted.insert(meeting)
-        work[meeting]?.cancel()
+        let interrupted = work[meeting] != nil
+        await stopWork(on: meeting)
         let folder = library.folder(meeting).url
         var trashed: NSURL?
         if FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) {
             do {
                 try FileManager.default.trashItem(at: folder, resultingItemURL: &trashed)
             } catch {
+                deleted.remove(meeting)
+                if interrupted { Task { await self.process(meeting) } }
                 throw MeetingsError.storage(error.localizedDescription)
             }
         }
@@ -292,7 +299,7 @@ public actor LocalMeetingPipeline: MeetingPipeline {
     }
 
     private func resetInterrupted() {
-        let interrupted = ((try? index().runningJobs()) ?? []).filter { !running.contains($0.meeting) }
+        let interrupted = ((try? index().runningJobs()) ?? []).filter { work[$0.meeting] == nil }
         for job in interrupted {
             var reset = job
             if job.attempts >= maximumAttempts {
