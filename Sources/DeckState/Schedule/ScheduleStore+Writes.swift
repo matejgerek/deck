@@ -81,7 +81,7 @@ extension ScheduleStore {
                     && Day(local.event.start, calendar: calendar) == targetDay
                     && !(local.realID.map(baseIDs.contains) ?? false)
             }
-            .map(\.event)
+            .map { $0.event.with(id: $0.realID ?? $0.event.id) }
         var copy = day
         copy.events = (day.events.filter { !hiddenEvents.contains($0.id) } + local).map { eventOverrides[$0.id]?.event ?? $0 }
         return copy

@@ -136,8 +136,8 @@ public final class ScheduleStore {
         activity.noteCard("schedule", provider: "calendar", health: health, state: state, result: result)
         if case let .success(day) = result {
             knownCalendars = day.calendarOrder.compactMap { day.calendars[$0] }
-            reconcile(with: day.events)
-            await loadTomorrow(dayInterval(from: today.end), calendars: day, now: moment)
+            await loadTomorrow(dayInterval(from: today.end), calendars: day)
+            reconcile(with: day.events + (tomorrow?.events ?? []))
         }
     }
 
