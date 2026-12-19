@@ -25,12 +25,12 @@ public struct TodayList: Hashable, Sendable {
         let local = parts.created
             .filter { !$0.isUndone && $0.showsOnBoard && !baseIDs.contains($0.id) }
             .map { local -> Todo in
-                if let override = parts.overrides[local.id]?.todo { return override }
+                if let override = parts.overrides[local.id]?.item { return override }
                 return local.todo.with(id: local.id)
             }
         let todos = (local.reversed() + snapshot.todos)
             .filter { !parts.hidden.contains($0.id) }
-            .map { parts.overrides[$0.id]?.todo ?? $0 }
+            .map { parts.overrides[$0.id]?.item ?? $0 }
             .filter { parts.isInScope($0) }
         let items = todos.map { todo in
             TodayItem(

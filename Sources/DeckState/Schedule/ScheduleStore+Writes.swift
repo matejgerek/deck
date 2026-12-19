@@ -34,7 +34,6 @@ extension ScheduleStore {
     }
 
     func update(_ original: CalendarEvent, to edited: CalendarEvent, doneText: String, isUndo: Bool = false) {
-        eventOverrides[original.id] = EventOverride(event: edited, sentAt: nil)
         if isUndo {
             actions.say("Undone · synced back to your calendar")
         } else {
@@ -49,18 +48,21 @@ extension ScheduleStore {
             start: edited.start == original.start ? nil : edited.start,
             end: edited.end == original.end ? nil : edited.end
         )
+        let write = eventOverrides[original.id, default: OptimisticOverride(original: original)].add(edit)
         let provider = provider
+        let work = writeQueue.add(for: original.id, within: timeout) { try await provider.update(edit, span: .thisEvent) }
         Task { [weak self] in
+            let result = await work.result
             guard let self else { return }
             do {
-                try await Deadline.run(within: self.timeout) { try await provider.update(edit, span: .thisEvent) }
+                try result.get()
                 if !isUndo { self.logEdit(original, to: edited, started: started, error: nil) }
-                self.eventOverrides[original.id]?.sentAt = self.clock()
+                self.eventOverrides[original.id]?.markSent(write, at: self.clock())
                 await self.refresh()
             } catch {
                 StateLog.state.error("Saving an event failed: \(String(describing: error), privacy: .public)")
                 if !isUndo { self.logEdit(original, to: edited, started: started, error: error) }
-                self.eventOverrides[original.id] = nil
+                self.eventOverrides[original.id] = self.eventOverrides[original.id]?.without(write)
                 self.actions.failed("Couldn't save it to your calendar", event: "event.edited") { [weak self] in
                     self?.update(original, to: edited, doneText: doneText, isUndo: isUndo)
                 }
@@ -83,7 +85,7 @@ extension ScheduleStore {
             }
             .map { $0.event.with(id: $0.realID ?? $0.event.id) }
         var copy = day
-        copy.events = (day.events.filter { !hiddenEvents.contains($0.id) } + local).map { eventOverrides[$0.id]?.event ?? $0 }
+        copy.events = (day.events.filter { !hiddenEvents.contains($0.id) } + local).map { eventOverrides[$0.id]?.item ?? $0 }
         return copy
     }
 
@@ -92,15 +94,13 @@ extension ScheduleStore {
         let window = TimeInterval(timing.confirm.components.seconds)
         let base = Dictionary(events.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         eventOverrides = eventOverrides.filter { id, override in
-            guard let sentAt = override.sentAt else { return true }
-            guard let event = base[id] else { return moment.timeIntervalSince(sentAt) < window }
-            return !override.isSatisfied(by: event) && moment.timeIntervalSince(sentAt) < window
+            override.isNeeded(over: base[id], at: moment, window: window)
         }
         localEvents.removeAll { local in
             guard let realID = local.realID, let createdAt = local.createdAt else { return false }
             return base[realID] != nil || moment.timeIntervalSince(createdAt) >= window
         }
-        hiddenEvents = hiddenEvents.filter { base[$0] != nil }
+        hiddenEvents = hiddenEvents.filter { base[$0] != nil || writeQueue.isBusy($0) }
     }
 
     private func confirmCreate(_ localID: EventID, as realID: EventID) {
@@ -129,10 +129,12 @@ extension ScheduleStore {
     private func remove(_ id: EventID) {
         hiddenEvents.insert(id)
         let provider = provider
+        let work = writeQueue.add(for: id, within: timeout) { try await provider.delete(id, span: .thisEvent) }
         Task { [weak self] in
+            let result = await work.result
             guard let self else { return }
             do {
-                try await Deadline.run(within: self.timeout) { try await provider.delete(id, span: .thisEvent) }
+                try result.get()
                 await self.refresh()
             } catch {
                 StateLog.state.error("Removing an event failed: \(String(describing: error), privacy: .public)")

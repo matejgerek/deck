@@ -2,7 +2,7 @@ import DeckCore
 import Foundation
 
 struct TodayListParts {
-    var overrides: [TodoID: TodoOverride] = [:]
+    var overrides: [TodoID: OptimisticOverride<TodoChange>] = [:]
     var created: [LocalTodo] = []
     var hidden: Set<TodoID> = []
     var lingering: Set<TodoID> = []

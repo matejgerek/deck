@@ -16,12 +16,13 @@ public final class ScheduleStore {
     var selectedRow: ScheduleRowID?
     var localEvents: [LocalEvent] = []
     var settledCreates: [EventID: EventID] = [:]
-    var eventOverrides: [EventID: EventOverride] = [:]
+    var eventOverrides: [EventID: OptimisticOverride<EventEdit>] = [:]
     var hiddenEvents: Set<EventID> = []
     var knownCalendars: [CalendarInfo] = []
 
     let actions: ActionCenter
     let focus: FocusModel
+    let writeQueue = WriteQueue<EventID>()
     let provider: any CalendarProvider
     let calendar: Calendar
     let clock: @Sendable () -> Date
