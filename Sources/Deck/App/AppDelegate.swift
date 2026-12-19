@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var agent: AgentStore?
     var agentKeys: AgentKeyMonitor?
     var agentPill: AgentPillController?
+    var outsideSocket: AgentSocketServer?
 
     init(options: LaunchOptions) {
         self.options = options
@@ -99,6 +100,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         agent?.stop()
         ClaudeRunner.terminateAll()
+        if outsideSocket?.stopBlocking(timeout: 0.5) == false {
+            AppLog.app.error("The agent socket didn't close before quitting")
+        }
         if today?.flushGraceBlocking(timeout: 5) == false {
             AppLog.app.error("Completed to-dos didn't finish saving before quitting")
         }
