@@ -32,6 +32,7 @@ enum EventEditing {
         do {
             try store.save(event, span: span.eventKit, commit: true)
         } catch {
+            store.reset()
             throw failure(error)
         }
     }
@@ -40,6 +41,7 @@ enum EventEditing {
         do {
             try store.remove(event, span: span.eventKit, commit: true)
         } catch {
+            store.reset()
             throw failure(error)
         }
     }
