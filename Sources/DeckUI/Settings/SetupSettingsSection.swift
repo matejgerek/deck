@@ -14,7 +14,11 @@ struct SetupSettingsSection: View {
                 Text(problem).foregroundStyle(.secondary)
             }
             LabeledContent {
-                SetupStatus(state: model.claudePath == nil ? .denied : .granted)
+                if model.claudePath == nil {
+                    SetupStatus(state: .denied, title: "Not installed")
+                } else {
+                    SetupStatus(state: .granted, title: "Installed")
+                }
             } label: {
                 Text("Claude Code")
                 Text(model.claudePath ?? "Not found. Install Claude Code to get to-dos from meetings")

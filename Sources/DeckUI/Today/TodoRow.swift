@@ -35,7 +35,10 @@ struct TodoRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .onTapGesture { click("today.select") { store.select(item.id) } }
-            .simultaneousGesture(TapGesture(count: 2).onEnded { click("today.detail") { store.openDetail(item.id) } })
+            .simultaneousGesture(
+                TapGesture(count: 2).onEnded { click("today.detail") { store.openDetail(item.id) } },
+                including: isEditing ? .subviews : .all
+            )
         }
         .agentRing(.todo(item.id))
     }
