@@ -14,11 +14,12 @@ enum RecordingRecovery {
             guard name.hasSuffix(".partial.m4a") || name.hasSuffix(".partial.aac") else { return nil }
             return Int(name.prefix { $0.isNumber })
         })
-        for index in indices.sorted() {
+        let known = Set(journal.segments.map(\.index))
+        for index in indices.union(finalizedIndices(in: folder).subtracting(known)).sorted() {
             let startedAt = journal.inProgressStartedAt
                 ?? journal.segments.last.map { $0.startedAt.addingTimeInterval($0.duration) }
                 ?? journal.startedAt
-            if let duration = salvage(segment: index, in: folder) {
+            if let duration = salvage(segment: index, in: folder), !known.contains(index) {
                 let file = RecordingJournal.fileName(forSegment: index)
                 journal.segments.append(RecordingSegment(index: index, file: file, startedAt: startedAt, duration: duration))
             }
@@ -31,6 +32,13 @@ enum RecordingRecovery {
         try journal.save(to: folder)
         CaptureLog.logger.notice("Recovered a recording with \(journal.segments.count) segments")
         return journal
+    }
+
+    static func finalizedIndices(in folder: URL) -> Set<Int> {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return Set(names.compactMap { name in
+            Int(name.prefix { $0.isNumber }).flatMap { RecordingJournal.fileName(forSegment: $0) == name ? $0 : nil }
+        })
     }
 
     static func playableDuration(of url: URL) -> Double? {
@@ -47,7 +55,9 @@ enum RecordingRecovery {
             try? manager.removeItem(at: partial)
             try? manager.removeItem(at: shadow)
         }
-        guard !manager.fileExists(atPath: destination.path) else { return nil }
+        if manager.fileExists(atPath: destination.path) {
+            return playableDuration(of: destination).flatMap { $0 > 0 ? $0 : nil }
+        }
         if let duration = playableDuration(of: partial), duration > 0.5, (try? manager.moveItem(at: partial, to: destination)) != nil {
             return duration
         }

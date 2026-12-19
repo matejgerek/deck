@@ -7,6 +7,7 @@ public actor CoreAudioRecorder: Recorder {
     private var session: CaptureSession?
     private var stopping: CaptureSession?
     private var isStopping = false
+    private var reportedWriteFailure = false
     private var systemFailure: CaptureError?
     private var systemStayedSilent = false
     private let tuning: CaptureTuning
@@ -41,6 +42,7 @@ public actor CoreAudioRecorder: Recorder {
             _ = try? await unstopped.stop()
             guard session == nil, !isStopping else { throw CaptureError.alreadyRecording }
         }
+        reportedWriteFailure = false
         let session = CaptureSession(status: statusBroadcaster, tuning: tuning)
         self.session = session
         do {
@@ -54,7 +56,7 @@ public actor CoreAudioRecorder: Recorder {
     }
 
     @discardableResult
-    func stopRecording() async throws(CaptureError) -> RecordingJournal {
+    func stopRecording() async throws(CaptureError) -> CaptureSummary {
         guard let session = stopping ?? session else { throw .notRecording }
         guard !isStopping else { throw .notRecording }
         stopping = session
@@ -75,11 +77,19 @@ public actor CoreAudioRecorder: Recorder {
             && !summary.systemHeardSound
             && summary.journal.segments.reduce(0) { $0 + $1.duration } > 20
         if let failure = summary.writeFailure { lastProblems.append(failure) }
-        return summary.journal
+        return summary
     }
 
     public func stop() async throws {
-        try await stopRecording()
+        // Capture has already ended when a write failure is reported, so a retry accepts the audio that was saved.
+        if reportedWriteFailure {
+            reportedWriteFailure = false
+            return
+        }
+        if let failure = try await stopRecording().writeFailure {
+            reportedWriteFailure = true
+            throw failure
+        }
     }
 
     public static func recover(in folder: URL) throws(CaptureError) -> RecordingJournal? {
