@@ -1,8 +1,6 @@
 import SwiftUI
 
 public enum TypeScale {
-    public static var clock: Font { .system(size: 34, weight: .semibold) }
-    public static var now: Font { .system(size: 26, weight: .semibold) }
     public static var cardTitle: Font { .system(size: 15, weight: .semibold) }
     public static var todoTitle: Font { .system(size: 14.5, weight: .medium) }
     public static var doneTitle: Font { .system(size: 14) }
