@@ -24,11 +24,11 @@ final class AgentIDs {
         "\(kind.rawValue):\(code(kind, raw))"
     }
 
-    func bind(_ kind: AgentIDKind, raw: String, to code: String) {
-        codes[kind, default: [:]][raw] = code
-        registerRaw(kind, raw: raw, code: code)
-        let canonical = ShortCode.make(kind, raw)
-        if canonical != code { registerRaw(kind, raw: raw, code: canonical) }
+    func rebind(_ kind: AgentIDKind, from old: String, to new: String) {
+        let code = code(kind, old)
+        if raws[kind]?[code] == old { raws[kind]?[code] = new }
+        codes[kind, default: [:]][new] = code
+        registerRaw(kind, raw: new, code: ShortCode.make(kind, new))
     }
 
     private func registerRaw(_ kind: AgentIDKind, raw: String, code: String) {
