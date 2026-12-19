@@ -123,7 +123,7 @@ extension TodayStore {
         }
         sendSchedule(when, to: id, corr: corr) { [weak self] in
             guard let self else { return }
-            self.hidden.remove(id)
+            if !self.writeQueue.isBusy(id) { self.hidden.remove(id) }
             self.actions.failed("Couldn't move it", event: "todo.deferred") { [weak self] in
                 guard let self, let item = self.currentList?.item(id) else { return }
                 _ = self.deferTodo(item, to: when, label: label, properties: properties)

@@ -148,10 +148,12 @@ extension TodayStore {
     private func trash(_ id: TodoID) {
         hidden.insert(id)
         let provider = provider
+        let work = writeQueue.add(for: id, within: writeTimeout) { try await provider.apply(.trash, to: id) }
         Task { [weak self] in
+            let result = await work.result
             guard let self else { return }
             do {
-                _ = try await Deadline.run(within: self.writeTimeout) { try await provider.apply(.trash, to: id) }
+                _ = try result.get()
             } catch {
                 StateLog.state.error("Removing a to-do failed: \(String(describing: error), privacy: .public)")
                 self.hidden.remove(id)

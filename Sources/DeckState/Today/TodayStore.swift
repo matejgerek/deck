@@ -34,7 +34,7 @@ public final class TodayStore {
     var selectedID: TodoID?
     var picksDoneRow = false
     var picksOlderRow = false
-    var overrides: [TodoID: TodoOverride] = [:] {
+    var overrides: [TodoID: OptimisticOverride<TodoChange>] = [:] {
         didSet { rebuildList() }
     }
     var created: [LocalTodo] = [] {
@@ -57,6 +57,7 @@ public final class TodayStore {
     @ObservationIgnored var fieldsActivated = 0
     @ObservationIgnored private var watch: Task<Void, Never>?
 
+    let writeQueue = WriteQueue<TodoID>()
     let provider: any TodoProvider
     let actions: ActionCenter
     let focus: FocusModel
@@ -199,14 +200,13 @@ public final class TodayStore {
         let window = TimeInterval(timing.confirm.components.seconds)
         let base = Dictionary(snapshot.todos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         overrides = overrides.filter { id, override in
-            guard let sentAt = override.sentAt else { return true }
-            guard let todo = base[id] else { return created.contains { $0.realID == id } && moment.timeIntervalSince(sentAt) < window }
-            return !override.isSatisfied(by: todo) && moment.timeIntervalSince(sentAt) < window
+            let isListed = base[id] != nil || created.contains { $0.realID == id }
+            return (isListed || !override.isSent) && override.isNeeded(over: base[id], at: moment, window: window)
         }
         created.removeAll { local in
             guard let realID = local.realID, let createdAt = local.createdAt else { return false }
             return base[realID] != nil || moment.timeIntervalSince(createdAt) >= window
         }
-        hidden = hidden.filter { base[$0] != nil }
+        hidden = hidden.filter { base[$0] != nil || writeQueue.isBusy($0) }
     }
 }
