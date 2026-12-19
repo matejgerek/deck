@@ -33,6 +33,7 @@ public final class MeetingPanelStore {
     let copiedBeat: Duration
     let highlightBeat: Duration
     let activity: ActivityTracker
+    @ObservationIgnored var findResults: FindResults?
     @ObservationIgnored private var watch: Task<Void, Never>?
     @ObservationIgnored private var leaving: Task<Void, Never>?
     @ObservationIgnored private var fading: Task<Void, Never>?
@@ -281,6 +282,7 @@ public final class MeetingPanelStore {
 
     func resetTranscriptTools() {
         findQuery = ""
+        findResults = nil
         speakerFilter = nil
         renamingSpeaker = nil
         renameText = ""
