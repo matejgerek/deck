@@ -116,7 +116,7 @@ extension TodayStore {
 
     private func startGrace(_ id: TodoID, original: Todo, corr: String, properties: [String: ActivityValue]) {
         lingering.insert(id)
-        graceIntents[id] = TodoGraceIntent(corr: corr, properties: properties)
+        graceIntents[id] = TodoGraceIntent(corr: corr, origin: ActivityOrigin.current, properties: properties)
         graceTasks[id] = Task { [weak self] in
             guard let self else { return }
             try? await Task.sleep(for: self.timing.grace)
