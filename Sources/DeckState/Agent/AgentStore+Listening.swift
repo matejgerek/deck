@@ -87,7 +87,11 @@ extension AgentStore {
         show(.idle)
         let dictation = services.dictation
         let opened = session.opened
+        opened.cancel()
+        // Reaches a start still in flight; the queue holds the next start until it is done.
+        let interrupted = Task { await dictation.cancel() }
         queued {
+            await interrupted.value
             if case .success = await opened.value {
                 await dictation.cancel()
             }
