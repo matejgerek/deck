@@ -76,12 +76,11 @@ enum AddTodosTool: AgentTool {
     }
 
     private static func bindWhenConfirmed(_ local: TodoID, in context: ToolContext) {
-        let code = context.ids.code(.todo, local.rawValue)
         let today = context.stores.today
         let ids = context.ids
         Task { @MainActor in
             guard let real = await today.confirmedID(of: local) else { return }
-            ids.bind(.todo, raw: real.rawValue, to: code)
+            ids.rebind(.todo, from: local.rawValue, to: real.rawValue)
         }
     }
 }
