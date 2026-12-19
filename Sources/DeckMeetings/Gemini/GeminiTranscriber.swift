@@ -8,13 +8,14 @@ struct GeminiTranscriber: TranscriptionProvider {
     var ledger: SpendLedger?
     var wordTimestamps = true
     var requestTimeout: TimeInterval = 900
+    var firstRetryDelay: Double = 5
     var maximumRetryDelay: Double = 90
     var pricing = GeminiPricing()
     var session: URLSession = .shared
 
     var name: String { model }
 
-    var isReady: Bool { apiKey() != nil }
+    var isReady: Bool { apiKey()?.isEmpty == false }
 
     var limits: TranscriptionLimits {
         TranscriptionLimits(
@@ -73,8 +74,8 @@ struct GeminiTranscriber: TranscriptionProvider {
         let previousWords = cache?.load(piece.key)
             .flatMap { try? parser.turns(Data($0.body.utf8), duration: piece.duration) }
             .map { $0.reduce(0) { $0 + max($1.words.count, $1.text.split(separator: " ").count) } } ?? -1
-        let newWords = parsed?.turns.reduce(0) { $0 + max($1.words.count, $1.text.split(separator: " ").count) } ?? -1
-        if newWords >= previousWords {
+        let newWords = parsed?.turns.reduce(0) { $0 + max($1.words.count, $1.text.split(separator: " ").count) }
+        if let newWords, newWords >= previousWords {
             cache?.save(CachedResponse(
                 model: model,
                 settings: settingsKey(vocabulary: piece.vocabulary),
@@ -139,6 +140,7 @@ struct GeminiTranscriber: TranscriptionProvider {
     private func send(_ request: URLRequest, attempts: Int) async throws(MeetingsError) -> Data {
         var remaining = attempts
         while true {
+            let backoff = firstRetryDelay * pow(2, Double(attempts - remaining))
             remaining -= 1
             let data: Data
             let response: URLResponse
@@ -148,22 +150,34 @@ struct GeminiTranscriber: TranscriptionProvider {
                 throw .timedOut(.transcript)
             } catch {
                 if Task.isCancelled { throw .timedOut(.transcript) }
-                if remaining > 0 { continue }
-                throw .requestFailed(status: 0, message: (error as NSError).localizedDescription)
+                guard remaining > 0 else {
+                    throw .requestFailed(status: 0, message: (error as NSError).localizedDescription)
+                }
+                try await pause(seconds: backoff)
+                continue
             }
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             if status == 200 { return data }
             let failure = GeminiError(data)
             MeetingsLog.logger.error("Gemini answered \(status): \(failure.summary, privacy: .public)")
-            let delay = failure.retryDelay ?? 5
+            let delay = failure.retryDelay ?? retryAfter(response) ?? backoff
             guard remaining > 0, [429, 500, 502, 503, 504].contains(status), delay <= maximumRetryDelay else {
                 throw .requestFailed(status: status, message: failure.summary)
             }
-            do {
-                try await Task.sleep(for: .seconds(delay + 1))
-            } catch {
-                throw .timedOut(.transcript)
-            }
+            try await pause(seconds: delay + 1)
+        }
+    }
+
+    private func retryAfter(_ response: URLResponse) -> Double? {
+        let header = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Retry-After")
+        return header.flatMap(Int.init).map { Double(max(0, $0)) }
+    }
+
+    private func pause(seconds: Double) async throws(MeetingsError) {
+        do {
+            try await Task.sleep(for: .seconds(seconds))
+        } catch {
+            throw .timedOut(.transcript)
         }
     }
 }
