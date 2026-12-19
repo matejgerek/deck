@@ -3,7 +3,7 @@ import Foundation
 import Security
 
 struct Keychain: SecretStore {
-    var service = "com.matejgerek.deck"
+    var service = BuildFlavor.isDevelopment ? "com.matejgerek.deck.dev" : "com.matejgerek.deck"
 
     func contains(_ kind: SecretKind) -> Bool {
         contains(account: kind.rawValue)
@@ -32,7 +32,13 @@ struct Keychain: SecretStore {
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: AnyObject?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        guard status == errSecSuccess, let data = result as? Data else {
+            if status != errSecItemNotFound {
+                AppLog.app.error("Couldn't read \(account, privacy: .public) from the Keychain: OSStatus \(status, privacy: .public)")
+            }
+            return nil
+        }
         return String(data: data, encoding: .utf8)
     }
 
