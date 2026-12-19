@@ -9,25 +9,25 @@ public actor SpeechDictation: Dictation {
     private static let installLimit: Duration = .seconds(300)
     private static let tapFrames: AVAudioFrameCount = 4096
 
+    private var opening: DictationSession?
     private var session: DictationSession?
     private var generation = 0
     private var installing: Set<String> = []
     private var supported: [String: Locale] = [:]
     private var installed: Set<String> = []
-    private var microphoneAllowed = false
     private var audio: DictationAudio?
 
     public init() {}
 
     // Readies everything a press needs without turning the microphone on, so the first press starts as fast as later ones.
     public func prewarm(locale: Locale) async {
-        guard session == nil, SpeechTranscriber.isAvailable,
+        guard opening == nil, session == nil, SpeechTranscriber.isAvailable,
               AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
               let resolved = try? await supportedLocale(for: locale) else { return }
         let transcriber = Self.transcriber(for: resolved)
         guard await AssetInventory.status(forModules: [transcriber]) == .installed else { return }
         installed.insert(resolved.identifier)
-        guard session == nil, let ready = try? await audio(for: transcriber, locale: resolved) else { return }
+        guard opening == nil, session == nil, let ready = try? await audio(for: transcriber, locale: resolved) else { return }
         let analyzer = Self.analyzer(for: transcriber)
         try? await Self.prepare(analyzer, format: ready.target)
         await analyzer.cancelAndFinishNow()
@@ -36,20 +36,16 @@ public actor SpeechDictation: Dictation {
 
     public func start(locale: Locale) async throws(DictationError) -> AsyncStream<String> {
         let pressed = ContinuousClock.now
-        await session?.cancel()
-        session = nil
         generation += 1
         let current = generation
+        await release()
         guard SpeechTranscriber.isAvailable else { throw .unavailable }
         let resolved = try await supportedLocale(for: locale)
-        if !microphoneAllowed {
-            try await Self.requireMicrophone()
-            microphoneAllowed = true
-        }
+        try await Self.requireMicrophone()
         let transcriber = Self.transcriber(for: resolved)
         try await requireAssets(for: transcriber, locale: resolved)
         let ready = try await audio(for: transcriber, locale: resolved)
-        guard current == generation else { return Self.ended() }
+        guard current == generation, !Task.isCancelled else { return Self.ended() }
 
         let (input, inputSink) = AsyncStream<AnalyzerInput>.makeStream()
         try capture(with: ready, into: inputSink)
@@ -64,18 +60,19 @@ public actor SpeechDictation: Dictation {
             partials: partialsSink,
             transcript: transcript
         )
+        opening = started
         do {
             try await Self.prepare(analyzer, format: ready.target)
+            guard current == generation else { return Self.ended() }
             try await analyzer.start(inputSequence: input)
         } catch {
+            guard current == generation else { return Self.ended() }
             AgentIOLog.logger.error("Dictation could not start: \(String(describing: error), privacy: .public)")
-            await started.cancel()
+            await release()
             throw error as? DictationError ?? .audioFailed
         }
-        guard current == generation else {
-            await started.cancel()
-            return Self.ended()
-        }
+        guard current == generation else { return Self.ended() }
+        opening = nil
         session = started
         let analyzing = ContinuousClock.now - pressed
         AgentIOLog.logger.notice(
@@ -86,7 +83,10 @@ public actor SpeechDictation: Dictation {
 
     public func finish() async throws(DictationError) -> String {
         generation += 1
-        guard let finishing = session else { return "" }
+        guard let finishing = session else {
+            await release()
+            return ""
+        }
         session = nil
         finishing.stopAudio()
         let analyzer = finishing.analyzer
@@ -112,9 +112,16 @@ public actor SpeechDictation: Dictation {
 
     public func cancel() async {
         generation += 1
-        guard let cancelled = session else { return }
+        await release()
+    }
+
+    // The tap comes off before the first suspension, so a start that runs meanwhile finds the engine free.
+    private func release() async {
+        guard let released = opening ?? session else { return }
+        opening = nil
         session = nil
-        await cancelled.cancel()
+        released.stopAudio()
+        await released.cancel()
     }
 
     // Audio starts before the analyzer is ready; the input stream holds what the microphone hears meanwhile.
