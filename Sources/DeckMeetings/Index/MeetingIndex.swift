@@ -34,16 +34,15 @@ final class MeetingIndex: Sendable {
     }
 
     private static func isDamage(_ error: DatabaseError) -> Bool {
-        [.SQLITE_CORRUPT, .SQLITE_NOTADB, .SQLITE_ERROR].contains(error.resultCode)
+        [.SQLITE_CORRUPT, .SQLITE_NOTADB].contains(error.resultCode)
     }
 
     private static func moveAside(_ url: URL) throws {
         let files = FileManager.default
         let path = url.path(percentEncoded: false)
-        for suffix in ["-journal", "-wal", "-shm", ""] {
-            let damaged = "\(path).damaged\(suffix)"
-            if files.fileExists(atPath: damaged) { try files.removeItem(atPath: damaged) }
-            if files.fileExists(atPath: path + suffix) { try files.moveItem(atPath: path + suffix, toPath: damaged) }
+        let stamp = Int(Date().timeIntervalSince1970)
+        for suffix in ["-journal", "-wal", "-shm", ""] where files.fileExists(atPath: path + suffix) {
+            try files.moveItem(atPath: path + suffix, toPath: "\(path).damaged-\(stamp)\(suffix)")
         }
     }
 
