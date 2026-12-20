@@ -2,10 +2,11 @@ import DeckState
 import SwiftUI
 
 struct PillCountdownBar: View {
+    @Environment(\.animationsPaused) private var animationsPaused
     var ending: RecordingEnding
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: Motion.countdownTick)) { context in
+        TimelineView(TickSchedule(interval: Motion.countdownTick, paused: animationsPaused)) { context in
             GeometryReader { proxy in
                 Rectangle()
                     .fill(Palette.dark.warn)

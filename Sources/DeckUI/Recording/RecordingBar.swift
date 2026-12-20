@@ -56,7 +56,7 @@ public struct RecordingBar: View {
         case let .ready(session, suggestions):
             RecordDot(color: palette.ok)
             line(session.title, " summary is ready · \(RecordingText.suggestions(suggestions))")
-            MeetingButton(title: "Review V", style: .primary) { click("meetings.openLatest") { onReview() } }
+            MeetingButton(title: "Review", key: "V", style: .primary) { click("meetings.openLatest") { onReview() } }
         case let .failed(session, failure):
             RecordDot(color: palette.record)
             line(session.title, " · \(RecordingText.failure(failure))")

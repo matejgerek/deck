@@ -40,7 +40,7 @@ public enum CaptureProbe {
         do {
             try await recorder.start(into: folder)
             try? await Task.sleep(for: .seconds(seconds))
-            let journal = try await recorder.stopRecording()
+            let journal = try await recorder.stopRecording().journal
             report.journalPhase = journal.phase.rawValue
             report.tracks = journal.tracks ?? []
             for segment in journal.segments {

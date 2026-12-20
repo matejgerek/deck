@@ -56,13 +56,16 @@ enum GetActivityTool: AgentTool {
         let digits = text.prefix { $0.isNumber }
         if let count = Int(digits), count > 0 {
             let unit = String(text.dropFirst(digits.count)).trimmed
-            let minutes: Int? = switch unit.first {
-            case nil, "m": count
-            case "h": count * 60
-            case "d": count * 24 * 60
+            let minutes: Double? = switch unit.first {
+            case nil, "m": Double(count)
+            case "h": Double(count) * 60
+            case "d": Double(count) * 24 * 60
             default: nil
             }
-            if let minutes, !unit.contains(":") { return now.addingTimeInterval(-Double(minutes * 60)) }
+            if let minutes, !unit.contains(":") {
+                let start = now.addingTimeInterval(-minutes * 60)
+                return start > .distantPast ? start : nil
+            }
         }
         return clock.moment(text)
     }

@@ -16,12 +16,13 @@ public final class ScheduleStore {
     var selectedRow: ScheduleRowID?
     var localEvents: [LocalEvent] = []
     var settledCreates: [EventID: EventID] = [:]
-    var eventOverrides: [EventID: EventOverride] = [:]
+    var eventOverrides: [EventID: OptimisticOverride<EventEdit>] = [:]
     var hiddenEvents: Set<EventID> = []
     var knownCalendars: [CalendarInfo] = []
 
     let actions: ActionCenter
     let focus: FocusModel
+    let writeQueue = WriteQueue<EventID>()
     let provider: any CalendarProvider
     let calendar: Calendar
     let clock: @Sendable () -> Date
@@ -136,8 +137,8 @@ public final class ScheduleStore {
         activity.noteCard("schedule", provider: "calendar", health: health, state: state, result: result)
         if case let .success(day) = result {
             knownCalendars = day.calendarOrder.compactMap { day.calendars[$0] }
-            reconcile(with: day.events)
-            await loadTomorrow(dayInterval(from: today.end), calendars: day, now: moment)
+            await loadTomorrow(dayInterval(from: today.end), calendars: day)
+            reconcile(with: day.events + (tomorrow?.events ?? []))
         }
     }
 

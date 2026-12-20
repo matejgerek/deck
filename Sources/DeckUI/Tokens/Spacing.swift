@@ -9,7 +9,6 @@ public enum Spacing {
     public static let l: CGFloat = 10
     public static let xl: CGFloat = 12
     public static let xxl: CGFloat = 16
-    public static let gap: CGFloat = 20
     public static let columnGap: CGFloat = 24
     public static let rowVertical: CGFloat = 9
     public static let rowHorizontal: CGFloat = 12

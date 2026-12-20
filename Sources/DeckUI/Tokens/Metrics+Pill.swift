@@ -2,6 +2,7 @@ import CoreGraphics
 
 extension Metrics {
     public static let pillHeight: CGFloat = 36
+    public static let pillTitleMax: CGFloat = 360
     public static let pillCountdown: CGFloat = 2
     public static let pillWindowWidth: CGFloat = 760
     public static let pillWindowHeight: CGFloat = 80

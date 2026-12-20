@@ -14,15 +14,20 @@ enum EventLookup {
             return direct
         }
         let day: TimeInterval = 86_400
-        let predicate = store.predicateForEvents(
-            withStart: occurrence.addingTimeInterval(-day),
-            end: occurrence.addingTimeInterval(day),
-            calendars: direct?.calendar.map { [$0] }
-        )
-        guard let found = store.events(matching: predicate).first(where: {
-            matches($0, identifier: identifier, occurrence: occurrence)
-        }) else { throw .eventNotFound }
-        return found
+        // A moved occurrence keeps its original date but is searched by its new one; EventKit caps a search at four years.
+        for reach in [day, 730 * day] {
+            let predicate = store.predicateForEvents(
+                withStart: occurrence.addingTimeInterval(-reach),
+                end: occurrence.addingTimeInterval(reach),
+                calendars: direct?.calendar.map { [$0] }
+            )
+            if let found = store.events(matching: predicate).first(where: {
+                matches($0, identifier: identifier, occurrence: occurrence)
+            }) {
+                return found
+            }
+        }
+        throw .eventNotFound
     }
 
     static func calendar(_ id: CalendarID, in store: EKEventStore) throws(CalendarError) -> EKCalendar {

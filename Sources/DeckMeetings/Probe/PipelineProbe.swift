@@ -27,7 +27,7 @@ public enum PipelineProbe {
         let needsKey = options.step != .summary
         let transcriber = GeminiTranscriber(
             apiKey: { needsKey ? apiKey() : nil },
-            cache: ResponseCache(directory: cache.appending(path: "transcription", directoryHint: .isDirectory)),
+            cache: ResponseCache(directory: cache.appending(path: "transcription", directoryHint: .isDirectory), lifetime: nil),
             ledger: ledger
         )
         let extractor = options.model.map { ClaudeExtractor(model: $0, ledger: ledger) } ?? ClaudeExtractor(ledger: ledger)

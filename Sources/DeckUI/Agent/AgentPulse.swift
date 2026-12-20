@@ -3,6 +3,7 @@ import SwiftUI
 struct AgentPulse<S: InsettableShape>: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.animationsPaused) private var animationsPaused
     var shape: S
     var period: Double
 
@@ -11,7 +12,7 @@ struct AgentPulse<S: InsettableShape>: View {
         if reduceMotion {
             halo(Metrics.agentRingSpread / 2, color)
         } else {
-            TimelineView(.animation(minimumInterval: Motion.pulseFrame)) { context in
+            TimelineView(.animation(minimumInterval: Motion.pulseFrame, paused: animationsPaused)) { context in
                 halo(Metrics.agentRingSpread * Motion.wave(at: context.date, period: period), color)
             }
         }

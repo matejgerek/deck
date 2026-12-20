@@ -37,7 +37,10 @@ struct DoneRow: View {
         .contentShape(shape)
         .onTapGesture(perform: toggle)
         .padding(.top, Spacing.s)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction(.default, toggle)
     }
 }

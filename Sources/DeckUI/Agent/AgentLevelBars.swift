@@ -3,12 +3,13 @@ import SwiftUI
 struct AgentLevelBars: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.animationsPaused) private var animationsPaused
 
     var body: some View {
         if reduceMotion {
             bars(at: .zero)
         } else {
-            TimelineView(.animation(minimumInterval: Motion.levelUpdate)) { context in
+            TimelineView(.animation(minimumInterval: Motion.levelUpdate, paused: animationsPaused)) { context in
                 bars(at: context.date.timeIntervalSinceReferenceDate)
             }
         }

@@ -51,8 +51,8 @@ public struct ScheduleCard: View {
 
     @ViewBuilder
     private func tomorrow(_ agenda: ScheduleAgenda?) -> some View {
-        if let day = store.tomorrow {
-            if day.events.isEmpty {
+        if let agenda {
+            if agenda.entries.isEmpty {
                 CardMessage(text: "Nothing scheduled tomorrow")
             } else {
                 list(agenda)
@@ -94,6 +94,8 @@ public struct ScheduleCard: View {
                             rowView(row, selected: selected)
                                 .id(row.id)
                                 .onTapGesture { click("schedule.select") { store.select(row: row.id) } }
+                                .accessibilityAddTraits(selected == row.id ? [.isButton, .isSelected] : .isButton)
+                                .accessibilityAction { click("schedule.select") { store.select(row: row.id) } }
                         }
                         if agenda.showsNowLineAtEnd {
                             NowLine(now: agenda.now)

@@ -17,7 +17,7 @@ struct EventRow: View {
             Text(event.isAllDay ? "all day" : DeckFormat.time(event.start))
                 .font(TypeScale.time)
                 .foregroundStyle(palette.text2)
-                .frame(width: Metrics.timeColumn, alignment: .leading)
+                .frame(width: DeckFormat.timeColumn, alignment: .leading)
                 .padding(.top, Spacing.hairline)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(event.title)
@@ -31,6 +31,7 @@ struct EventRow: View {
         .fixedSize(horizontal: false, vertical: true)
         .opacity(entry.phase == .past || entry.isDeclined ? Metrics.pastOpacity : 1)
         .agentRing(.event(event.id))
+        .accessibilityElement(children: .combine)
     }
 
     private func details(_ palette: Palette) -> some View {

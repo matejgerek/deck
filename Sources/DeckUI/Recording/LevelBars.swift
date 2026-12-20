@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LevelBars: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var levels: [Double]
 
     var body: some View {
@@ -14,7 +15,7 @@ struct LevelBars: View {
             }
         }
         .frame(height: Metrics.levelBarsHeight)
-        .animation(.linear(duration: Motion.levelUpdate), value: levels)
+        .animation(reduceMotion ? nil : .linear(duration: Motion.levelUpdate), value: levels)
         .accessibilityHidden(true)
     }
 }

@@ -31,6 +31,7 @@ public struct OverlayView<Left: View, Centre: View, Right: View, Floating: View>
             let top = max(Metrics.overlayTop, (proxy.size.height * Metrics.overlayTopShare).rounded())
             board(top: top).environment(\.overlayTop, top)
         }
+        .environment(\.animationsPaused, !focus.isPresented)
     }
 
     private func board(top: CGFloat) -> some View {
@@ -38,11 +39,12 @@ public struct OverlayView<Left: View, Centre: View, Right: View, Floating: View>
         return ZStack(alignment: .top) {
             Rectangle().fill(.ultraThinMaterial).overlay(palette.scrim).ignoresSafeArea()
             HStack(alignment: .top, spacing: Spacing.columnGap) {
-                column(left, area: .meetings, width: Metrics.leftColumn)
-                column(centre, area: .today, width: Metrics.centreColumn)
-                column(right, area: .schedule, width: Metrics.rightColumn)
+                column(left, area: .meetings).frame(width: Metrics.leftColumn)
+                column(centre, area: .today).frame(maxWidth: Metrics.centreColumn)
+                column(right, area: .schedule).frame(width: Metrics.rightColumn)
             }
             .frame(maxHeight: Metrics.boardMaxHeight, alignment: .top)
+            .padding(.horizontal, Spacing.xl)
             .padding(.top, top)
             .padding(.bottom, Metrics.overlayBottom)
             HintBar(registry: registry)
@@ -53,12 +55,11 @@ public struct OverlayView<Left: View, Centre: View, Right: View, Floating: View>
         .environment(\.click, ClickRouter(registry: registry))
     }
 
-    private func column(_ content: some View, area: FocusArea, width: CGFloat) -> some View {
+    private func column(_ content: some View, area: FocusArea) -> some View {
         let state: ColumnFocus = focus.area == area ? .focused : .unfocused
         return content
             .environment(\.columnFocus, state)
             .opacity(state == .unfocused ? Metrics.unfocusedColumnOpacity : 1)
-            .frame(width: width, alignment: .top)
             .frame(maxHeight: .infinity, alignment: .top)
     }
 }

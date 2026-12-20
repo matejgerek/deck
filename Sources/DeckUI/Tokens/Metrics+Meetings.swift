@@ -7,7 +7,6 @@ extension Metrics {
     public static let renameChoicesMax: CGFloat = 180
     public static let panelWidth: CGFloat = 940
     public static let panelHeight: CGFloat = 660
-    public static let panelTop: CGFloat = 48
     public static let panelAside: CGFloat = 400
     public static let recordingBarHeight: CGFloat = 52
     public static let recordDot: CGFloat = 8

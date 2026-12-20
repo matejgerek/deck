@@ -54,7 +54,7 @@ public struct RecordingPill: View {
             } else {
                 capsule(trailing: Spacing.pillLeading) {
                     RecordDot(color: palette.record)
-                    Text(session.title).fontWeight(.semibold).lineLimit(1)
+                    Text(session.title).fontWeight(.semibold).lineLimit(1).frame(maxWidth: Metrics.pillTitleMax)
                     RecordingClock(store: recording).foregroundStyle(MeetingsPalette.dark.indicatorSubtle)
                 }
                 .accessibilityLabel("Recording \(session.title)")
@@ -66,7 +66,7 @@ public struct RecordingPill: View {
 
     private func titled(_ title: String, _ rest: String) -> some View {
         HStack(spacing: Spacing.xs) {
-            Text(title).fontWeight(.semibold).lineLimit(1)
+            Text(title).fontWeight(.semibold).lineLimit(1).frame(maxWidth: Metrics.pillTitleMax)
             Text(rest).foregroundStyle(MeetingsPalette.dark.indicatorSubtle)
         }
     }

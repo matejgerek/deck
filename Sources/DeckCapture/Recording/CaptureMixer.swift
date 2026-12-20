@@ -81,7 +81,11 @@ final class CaptureMixer: @unchecked Sendable {
             writer.record(tracks: [microphone.diagnostics, system.diagnostics])
             status.yield(.idle)
             return Result { () throws(CaptureError) -> CaptureSummary in
-                try writer.finish()
+                if writeFailure == nil {
+                    try writer.finish()
+                } else {
+                    try writer.finishAfterFailure()
+                }
                 return CaptureSummary(journal: writer.journal, systemHeardSound: system.heardSound, writeFailure: writeFailure)
             }
         }

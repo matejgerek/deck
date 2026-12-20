@@ -31,7 +31,11 @@ struct SuggestionRow: View {
             switch display {
             case .pending:
                 MeetingButton(title: "✓", height: Metrics.itemButton, action: onAdd)
+                    .accessibilityLabel("Add suggested to-do")
+                    .help("Add suggested to-do")
                 MeetingButton(title: "✕", height: Metrics.itemButton, action: onSkip)
+                    .accessibilityLabel("Skip suggested to-do")
+                    .help("Skip suggested to-do")
             case .added:
                 Text("✓ Added").font(TypeScale.note).foregroundStyle(palette.ok).fixedSize()
             case .skipped:

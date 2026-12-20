@@ -6,7 +6,7 @@ import Observation
 @Observable
 public final class MeetingPanelStore {
     public internal(set) var detail: MeetingDetail?
-    public internal(set) var problem: String?
+    public private(set) var problem: String?
     public private(set) var tab: MeetingPanelTab = .summary
     public private(set) var selection = 0
     public private(set) var justCopied = false
@@ -33,7 +33,9 @@ public final class MeetingPanelStore {
     let copiedBeat: Duration
     let highlightBeat: Duration
     let activity: ActivityTracker
+    @ObservationIgnored var findResults: FindResults?
     @ObservationIgnored private var watch: Task<Void, Never>?
+    @ObservationIgnored private var opening: Task<Void, Never>?
     @ObservationIgnored private var leaving: Task<Void, Never>?
     @ObservationIgnored private var fading: Task<Void, Never>?
     @ObservationIgnored private var pendingSentence: String?
@@ -116,12 +118,15 @@ public final class MeetingPanelStore {
             return
         }
         let pipeline = pipeline
-        Task { [weak self] in
+        opening?.cancel()
+        opening = Task { [weak self] in
             guard let self else { return }
             do {
                 let detail = try await Deadline.run(within: self.timeout) { try await pipeline.meeting(id) }
+                guard !Task.isCancelled else { return }
                 self.show(detail, via: via)
             } catch {
+                guard !Task.isCancelled else { return }
                 StateLog.state.error("Meeting didn't open: \(String(describing: error), privacy: .public)")
             }
         }
@@ -136,6 +141,7 @@ public final class MeetingPanelStore {
         for layer in [FocusLayer.meetingDelete, .transcriptFind, .speakerRename, .meeting] {
             focus.remove(layer, cancelled: layer != .meeting)
         }
+        opening?.cancel()
         leaving?.cancel()
         fading?.cancel()
         justCopied = false
@@ -249,6 +255,7 @@ public final class MeetingPanelStore {
     }
 
     private func show(_ detail: MeetingDetail, at sentence: String? = nil, via: MeetingOpenVia?) {
+        opening?.cancel()
         if let via { logOpen(detail, via: via) }
         self.detail = detail
         problem = nil
@@ -281,6 +288,7 @@ public final class MeetingPanelStore {
 
     func resetTranscriptTools() {
         findQuery = ""
+        findResults = nil
         speakerFilter = nil
         renamingSpeaker = nil
         renameText = ""

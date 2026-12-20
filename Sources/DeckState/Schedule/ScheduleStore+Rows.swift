@@ -65,9 +65,13 @@ extension ScheduleStore {
         return DateInterval(start: start, end: end)
     }
 
-    func loadTomorrow(_ interval: DateInterval, calendars today: ScheduleDay, now moment: Date) async {
+    func loadTomorrow(_ interval: DateInterval, calendars today: ScheduleDay) async {
         let provider = provider
-        let events = try? await Deadline.run(within: timeout) { try await provider.events(in: interval) }
-        tomorrow = events.map { ScheduleDay(events: $0, calendars: today.calendars, now: moment, calendarOrder: today.calendarOrder) }
+        let loaded = try? await Deadline.run(within: timeout) { try await provider.events(in: interval) }
+        guard let events = loaded else {
+            if tomorrow?.now != interval.start { tomorrow = nil }
+            return
+        }
+        tomorrow = ScheduleDay(events: events, calendars: today.calendars, now: interval.start, calendarOrder: today.calendarOrder)
     }
 }

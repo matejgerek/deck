@@ -108,7 +108,12 @@ public actor EventKitCalendarProvider: CalendarProvider {
         try ensureAccess()
         let event = try EventLookup.event(edit.event, in: store)
         try EventEditing.ensureEditable(event)
-        try EventEditing.apply(edit, to: event, span: span, in: store)
+        do {
+            try EventEditing.apply(edit, to: event, span: span, in: store)
+        } catch {
+            store.reset()
+            throw error
+        }
         guard event.hasChanges else { return }
         try EventEditing.save(event, span: span, in: store)
         log.notice("Updated an event (\(span.rawValue, privacy: .public))")

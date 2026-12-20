@@ -8,9 +8,7 @@ struct PieceAudio: Sendable {
 
     func url(for plan: PiecePlan) throws(MeetingsError) -> URL {
         let url = scratch.appending(path: "\(plan.baseKey).m4a")
-        if !FileManager.default.fileExists(atPath: url.path) {
-            try mixer.export(layout, from: plan.start, to: plan.end, gains: gains, into: url)
-        }
+        try mixer.export(layout, from: plan.start, to: plan.end, gains: gains, into: url)
         return url
     }
 

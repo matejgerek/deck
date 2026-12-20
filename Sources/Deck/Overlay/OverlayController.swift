@@ -87,12 +87,26 @@ final class OverlayController {
         return app
     }
 
+    // Links in notes can come from anyone. Schemes that run something or reach a file or host stay closed;
+    // the rest open, because notes often link into other apps.
+    private static let blockedSchemes: Set<String> = [
+        "file", "smb", "cifs", "afp", "nfs", "dav", "davs", "ftp", "ftps", "sftp",
+        "ssh", "telnet", "vnc", "x-man-page", "javascript", "data", "applescript", "shortcuts",
+    ]
+
     private func open(_ url: URL) {
-        hide(via: "link_open", source: .click)
         if let link = DeepLink(url: url) {
+            // Showing again resets every layer, so open cards have to wind down first, as they do on hide.
+            focus.dismiss()
             onDeckLink(link)
-        } else {
-            NSWorkspace.shared.open(url)
+            return
         }
+        guard let scheme = url.scheme?.lowercased(), !Self.blockedSchemes.contains(scheme) else {
+            AppLog.app.notice("Blocked a \(url.scheme ?? "schemeless", privacy: .public) link")
+            NSSound.beep()
+            return
+        }
+        hide(via: "link_open", source: .click, restoringFocus: false)
+        NSWorkspace.shared.open(url)
     }
 }

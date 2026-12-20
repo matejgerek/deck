@@ -10,7 +10,7 @@ final class AgentPillController {
     private var belowRecording = false
 
     init(agent: AgentStore, recording: RecordingStore, focus: FocusModel, open: @escaping @MainActor () -> Void) {
-        let content = AgentPillContent(store: agent, open: open) { [weak self] size in self?.resize(size) }
+        let content = AgentPillContent(store: agent, focus: focus, open: open) { [weak self] size in self?.resize(size) }
         let hosting = FirstClickHostingView(rootView: content)
         hosting.sizingOptions = []
         panel.contentView = hosting

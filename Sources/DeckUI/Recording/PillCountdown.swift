@@ -2,11 +2,12 @@ import DeckState
 import SwiftUI
 
 struct PillCountdown: View {
+    @Environment(\.animationsPaused) private var animationsPaused
     var ending: RecordingEnding
     var subtle = MeetingsPalette.dark.indicatorSubtle
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: Motion.countdownTick)) { context in
+        TimelineView(TickSchedule(interval: Motion.countdownTick, paused: animationsPaused)) { context in
             HStack(spacing: Spacing.xs) {
                 Text(RecordingText.ending(ending.reason)).fontWeight(.semibold)
                 Text("Stopping in").foregroundStyle(subtle)

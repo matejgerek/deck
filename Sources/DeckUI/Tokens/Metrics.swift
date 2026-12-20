@@ -13,6 +13,7 @@ public enum Metrics {
     public static let checkboxStroke: CGFloat = 1.5
     public static let calendarBar: CGFloat = 3
     public static let timeColumn: CGFloat = 44
+    public static let twelveHourTimeColumn: CGFloat = 64
     public static let keycapMinWidth: CGFloat = 18
     public static let keycapHeight: CGFloat = 20
     public static let shadowRadius: CGFloat = 30

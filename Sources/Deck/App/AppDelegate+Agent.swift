@@ -30,6 +30,7 @@ extension AppDelegate {
         let isDemo = options.fixtures != nil && BuildFlavor.isDevelopment && !options.liveAgent
         let outside = isDemo ? nil : AgentSocketServer(url: AgentSocket.url(bundleID: BuildFlavor.bundleID))
         let agent = isDemo ? AgentWiring.demo(parts) : AgentWiring.live(parts, outside: outside)
+        outsideSocket = outside
         if let outside {
             Watch.changes(of: parts.outsideEnabled, perform: { outside.setEnabled($0) })
         }

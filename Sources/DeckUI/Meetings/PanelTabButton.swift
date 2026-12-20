@@ -13,7 +13,7 @@ struct PanelTabButton: View {
             HStack(spacing: Spacing.xs) {
                 Text(title)
                 if showsKey {
-                    Keycap("T")
+                    Keycap("T").accessibilityHidden(true)
                 }
             }
             .font(TypeScale.tab)
@@ -26,5 +26,6 @@ struct PanelTabButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

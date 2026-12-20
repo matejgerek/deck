@@ -3,9 +3,10 @@ import SwiftUI
 
 struct SetupStatus: View {
     var state: PermissionState
+    var title: String?
 
     var body: some View {
-        Label(state.title, systemImage: symbol)
+        Label(title ?? state.title, systemImage: symbol)
             .symbolRenderingMode(.multicolor)
             .foregroundStyle(.secondary)
     }

@@ -26,7 +26,7 @@ struct GapRow: View {
             Text(DeckFormat.time(gap.start))
                 .font(TypeScale.time)
                 .foregroundStyle(palette.text3)
-                .frame(width: Metrics.timeColumn, alignment: .leading)
+                .frame(width: DeckFormat.timeColumn, alignment: .leading)
             let free = Text("\(DeckFormat.length(minutes: gap.minutes)) free").foregroundStyle(palette.ok)
             let until = Text("until \(DeckFormat.time(gap.end))").foregroundStyle(palette.text3)
             Text("\(free) \(until)")

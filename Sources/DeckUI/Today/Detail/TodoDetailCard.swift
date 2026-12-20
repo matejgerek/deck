@@ -66,6 +66,7 @@ struct TodoDetailCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let deadline = todo.deadline {
                     Text("⚑ \(DeckFormat.deadline(deadline, today: today))")
+                        .accessibilityLabel("Deadline \(DeckFormat.deadline(deadline, today: today))")
                         .font(TypeScale.caption)
                         .foregroundStyle(deadline <= today ? palette.hot : palette.text2)
                 }
@@ -159,9 +160,18 @@ struct TodoDetailCard: View {
         field == candidate && editing == nil && store.deadlineMenu == nil && store.deferMenu == nil
     }
 
+    private func isCombined(_ candidate: DetailField) -> Bool {
+        switch candidate {
+        case .title, .notes, .checklist: false
+        case .when, .project, .deadline, .meeting: true
+        case .tags: editing != .tags(todo.id)
+        }
+    }
+
     private func box(_ candidate: DetailField, @ViewBuilder content: () -> some View) -> some View {
         DetailFieldBox(
             isRinged: isRinged(candidate),
+            isCombined: isCombined(candidate),
             action: { click("today.detail.focus") { store.focusField(candidate) } },
             content: content
         )

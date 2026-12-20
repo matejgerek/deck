@@ -118,8 +118,8 @@ public final class ClaudeRunner: AgentRunner {
             launched.finishStreams()
         }
 
-        try Self.send(request.prompt, to: launched.input.fileHandleForWriting, child: launched.child)
         let outcome: Result<AgentReply, AgentRunError> = await withTaskCancellationHandler {
+            Self.send(request.prompt, to: launched.input.fileHandleForWriting, sink: sink)
             do throws(AgentRunError) {
                 return .success(try await monitor(launched.events, run: request.run, child: launched.child))
             } catch {
@@ -229,16 +229,17 @@ public final class ClaudeRunner: AgentRunner {
         clocks.withLock { $0[run]?.idle } ?? .zero
     }
 
-    private static func send(_ prompt: String, to handle: FileHandle, child: ChildProcess) throws(AgentRunError) {
-        _ = fcntl(handle.fileDescriptor, F_SETNOSIGPIPE, 1)
-        do {
-            try handle.write(contentsOf: Data(prompt.utf8))
-            try handle.close()
-        } catch {
-            AgentIOLog.logger.error("Could not send the prompt to claude: \(error.localizedDescription, privacy: .public)")
-            try? handle.close()
-            child.terminate(grace: grace)
-            throw .invalidOutput
+    private static func send(_ prompt: String, to handle: FileHandle, sink: AsyncStream<RunEvent>.Continuation) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            _ = fcntl(handle.fileDescriptor, F_SETNOSIGPIPE, 1)
+            do {
+                try handle.write(contentsOf: Data(prompt.utf8))
+                try handle.close()
+            } catch {
+                AgentIOLog.logger.error("Could not send the prompt to claude: \(error.localizedDescription, privacy: .public)")
+                try? handle.close()
+                sink.yield(.promptFailed)
+            }
         }
     }
 

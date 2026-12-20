@@ -18,7 +18,8 @@ public struct DeadlineMenuView: View {
                 selected: menu.selected,
                 title: \.title,
                 hint: { hint($0, menu: menu) },
-                pick: { index in click("today.deadline.menu.pick\(index + 1)") { store.pickDeadline(at: index) } }
+                pick: { index in click("today.deadline.menu.pick\(index + 1)") { store.pickDeadline(at: index) } },
+                cancel: { click("today.deadline.menu.cancel") { store.cancelDeadline() } }
             )
         }
     }

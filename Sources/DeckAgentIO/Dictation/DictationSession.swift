@@ -17,7 +17,6 @@ struct DictationSession {
     }
 
     func cancel() async {
-        stopAudio()
         await analyzer.cancelAndFinishNow()
         transcript.cancel()
         partials.finish()

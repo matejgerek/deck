@@ -3,12 +3,13 @@ import SwiftUI
 struct AgentCaret: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.animationsPaused) private var animationsPaused
 
     var body: some View {
         if reduceMotion {
             caret
         } else {
-            TimelineView(.periodic(from: .now, by: Motion.agentCaret / 2)) { context in
+            TimelineView(TickSchedule(interval: Motion.agentCaret / 2, paused: animationsPaused)) { context in
                 caret.opacity(Motion.cycle(at: context.date, period: Motion.agentCaret) < 0.5 ? 1 : 0)
             }
         }

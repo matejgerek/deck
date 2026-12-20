@@ -36,7 +36,7 @@ Native macOS app, Swift 6.2 in Swift 6 language mode, macOS 26, arm64. SwiftPM p
 - No force unwrap, try! or as! outside Deck/main.swift.
 - Comments are rare: only what code cannot say. No file headers, no doc comments, no commented-out code.
 - Log with os.Logger, one category per module. Audio callbacks: no allocation, locks or logging.
-- Secrets live in the Keychain only (service com.matejgerek.deck). Never print or commit them.
+- Secrets live in the Keychain only (service com.matejgerek.deck, com.matejgerek.deck.dev in dev builds). Never print or commit them.
 
 ## Real data
 - Things: read main.sqlite read-only; never write to it. Write through things:/// URLs or AppleScript.

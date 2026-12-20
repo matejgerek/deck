@@ -8,12 +8,41 @@ final class MeetingIndex: Sendable {
     init(url: URL) throws(MeetingsError) {
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            var configuration = Configuration()
-            configuration.foreignKeysEnabled = true
-            queue = try DatabaseQueue(path: url.path(percentEncoded: false), configuration: configuration)
-            try IndexSchema.migrator().migrate(queue)
+            queue = try Self.openReplacingDamaged(url)
         } catch {
             throw .storage("Opening the meeting index: \(error)")
+        }
+    }
+
+    private static func openReplacingDamaged(_ url: URL) throws -> DatabaseQueue {
+        do {
+            return try open(url)
+        } catch let error as DatabaseError where isDamage(error) {
+            MeetingsLog.logger.error("The meeting index is damaged, starting a new one: \(error, privacy: .public)")
+            try moveAside(url)
+            return try open(url)
+        }
+    }
+
+    private static func open(_ url: URL) throws -> DatabaseQueue {
+        var configuration = Configuration()
+        configuration.foreignKeysEnabled = true
+        configuration.busyMode = .timeout(2)
+        let queue = try DatabaseQueue(path: url.path(percentEncoded: false), configuration: configuration)
+        try IndexSchema.migrator().migrate(queue)
+        return queue
+    }
+
+    private static func isDamage(_ error: DatabaseError) -> Bool {
+        [.SQLITE_CORRUPT, .SQLITE_NOTADB].contains(error.resultCode)
+    }
+
+    private static func moveAside(_ url: URL) throws {
+        let files = FileManager.default
+        let path = url.path(percentEncoded: false)
+        let stamp = Int(Date().timeIntervalSince1970)
+        for suffix in ["-journal", "-wal", "-shm", ""] where files.fileExists(atPath: path + suffix) {
+            try files.moveItem(atPath: path + suffix, toPath: "\(path).damaged-\(stamp)\(suffix)")
         }
     }
 
@@ -139,24 +168,32 @@ final class MeetingIndex: Sendable {
 
     func meetings() throws(MeetingsError) -> [Meeting] {
         try read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM meeting ORDER BY start DESC").map { try Self.meeting($0, db: db) }
+            let jobs = Dictionary(grouping: try Row.fetchAll(db, sql: "SELECT * FROM job").compactMap(Self.job), by: \.meeting)
+            let pending = try Row.fetchAll(
+                db,
+                sql: "SELECT meeting, COUNT(*) AS pending FROM suggestion WHERE state = 'pending' GROUP BY meeting"
+            ).reduce(into: [MeetingID: Int]()) { $0[MeetingID($1["meeting"] as String)] = $1["pending"] }
+            return try Row.fetchAll(db, sql: "SELECT * FROM meeting ORDER BY start DESC").map { row in
+                let id = MeetingID(row["id"] as String)
+                return Self.meeting(row, id: id, jobs: jobs[id] ?? [], pending: pending[id] ?? 0)
+            }
         }
     }
 
     func meeting(_ id: MeetingID) throws(MeetingsError) -> Meeting? {
         try read { db in
-            try Row.fetchOne(db, sql: "SELECT * FROM meeting WHERE id = ?", arguments: [id.rawValue]).map { try Self.meeting($0, db: db) }
+            guard let row = try Row.fetchOne(db, sql: "SELECT * FROM meeting WHERE id = ?", arguments: [id.rawValue]) else { return nil }
+            let jobs = try Row.fetchAll(db, sql: "SELECT * FROM job WHERE meeting = ?", arguments: [id.rawValue]).compactMap(Self.job)
+            let pending = try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM suggestion WHERE meeting = ? AND state = 'pending'",
+                arguments: [id.rawValue]
+            ) ?? 0
+            return Self.meeting(row, id: id, jobs: jobs, pending: pending)
         }
     }
 
-    private static func meeting(_ row: Row, db: Database) throws -> Meeting {
-        let id = MeetingID(row["id"] as String)
-        let jobs = try Row.fetchAll(db, sql: "SELECT * FROM job WHERE meeting = ?", arguments: [id.rawValue]).compactMap(job)
-        let pending = try Int.fetchOne(
-            db,
-            sql: "SELECT COUNT(*) FROM suggestion WHERE meeting = ? AND state = 'pending'",
-            arguments: [id.rawValue]
-        ) ?? 0
+    private static func meeting(_ row: Row, id: MeetingID, jobs: [JobRow], pending: Int) -> Meeting {
         let duration: Double? = row["duration"]
         let event: String? = row["event"]
         return Meeting(

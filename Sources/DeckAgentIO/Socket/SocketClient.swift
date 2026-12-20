@@ -4,10 +4,15 @@ import Synchronization
 final class SocketClient: Sendable {
     private static let lineLimit = 4 * 1024 * 1024
     private static let newline = Data("\n".utf8)
+    private static let inFlightLimit = 16
+    private static let drainWait: DispatchTimeInterval = .seconds(30)
 
     let id: Int
     private let descriptor: Int32
     private let isClosed = Mutex(false)
+    private let slots = DispatchSemaphore(value: inFlightLimit)
+    private let inFlight = DispatchGroup()
+    private let writes = DispatchQueue(label: "com.matejgerek.deck.socket.writes")
 
     init(id: Int, descriptor: Int32) {
         self.id = id
@@ -21,15 +26,18 @@ final class SocketClient: Sendable {
             var reader = LineReader(descriptor: self.descriptor, limit: Self.lineLimit)
             while let line = reader.next() {
                 guard line.contains(where: { $0 > UInt8(ascii: " ") }) else { continue }
+                self.slots.wait()
+                self.inFlight.enter()
                 Task {
-                    guard let reply = await handle(self.id, line) else { return }
-                    self.send(reply)
+                    let reply = await handle(self.id, line)
+                    self.writes.async {
+                        if let reply { self.send(reply) }
+                        self.slots.signal()
+                        self.inFlight.leave()
+                    }
                 }
             }
-            self.isClosed.withLock { closed in
-                closed = true
-                Darwin.close(self.descriptor)
-            }
+            self.close()
             Task { await ended() }
         }
     }
@@ -41,9 +49,17 @@ final class SocketClient: Sendable {
     }
 
     private func send(_ reply: Data) {
-        isClosed.withLock { closed in
-            guard !closed else { return }
-            if !UnixSocket.write(descriptor, reply + Self.newline) { Darwin.shutdown(descriptor, SHUT_RDWR) }
+        guard !isClosed.withLock({ $0 }) else { return }
+        if !UnixSocket.write(descriptor, reply + Self.newline) { shutdown() }
+    }
+
+    private func close() {
+        if inFlight.wait(timeout: .now() + Self.drainWait) == .timedOut { shutdown() }
+        writes.sync {
+            isClosed.withLock { closed in
+                closed = true
+                Darwin.close(descriptor)
+            }
         }
     }
 }

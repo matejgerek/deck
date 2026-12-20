@@ -1,10 +1,13 @@
 import Foundation
 import SwiftUI
 
+@MainActor
 enum NotesText {
+    private static let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+
     static func attributed(_ text: String, link: Color) -> AttributedString {
         var result = AttributedString(text)
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return result }
+        guard let detector else { return result }
         let whole = NSRange(text.startIndex..., in: text)
         for match in detector.matches(in: text, range: whole) {
             guard let url = match.url, let range = Range(match.range, in: text),

@@ -51,20 +51,20 @@ extension TodayStore {
             return Self.stillAdding
         }
         let properties = intentProperties(item, change: change).merging(context.properties) { $1 }
-        overrides[id] = TodoOverride(todo: change.applied(to: original), sentAt: nil)
+        let write = overrides[id, default: OptimisticOverride(original: original)].add(change)
         let event = context.event ?? change.event
         let text = context.doneText ?? change.doneText
         let corr = activity.correlation()
         if isUndo {
-            send(change, to: id, original: original, corr: nil)
+            send(change, to: id, write: write, corr: nil)
             actions.say("Undone")
             return .ok("Undone: \(original.title)")
         }
         if change == .complete {
-            startGrace(id, original: original, corr: corr, properties: properties)
+            startGrace(id, original: original, write: write, corr: corr, properties: properties)
         } else {
             activity.log(event, target: .todo(id), outcome: .pending, corr: corr, label: original.title, p: properties)
-            send(change, to: id, original: original, corr: corr)
+            send(change, to: id, write: write, corr: corr)
         }
         var undo: (@MainActor () -> Void)?
         if change.isUndoable {
@@ -92,18 +92,20 @@ extension TodayStore {
                 label: currentList?.item(id)?.todo.title,
                 p: properties
             )
+            overrides[id] = overrides[id]?.without(pending.write)
         }
         lingering.remove(id)
-        overrides[id] = nil
     }
 
     func sendSchedule(_ schedule: TodoSchedule, to id: TodoID, corr: String?, onFailure: @escaping @MainActor () -> Void) {
         let provider = provider
         let started = activity.now()
+        let work = writeQueue.add(for: id, within: writeTimeout) { try await provider.apply(.schedule(schedule), to: id) }
         Task { [weak self] in
+            let result = await work.result
             guard let self else { return }
             do {
-                let report = try await Deadline.run(within: self.writeTimeout) { try await provider.apply(.schedule(schedule), to: id) }
+                let report = try result.get()
                 self.logSettled(.schedule(schedule), on: id, corr: corr, started: started, result: .success(report))
                 await self.refresh()
             } catch {
@@ -114,9 +116,9 @@ extension TodayStore {
         }
     }
 
-    private func startGrace(_ id: TodoID, original: Todo, corr: String, properties: [String: ActivityValue]) {
+    private func startGrace(_ id: TodoID, original: Todo, write: UUID, corr: String, properties: [String: ActivityValue]) {
         lingering.insert(id)
-        graceIntents[id] = TodoGraceIntent(corr: corr, properties: properties)
+        graceIntents[id] = TodoGraceIntent(write: write, corr: corr, origin: ActivityOrigin.current, properties: properties)
         graceTasks[id] = Task { [weak self] in
             guard let self else { return }
             try? await Task.sleep(for: self.timing.grace)
@@ -127,12 +129,12 @@ extension TodayStore {
             var settled = properties
             settled["undone_in_grace"] = false
             self.activity.log("todo.completed", target: .todo(id), outcome: .pending, corr: corr, label: original.title, p: settled)
-            self.send(.complete, to: id, original: original, corr: corr)
+            self.send(.complete, to: id, write: write, corr: corr)
         }
     }
 
     private func undo(_ change: TodoChange, on id: TodoID, original: Todo) {
-        if graceTasks[id] != nil {
+        if change == .complete, graceTasks[id] != nil {
             cancelGrace(id)
             actions.say("Undone")
         } else {
@@ -140,22 +142,24 @@ extension TodayStore {
         }
     }
 
-    private func send(_ change: TodoChange, to id: TodoID, original: Todo, corr: String?) {
+    private func send(_ change: TodoChange, to id: TodoID, write: UUID, corr: String?) {
         let provider = provider
         let mutation = change.mutation
         let started = activity.now()
+        let work = writeQueue.add(for: id, within: writeTimeout) { try await provider.apply(mutation, to: id) }
         Task { [weak self] in
+            let result = await work.result
             guard let self else { return }
             do {
-                let report = try await Deadline.run(within: self.writeTimeout) { try await provider.apply(mutation, to: id) }
+                let report = try result.get()
                 self.logSettled(mutation, on: id, corr: corr, started: started, result: .success(report))
                 if case let .edit(edit) = change, edit.notes != nil { self.unsavedNotes[id] = nil }
-                self.overrides[id]?.sentAt = self.now()
+                self.overrides[id]?.markSent(write, at: self.now())
                 await self.refresh()
             } catch {
                 StateLog.state.error("A to-do change failed: \(String(describing: error), privacy: .public)")
                 self.logSettled(mutation, on: id, corr: corr, started: started, result: .failure(error))
-                self.keepPosition(of: id) { self.overrides[id] = nil }
+                self.keepPosition(of: id) { self.overrides[id] = self.overrides[id]?.without(write) }
                 if case let .edit(edit) = change, let notes = edit.notes { self.unsavedNotes[id] = notes }
                 self.actions.failed(change.failureText, event: change.event) { [weak self] in self?.perform(change, on: id) }
             }

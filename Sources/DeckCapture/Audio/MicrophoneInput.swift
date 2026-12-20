@@ -32,9 +32,11 @@ final class MicrophoneInput: @unchecked Sendable {
         let ring = SampleRing(sampleRate: format.sampleRate)
         self.ring = ring
         let deaf = deaf
+        // Voice processing reports extra channels (9 on a MacBook mic); the processed voice is channel 0.
+        let channelCount = voiceProcessing ? 1 : Int(format.channelCount)
         input.installTap(onBus: 0, bufferSize: 2048, format: format) { buffer, _ in
             guard !deaf, let channels = buffer.floatChannelData else { return }
-            ring.write(interleaved: channels[0], frames: Int(buffer.frameLength), channels: 1)
+            ring.write(planar: channels, frames: Int(buffer.frameLength), channels: channelCount)
         }
         engine.connect(input, to: engine.mainMixerNode, format: format)
         engine.mainMixerNode.outputVolume = 0
